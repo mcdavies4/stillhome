@@ -35,7 +35,7 @@ export function sanitizeDraft(raw: unknown, now = Date.now(), max = PFM_MAX_ITEM
         name: typeof x.name === "string" && x.name ? x.name.slice(0, 120) : null,
         who: str(x.who, 30).replace(/[\u0000-\u001f\u007f<>]/g, " ").trim(),
       };
-      if (!entry.billerCode || !entry.itemCode || !entry.billerName || !entry.identifier || !Number.isFinite(amount) || amount < 100) continue;
+      if (!entry.billerCode || !entry.itemCode || !entry.billerName || !entry.identifier || !Number.isFinite(amount) || amount < 30) continue;
       list.push(entry);
     }
   }
