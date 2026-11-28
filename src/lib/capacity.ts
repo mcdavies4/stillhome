@@ -1,4 +1,4 @@
-import { billsTestMode, getBalance, bestNgnBalance, providerLabel } from "@/lib/bills";
+import { billsTestMode, getBalance, bestNgnBalance, providerLabel, balanceOf, failoverProvider, type BillsProviderName } from "@/lib/bills";
 import { alertFounder } from "@/lib/alerts";
 
 // "Can we deliver this order right now?" Asked BEFORE the customer is sent to pay, so nobody pays for something we cannot
@@ -36,7 +36,7 @@ async function readBalance(key: string, now: number, read: () => Promise<number>
 
 export async function walletCovers(
   neededNgn: number,
-  opts: { now?: number; read?: () => Promise<number>; testMode?: boolean; alert?: (subject: string, text: string) => unknown; context?: string; failover?: boolean } = {}
+  opts: { now?: number; read?: () => Promise<number>; testMode?: boolean; alert?: (subject: string, text: string) => unknown; context?: string; failover?: boolean; provider?: BillsProviderName } = {}
 ): Promise<Capacity> {
   // Manual pause: BILLS_PAUSED=1 in Vercel stops every new order (site, bulk, exams, Pay for Me, plans, bots)
   // with the same calm notice, until it is removed. Checked first so nothing gets through.
@@ -47,7 +47,17 @@ export async function walletCovers(
 
   const reserve = Math.max(0, Number(process.env.WALLET_RESERVE_NGN ?? 0) || 0);
   // Single orders can fall back to the failover provider's wallet (see fulfil-order); bulk and exams cannot yet.
-  const balance = opts.failover
+  // An order routed to a provider is checked against that provider's wallet (plus its failover's, when one is set),
+  // not the default provider's. Without a route, the old behaviour stays.
+  const balance = opts.provider && !opts.read
+    ? await readBalance(`route:${opts.provider}:${opts.failover ? "f" : "n"}`, now, async () => {
+        const own = await balanceOf(opts.provider!, "NGN");
+        const alt = opts.failover ? failoverProvider(opts.provider!) : null;
+        if (!alt) return own;
+        const other = await balanceOf(alt, "NGN").catch(() => -Infinity);
+        return Math.max(own, other);
+      })
+    : opts.failover
     ? await readBalance("best", now, opts.read ?? bestNgnBalance)
     : await readBalance("active", now, opts.read ?? (() => getBalance("NGN")));
   if (balance === null) return { ok: true }; // can't tell: don't block a customer on a guess
