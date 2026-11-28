@@ -7,7 +7,7 @@
 // source = 'telegram', and the order is linked to the chat in tg_orders so the outcome can be messaged back.
 
 import { supabaseAdmin } from "@/lib/supabase";
-import { validateCustomer, checkPurchase } from "@/lib/bills";
+import { validateCustomer, checkPurchase, providerForBiller } from "@/lib/bills";
 import { getCountry } from "@/lib/countries";
 import { velocityCheck } from "@/lib/velocity";
 import { alertFounder } from "@/lib/alerts";
@@ -82,7 +82,7 @@ export async function createTelegramOrder(i: { chatId: number; email: string; it
     if (dup) return { ok: false, error: duplicateMessage(dup.id) };
 
     // Can we deliver right now? Asked before a payment link exists, so nobody pays for something we can't vend.
-    const cover = await walletCovers(amount, { context: billerName, failover: true });
+    const cover = await walletCovers(amount, { context: billerName, failover: true, provider: providerForBiller(i.item.biller_code, i.item.item_code) });
     if (!cover.ok) return { ok: false, error: BACK_SOON_MESSAGE };
 
     const db = supabaseAdmin();

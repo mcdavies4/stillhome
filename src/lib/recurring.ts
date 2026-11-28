@@ -14,7 +14,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { alertFounder } from "@/lib/alerts";
 import { chargeAuthorization, paystackReferenceFor, PaystackError } from "@/lib/paystack";
 import { confirmPaystackPayment } from "@/lib/paystack-process";
-import { checkPurchase, validateCustomer, currentItemPrice } from "@/lib/bills";
+import { checkPurchase, validateCustomer, currentItemPrice, providerForBiller } from "@/lib/bills";
 import { walletCovers } from "@/lib/capacity";
 import { ngnServiceFee, ngnMaxOrder, type FeeKind } from "@/lib/ngn-fee";
 import { getCountry } from "@/lib/countries";
@@ -229,7 +229,7 @@ async function runPlan(plan: any, today: string): Promise<"charged" | "failed" |
     if (!noValidate) return needsAction(plan, "customer check failed", "We could not re-check the account number.");
   }
 
-  const cover = await walletCovers(amountNgn, { context: plan.biller_name, failover: true });
+  const cover = await walletCovers(amountNgn, { context: plan.biller_name, failover: true, provider: providerForBiller(plan.biller_code, plan.item_code) });
   if (!cover.ok) {
     await log(plan.id, "skipped", "delivery capacity unavailable; will retry tomorrow");
     return "skipped";
