@@ -34,24 +34,24 @@ function shape(pct: number, min: number, maxRaw: number): FeeSettings {
   return { pct, min, max: Math.max(min, maxRaw) };
 }
 
+// Airtime and data carry no service fee: the margin is the SMEPlug wallet markup, set in smeplug.ts.
+// TV and electricity keep a fee, because AutoSync's discount (about 0.9% to 1.2%) does not cover Paystack's
+// ₦100 flat fee plus 1.5% on small bills. The floors below stop env settings from dropping under break-even.
+const TV_MIN_FLOOR = 150;
+const ELECTRICITY_MIN_FLOOR = 200;
+
 export function feeSettingsFor(kind: FeeKind): FeeSettings {
-  if (kind === "airtime_data") {
-    return shape(
-      num(process.env.NEXT_PUBLIC_NG_FEE_AIRTIME_PCT, 1),
-      num(process.env.NEXT_PUBLIC_NG_FEE_AIRTIME_MIN, 10),
-      num(process.env.NEXT_PUBLIC_NG_FEE_AIRTIME_MAX, 100)
-    );
-  }
+  if (kind === "airtime_data") return { pct: 0, min: 0, max: 0 };
   if (kind === "tv") {
     return shape(
       num(process.env.NEXT_PUBLIC_NG_FEE_TV_PCT, 1.5),
-      num(process.env.NEXT_PUBLIC_NG_FEE_TV_MIN, 50),
+      Math.max(TV_MIN_FLOOR, num(process.env.NEXT_PUBLIC_NG_FEE_TV_MIN, TV_MIN_FLOOR)),
       num(process.env.NEXT_PUBLIC_NG_FEE_TV_MAX, 300)
     );
   }
   return shape(
     num(process.env.NEXT_PUBLIC_NG_FEE_PCT, 1.5),
-    num(process.env.NEXT_PUBLIC_NG_FEE_MIN ?? process.env.NEXT_PUBLIC_NG_LOCAL_FEE_NGN, 100),
+    Math.max(ELECTRICITY_MIN_FLOOR, num(process.env.NEXT_PUBLIC_NG_FEE_MIN ?? process.env.NEXT_PUBLIC_NG_LOCAL_FEE_NGN, ELECTRICITY_MIN_FLOOR)),
     num(process.env.NEXT_PUBLIC_NG_FEE_MAX, 500)
   );
 }
