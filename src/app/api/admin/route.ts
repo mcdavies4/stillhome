@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { adminGate } from "@/lib/admin-auth";
-import { getBalance, activeProvider, billsConfigured, billsTestMode, providerLabel } from "@/lib/bills";
+import { balanceOf, activeProvider, billsConfigured, billsTestMode, providerLabel, type BillsProviderName } from "@/lib/bills";
 import { ngnFeeSettings } from "@/lib/ngn-fee";
 import { paystackIsTestMode } from "@/lib/paystack";
 import { ngnPayProvider } from "@/lib/flwpay";
@@ -133,19 +133,28 @@ export async function GET(req: Request) {
       .sort((a, b) => b.ngn - a.ngn)
       .slice(0, 8);
 
-    // Wallet balance of the ACTIVE bills provider (Paybeta, VTpass or Flutterwave)
-    const walletProvider = providerLabel();
-    const wallet = async (cur: string, low: number) => {
+    // Wallet balances: the default bills provider, plus SMEPlug (airtime and data) and AutoSyncNG (electricity and TV).
+    // Each has its own alert level (LOW_BALANCE_SMEPLUG_NGN / LOW_BALANCE_AUTOSYNC_NGN), falling back to LOW_BALANCE_NGN.
+    const wallet = async (p: BillsProviderName, cur: string, low: number) => {
+      const walletProvider = providerLabel(p);
       try {
-        const balance = await getBalance(cur);
+        const balance = await balanceOf(p, cur);
         return { provider: walletProvider, currency: cur, balance, low, ok: balance >= low, error: null as string | null };
       } catch (e: any) {
         return { provider: walletProvider, currency: cur, balance: null as number | null, low, ok: false, error: String(e?.message ?? e).slice(0, 120) };
       }
     };
-    const wallets = [await wallet("NGN", Number(process.env.LOW_BALANCE_NGN ?? "100000"))];
+    const defaultLow = Number(process.env.LOW_BALANCE_NGN ?? "100000");
+    const providers: BillsProviderName[] = [activeProvider()];
+    for (const extra of ["smeplug", "autosync"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
+    const lowFor = (p: BillsProviderName) => {
+      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : undefined;
+      return Number(own ?? defaultLow);
+    };
+    const wallets: Awaited<ReturnType<typeof wallet>>[] = [];
+    for (const p of providers) wallets.push(await wallet(p, "NGN", lowFor(p)));
     if (process.env.NEXT_PUBLIC_GH_ENABLED === "1") {
-      wallets.push(await wallet("GHS", Number(process.env.LOW_BALANCE_GHS ?? "500")));
+      wallets.push(await wallet(activeProvider(), "GHS", Number(process.env.LOW_BALANCE_GHS ?? "500")));
     }
 
     // Config health — booleans only, never values.
