@@ -21,7 +21,7 @@ export default function PayClient({ link }: { link: PublicLink }) {
   const item = link.items.find((i) => i.id === sel) ?? null;
   const bill = item ? (item.fixed ?? Number(amount || 0)) : 0;
   const max = ngnMaxOrder(500000);
-  const out = bill > 0 && (bill < 100 || bill > max);
+  const out = bill > 0 && (bill < 30 || bill > max);
   const fee = item && bill > 0 && !out ? pfmItemFee({ biller_code: item.billerCode, item_code: item.itemCode, biller_name: item.billerName, name: item.itemName }, bill) : 0;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const ready = !!item && bill > 0 && !out && emailOk;

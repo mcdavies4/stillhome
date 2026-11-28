@@ -212,7 +212,7 @@ function Join({ v, onJoined }: { v: PfcView; onJoined: (entryKey: string) => voi
   const phone = !exam && pfmNoValidate(item);
   const fixed = !!item && item.amount > 0;
   const bill = fixed ? item!.amount : Number(amount || 0);
-  const out = bill > v.budget || (bill > 0 && bill < 100);
+  const out = bill > v.budget || (bill > 0 && bill < 30);
 
   function pickTab(k: PfmCategory) { setTab(k); setProvider(""); setItem(null); setChecked(null); setErr(""); }
   function pickProvider(n: string) { setProvider(n); setChecked(null); setErr(""); const g = providers.find(([x]) => x === n)?.[1] ?? []; setItem(g.length === 1 ? g[0] : null); }

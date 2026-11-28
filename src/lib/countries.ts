@@ -35,7 +35,7 @@ export const COUNTRIES: Record<CountryCode, CountryConfig> = {
     fxEnvVar: "NGN_PER_GBP",
     fxDefault: 2050,
     minLocal: 1000,
-    minDomestic: 100,          // naira buyers can top up ₦100 airtime; the £ flow keeps its ₦1,000 floor
+    minDomestic: 30,           // smallest naira order (SMEPlug data plans start at ₦30); the £ flow keeps its ₦1,000 floor
     maxLocal: 500000,
     fixedAmountDivisor: 1,
     identifierExamples: { electricity: "04123456789", tv: "1034567890", phone: "08031234567" },
