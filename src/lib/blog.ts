@@ -12,6 +12,40 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "how-to-buy-mtn-airtime-online-nigeria",
+    title: "How to buy MTN airtime online in Nigeria",
+    description: "Buy MTN airtime from your phone, in naira. Check the number before you pay, because a delivered top-up cannot be reversed.",
+    date: "2026-11-29",
+    sections: [
+      {
+        heading: "What you need",
+        paras: [
+          "The phone number that should receive the airtime. Airtime has no account-name check, so the number you type is the number that gets credited.",
+        ],
+      },
+      {
+        heading: "Steps",
+        paras: [
+          "Open the airtime section on nolgic.com and pick MTN.",
+          "Enter the phone number, then the amount. The total includes a small service fee, shown on its own line, before you pay.",
+          "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
+        ],
+      },
+      {
+        heading: "Buying MTN data too",
+        paras: [
+          "For MTN data bundles, use the data option in the same section and pick the bundle you want. The steps are the same as for airtime.",
+        ],
+      },
+      {
+        heading: "Before you pay",
+        paras: [
+          "A delivered top-up cannot be reversed, so check the number first. If a payment does not go through, we refund you as described in our refund policy.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-to-pay-gotv-online-nigeria",
     title: "How to pay GOtv online in Nigeria",
     description: "Renew a GOtv subscription from your phone in naira. Find your IUC number and check the account name before you pay.",
