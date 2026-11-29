@@ -12,6 +12,56 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "pay-dstv-airtime-electricity-online-nigeria",
+    title: "How to pay DSTV, airtime and electricity online in Nigeria, from one wallet",
+    description: "Pay DStv, airtime, data and electricity bills online in naira. Save your numbers, and get your money back to your wallet if a delivery fails.",
+    date: "2026-11-29",
+    sections: [
+      {
+        heading: "Why one wallet helps",
+        paras: [
+          "Paying a bill online usually means a card, a bank app and a fresh set of details each time. A Nolgic wallet keeps the money in one place, so each bill is one tap from your balance.",
+        ],
+      },
+      {
+        heading: "Pay DStv online",
+        paras: [
+          "Choose DStv, enter your smartcard or IUC number, and pay from your wallet or by card. Save the number so your next subscription takes one tap.",
+        ],
+      },
+      {
+        heading: "Buy airtime and data",
+        paras: [
+          "Pick the network, enter the phone number and choose the amount. Check the number before you pay, because a delivered top-up cannot be reversed.",
+        ],
+      },
+      {
+        heading: "Pay your electricity bill",
+        paras: [
+          "Enter your meter number and the amount. Your token appears on the page and is emailed to you.",
+        ],
+      },
+      {
+        heading: "If a delivery fails, your money comes back",
+        paras: [
+          "If a delivery fails, the money is refunded to your wallet automatically, so there is no refund to chase.",
+        ],
+      },
+      {
+        heading: "You don't need an account to buy",
+        paras: [
+          "You can still pay by card with just your email. Open a wallet when you want one-tap payments.",
+        ],
+      },
+      {
+        heading: "Fees",
+        paras: [
+          "Nolgic does not add a service fee. Card payments carry the payment provider's card fee.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-to-buy-mtn-airtime-online-nigeria",
     title: "How to buy MTN airtime online in Nigeria",
     description: "Buy MTN airtime from your phone, in naira. Check the number before you pay, because a delivered top-up cannot be reversed.",
@@ -27,7 +77,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the airtime section on nolgic.com and pick MTN.",
-          "Enter the phone number, then the amount. The total includes a small service fee, shown on its own line, before you pay.",
+          "Enter the phone number, then the amount. Check the total before you pay. Nolgic does not add a service fee. Card payments carry the payment provider's card fee.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -61,7 +111,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick GOtv, and enter the IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total. The total includes a small service fee, shown on its own line, before you pay.",
+          "Choose the package and check the total before you pay. Nolgic does not add a service fee.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -96,7 +146,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick DStv, and enter the smartcard or IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total. The total includes a small service fee, shown on its own line, before you pay.",
+          "Choose the package and check the total before you pay. Nolgic does not add a service fee.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -119,7 +169,7 @@ export const posts: Post[] = [
         paras: [
           "Open the airtime or data section on nolgic.com. Pick your network: MTN, Glo, Airtel or 9mobile.",
           "Enter the phone number that should receive the top-up, then the amount or data plan. Check the number carefully, because airtime and data have no account-name check.",
-          "Review the total, which includes a small service fee, and pay in naira. The top-up is sent to the number you entered.",
+          "Review the total and pay in naira. Nolgic does not add a service fee. The top-up is sent to the number you entered.",
         ],
       },
       {
@@ -173,7 +223,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the electricity section on nolgic.com and enter your meter number. Where the provider supports it, Nolgic shows the account name linked to that meter. Confirm it before you continue.",
-          "Enter the amount you want to buy. The total shown includes a small service fee, listed on its own line, before you pay.",
+          "Enter the amount you want to buy. Check the total before you pay. Nolgic does not add a service fee.",
           "Pay in naira on the secure payment page. Your token is sent for delivery to the meter you confirmed.",
         ],
       },
@@ -202,7 +252,7 @@ export const posts: Post[] = [
         paras: [
           "Open the exams page on nolgic.com and choose the exam you need.",
           "Enter the details requested on the page. Check them carefully, because a PIN that has been delivered cannot be reversed.",
-          "Review the total, which includes a small service fee shown on its own line, and pay in naira.",
+          "Review the total and pay in naira. Nolgic does not add a service fee.",
         ],
       },
       {
@@ -257,7 +307,7 @@ export const posts: Post[] = [
       {
         heading: "Check the total",
         paras: [
-          "The total you see before you pay should be everything you pay. On Nolgic the service fee is shown on its own line, so you know what the bill costs and what the service costs.",
+          "The total you see before you pay should be everything you pay. Nolgic does not add a service fee, so the bill amount is the total, apart from the payment provider's card fee on card payments.",
         ],
       },
       {
