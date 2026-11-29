@@ -235,6 +235,9 @@ export default function Account() {
             <section className="mt-9" aria-labelledby="acct-balance">
               <h2 id="acct-balance" className="font-display font-bold text-xl">Wallet balance</h2>
               <p className="font-display font-extrabold text-3xl mt-2 num">₦{balance.toLocaleString("en-NG")}</p>
+              {balance < 1000 && (
+                <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">Your balance is low. <a href="#topup" className="text-tungsten font-semibold underline">Top up</a> to keep paying in one tap.</p>
+              )}
               <p className="text-haze text-sm mt-1">Use this to pay bills at checkout. Top up by card{wallet ? ", or send a bank transfer to your wallet account number above" : ". Open your wallet above to fund it by bank transfer too"}.</p>
               <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
                 <div>
