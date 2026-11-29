@@ -231,6 +231,15 @@ export default function Home() {
   const [remPrefill, setRemPrefill] = useState<{ tab: string; billerCode: string; itemCode: string; billerName: string; identifier: string; amount: number; email: string } | null>(null);
   const [validated, setValidated] = useState<{ name: string | null } | null>(null);
   const [busy, setBusy] = useState<"validate" | "pay" | null>(null);
+  // Nolgic wallet balance for a signed-in customer (null = not signed in, or no wallet balance to show).
+  const [walletBal, setWalletBal] = useState<number | null>(null);
+  useEffect(() => {
+    if (!readAcctEmail()) return;
+    fetch("/api/account/wallet", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && typeof d.balance === "number") setWalletBal(d.balance); })
+      .catch(() => {});
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const cfg = getCountry(country);
@@ -394,7 +403,7 @@ export default function Home() {
     document.getElementById("pay")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function pay(method: "card" | "transfer" = "card") {
+  async function pay(method: "card" | "transfer" | "wallet" = "card") {
     if (!item || !validated) return;
     track("checkout_click", tab);
     setBusy("pay"); setError(null);
@@ -406,7 +415,8 @@ export default function Home() {
           country,
           payIn: inNgn ? "ngn" : "gbp",
           ...(method === "transfer" ? { payMethod: "transfer" } : {}),
-          ...(REPEAT_ON && repeatMonthly && method !== "transfer" ? { repeatMonthly: true, repeatConsent } : {}),
+          ...(method === "wallet" ? { payMethod: "wallet" } : {}),
+          ...(REPEAT_ON && repeatMonthly && method === "card" ? { repeatMonthly: true, repeatConsent } : {}),
           email,
           billerCode: item.biller_code,
           itemCode: item.item_code,
@@ -832,6 +842,12 @@ export default function Home() {
                       </>
                     )}
                   </div>
+                )}
+                {inNgn && walletBal !== null && billAmount > 0 && walletBal >= ngnTotal && !(REPEAT_ON && repeatMonthly) && (
+                  <button onClick={() => pay("wallet")} disabled={payDisabled}
+                    className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
+                    {busy === "pay" ? "Paying from your wallet…" : `Pay ${fmtLocal(ngnTotal)} from wallet`}
+                  </button>
                 )}
                 <button onClick={() => pay("card")} disabled={payDisabled || (REPEAT_ON && repeatMonthly && !repeatConsent)}
                   className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 num">

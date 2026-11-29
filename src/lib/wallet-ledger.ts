@@ -17,3 +17,28 @@ export async function creditWallet(email: string, amountNgn: number, reference: 
   if (error.code === "23505") return "duplicate"; // unique violation: already credited
   throw new Error(`Could not credit wallet: ${error.message}`);
 }
+
+
+export class WalletError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WalletError";
+  }
+}
+
+/** Takes money out of a wallet to pay for an order. Refuses if the balance is short. */
+export async function debitWallet(email: string, amountNgn: number, reference: string, note = "bill payment"): Promise<"debited" | "duplicate"> {
+  if (!Number.isInteger(amountNgn) || amountNgn <= 0) throw new WalletError("Debit amount must be a positive whole naira amount.");
+  const balance = await walletBalance(email);
+  if (balance < amountNgn) throw new WalletError("Not enough in your wallet for this. Top up or pay another way.");
+  const { error } = await supabaseAdmin().from("wallet_ledger").insert({ email, kind: "debit", amount_ngn: amountNgn, reference, note });
+  if (!error) return "debited";
+  if (error.code === "23505") return "duplicate";
+  throw new Error(`Could not debit wallet: ${error.message}`);
+}
+
+/** Card top-up references carry the amount: WAL-<naira>-<uuid>. Anything else returns null. */
+export function topupAmountFromRef(reference: string): number | null {
+  const m = /^WAL-(\d{3,7})-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.exec(reference);
+  return m ? Number(m[1]) : null;
+}
