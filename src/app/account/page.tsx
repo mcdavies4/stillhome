@@ -199,22 +199,6 @@ export default function Account() {
         <>
           <p className="mt-2 text-haze">Signed in as <span className="text-paper font-medium break-all">{me.email}</span> · <button type="button" onClick={signOut} className="underline">Sign out</button></p>
 
-          {balance !== null && (
-            <section className="mt-9" aria-labelledby="acct-balance">
-              <h2 id="acct-balance" className="font-display font-bold text-xl">Wallet balance</h2>
-              <p className="font-display font-extrabold text-3xl mt-2 num">₦{balance.toLocaleString("en-NG")}</p>
-              <p className="text-haze text-sm mt-1">Use this to pay bills at checkout. Top up with a card, or send a bank transfer to your wallet account number below.</p>
-              <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
-                <div>
-                  <label htmlFor="top-amt">Amount (₦500 to ₦500,000)</label>
-                  <input id="top-amt" inputMode="numeric" value={topAmt} onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, ""))} placeholder="5000" />
-                </div>
-                <button type="submit" disabled={topBusy || !topAmt} className={btn}>{topBusy ? "Opening payment…" : "Top up by card"}</button>
-              </form>
-              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
-            </section>
-          )}
-
           <section className="mt-9" aria-labelledby="acct-wallet">
             <h2 id="acct-wallet" className="font-display font-bold text-xl">Your Nolgic wallet</h2>
             {wallet === undefined && <p className="text-haze mt-2" role="status">Checking your wallet…</p>}
@@ -246,6 +230,23 @@ export default function Account() {
               </form>
             )}
           </section>
+
+          {balance !== null && (
+            <section className="mt-9" aria-labelledby="acct-balance">
+              <h2 id="acct-balance" className="font-display font-bold text-xl">Wallet balance</h2>
+              <p className="font-display font-extrabold text-3xl mt-2 num">₦{balance.toLocaleString("en-NG")}</p>
+              <p className="text-haze text-sm mt-1">Use this to pay bills at checkout. Top up by card{wallet ? ", or send a bank transfer to your wallet account number above" : ". Open your wallet above to fund it by bank transfer too"}.</p>
+              <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="top-amt">Amount (₦500 to ₦500,000)</label>
+                  <input id="top-amt" inputMode="numeric" value={topAmt} onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, ""))} placeholder="5000" />
+                </div>
+                <button type="submit" disabled={topBusy || !topAmt} className={btn}>{topBusy ? "Opening payment…" : "Top up by card"}</button>
+              </form>
+              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
+            </section>
+          )}
+
 
           <section className="mt-9" aria-labelledby="acct-saved">
             <h2 id="acct-saved" className="font-display font-bold text-xl">Saved meters, cards and numbers</h2>
