@@ -9,6 +9,7 @@ import { ngnFeeRange, ngnServiceFee, ngnMaxOrder, feeKindOf } from "@/lib/ngn-fe
 import GetOnPlay from "@/components/GetOnPlay";
 import GetOnTelegram from "@/components/GetOnTelegram";
 import SavedList from "@/components/SavedList";
+import WalletPrompt from "@/components/WalletPrompt";
 import RefBanner from "@/components/RefBanner";
 import { readRef } from "@/lib/referral-client";
 import { readRep } from "@/lib/rep-client";
@@ -601,6 +602,7 @@ export default function Home() {
                 )}
 
                 <SavedList ready={loaded && items.length > 0} onPick={applySaved} />
+                <WalletPrompt />
 
                 {giftMode && (
                   <div className="mt-5 flex gap-3 items-start rounded-2xl bg-cta/15 border border-tungsten/40 p-3.5" role="status" data-testid="gift-banner">
