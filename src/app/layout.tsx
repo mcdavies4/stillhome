@@ -11,6 +11,8 @@ import AndroidBanner from "@/components/AndroidBanner";
 import StatusBar from "@/components/StatusBar";
 import RefCapture from "@/components/RefCapture";
 import RepCapture from "@/components/RepCapture";
+import GuidedTour from "@/components/GuidedTour";
+import { Suspense } from "react";
 import { playUrl, telegramUrl } from "@/lib/app-links";
 import { themeInitScript } from "@/lib/theme-time";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
@@ -93,6 +95,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <AndroidBanner />
         <StatusBar />
+        <Suspense fallback={null}><GuidedTour /></Suspense>
         <RefCapture />
         <RepCapture />
         <nav className="sticky top-0 z-50 bg-panel/95 backdrop-blur-md border-b border-line">
@@ -108,6 +111,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" && (<Link href="/giveaway/link" className="hidden lg:block px-3 py-2 rounded-lg text-haze hover:text-paper">Giveaways</Link>)}
               <MoreMenu items={[
                 { href: "/#how", label: "How it works" },
+                { href: "/?tour=1", label: "Quick tour" },
                 { href: "/#faq", label: "FAQ" },
                 { href: "/gift", label: "Send a gift" },
                 ...(process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" ? [
