@@ -4,31 +4,45 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { readAcctEmail } from "@/lib/account-client";
 
-// Home page card for signed-in customers who have no Nolgic wallet yet. Optional, never blocks paying.
-// Shows nothing to anyone who is not signed in on this device, or who already has a wallet.
+// Pitch for a Nolgic wallet. Optional: paying by card or bank transfer never needs an account.
+// Guests see the pitch and can create an account. Signed-in customers without a wallet see "Open your wallet".
+// Shown only when accounts are switched on (NEXT_PUBLIC_ACCOUNTS_ENABLED=1) and the customer has no wallet yet.
 export default function WalletPrompt() {
+  const enabled = process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1";
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!readAcctEmail()) return;
+    if (!enabled) return;
+    const email = readAcctEmail();
+    setSignedIn(!!email);
+    if (!email) { setShow(true); return; }   // guest: pitch the wallet, sign-up is optional
     let live = true;
     fetch("/api/account/wallet", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (live && d && d.wallet === null) setShow(true); })
-      .catch(() => { /* not signed in or accounts off: show nothing */ });
+      .catch(() => { /* accounts unavailable: show nothing */ });
     return () => { live = false; };
-  }, []);
+  }, [enabled]);
 
-  if (!show) return null;
+  if (!enabled || !show) return null;
+
   return (
-    <section aria-labelledby="wallet-prompt-title" className="mt-5 rounded-2xl border border-line bg-panel p-4">
-      <h2 id="wallet-prompt-title" className="font-display font-bold text-base text-paper">Open your Nolgic wallet</h2>
-      <p className="mt-1 text-sm text-haze leading-relaxed">
-        Fund it by bank transfer and pay your bills from your balance. Takes about a minute. You can still pay by card any time.
-      </p>
-      <Link href="/account" className="mt-3 inline-flex h-10 items-center px-4 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105">
-        Open a wallet
-      </Link>
+    <section aria-labelledby="wallet-prompt-title" className="mt-6 rounded-2xl border border-line bg-panel p-5">
+      <h2 id="wallet-prompt-title" className="font-display font-bold text-lg text-paper">
+        {signedIn ? "Open your Nolgic wallet" : "Pay faster with a Nolgic wallet"}
+      </h2>
+      <ul className="mt-3 space-y-2 text-sm text-haze leading-relaxed">
+        <li>Fund it once by bank transfer.</li>
+        <li>Pay any bill from your balance in one tap.</li>
+        <li>Failed deliveries are refunded straight back to your wallet.</li>
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link href="/account" className="inline-flex h-11 items-center px-5 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105">
+          {signedIn ? "Open my wallet" : "Create a free account"}
+        </Link>
+        <span className="text-xs text-haze">Optional. You can keep paying by card any time.</span>
+      </div>
     </section>
   );
 }
