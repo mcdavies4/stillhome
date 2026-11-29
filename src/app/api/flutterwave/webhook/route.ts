@@ -4,6 +4,8 @@ import { confirmFlutterwavePayment } from "@/lib/flwpay-process";
 import { bulkIdFromTxRef, confirmBulkPayment } from "@/lib/bulk";
 import { confirmPayRequest } from "@/lib/payforme";
 import { parsePfmRef } from "@/lib/payforme-shared";
+import { supabaseAdmin } from "@/lib/supabase";
+import { creditWallet } from "@/lib/wallet-ledger";
 
 // Flutterwave (₦) pay-in webhook — the twin of /api/paystack/webhook.
 //
@@ -32,6 +34,20 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Bad JSON" }, { status: 400 });
   }
+  // Deposits into a customer wallet's account number (no Nolgic tx_ref on these).
+  const walletDeposit = walletDepositFromPayload(payload);
+  if (walletDeposit) {
+    const { data: w } = await supabaseAdmin().from("account_wallets").select("email").eq("account_number", walletDeposit.accountNumber).maybeSingle();
+    if (!w?.email) return NextResponse.json({ received: true, note: "not a Nolgic wallet" });
+    try {
+      const r = await creditWallet(w.email, walletDeposit.amountNgn, `flw-${walletDeposit.transactionId}`, "bank transfer to wallet");
+      return NextResponse.json({ received: true, wallet: true, outcome: r });
+    } catch (e: any) {
+      console.error("[flutterwave-webhook] wallet credit failed", e?.message ?? e);
+      return NextResponse.json({ error: "Credit failed, retry" }, { status: 500 });
+    }
+  }
+
   const ev = parseFlwWebhook(payload);
   if (!ev) return NextResponse.json({ received: true, note: "no tx_ref" });
   if (ev.event && ev.event !== "charge.completed") return NextResponse.json({ received: true, note: `ignored ${ev.event}` });
@@ -70,4 +86,16 @@ export async function POST(req: Request) {
     console.error("[flutterwave-webhook] verification failed", e?.message ?? e);
     return NextResponse.json({ error: "Verification failed, retry" }, { status: 500 });
   }
+}
+
+// Reads a wallet deposit from a webhook payload. Field names are not yet confirmed against a live
+// Flutterwave deposit; verify with one small test transfer before relying on this.
+function walletDepositFromPayload(payload: unknown): { accountNumber: string; amountNgn: number; transactionId: string } | null {
+  const d = ((payload as any)?.data ?? {}) as any;
+  const accountNumber = typeof d.account_number === "string" ? d.account_number.trim() : "";
+  const amount = Number(d.amount);
+  const transactionId = d.id != null ? String(d.id) : "";
+  if (!accountNumber || !transactionId || !Number.isFinite(amount) || amount <= 0) return null;
+  if (d.tx_ref) return null; // a Nolgic order or bill payment, handled below
+  return { accountNumber, amountNgn: Math.round(amount), transactionId };
 }
