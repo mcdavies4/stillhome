@@ -26,15 +26,16 @@ export class WalletError extends Error {
   }
 }
 
-/** Takes money out of a wallet to pay for an order. Refuses if the balance is short. */
+/** Takes money out of a wallet to pay for an order. The check and the debit run in one database call that locks
+ *  the customer's ledger (migration 0038), so simultaneous payments can't overdraw the balance. */
 export async function debitWallet(email: string, amountNgn: number, reference: string, note = "bill payment"): Promise<"debited" | "duplicate"> {
   if (!Number.isInteger(amountNgn) || amountNgn <= 0) throw new WalletError("Debit amount must be a positive whole naira amount.");
-  const balance = await walletBalance(email);
-  if (balance < amountNgn) throw new WalletError("Not enough in your wallet for this. Top up or pay another way.");
-  const { error } = await supabaseAdmin().from("wallet_ledger").insert({ email, kind: "debit", amount_ngn: amountNgn, reference, note });
-  if (!error) return "debited";
-  if (error.code === "23505") return "duplicate";
-  throw new Error(`Could not debit wallet: ${error.message}`);
+  const { data, error } = await supabaseAdmin().rpc("wallet_debit", { p_email: email, p_amount: amountNgn, p_reference: reference, p_note: note });
+  if (error) throw new Error(`Could not debit wallet: ${error.message}`);
+  if (data === "insufficient") throw new WalletError("Not enough in your wallet for this. Top up or pay another way.");
+  if (data === "duplicate") return "duplicate";
+  if (data === "debited") return "debited";
+  throw new Error("Unexpected wallet debit result");
 }
 
 /** Card top-up references carry the amount: WAL-<naira>-<uuid>. Anything else returns null. */
