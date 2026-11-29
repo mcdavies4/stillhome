@@ -78,12 +78,18 @@ export const posts: Post[] = [
     slug: "how-to-pay-dstv-online-nigeria",
     title: "How to pay DStv online in Nigeria",
     description: "Pay a DStv subscription from your phone in naira. Check the name on the smartcard before you pay.",
-    date: "2026-11-17",
+    date: "2026-11-29",
     sections: [
       {
         heading: "What you need",
         paras: [
           "You need the smartcard or IUC number printed on your DStv decoder or on your account. Choose the package you want to renew or change.",
+        ],
+      },
+      {
+        heading: "Paying a DStv subscription for a relative",
+        paras: [
+          "If the decoder belongs to someone else, get their smartcard or IUC number and check the account name that Nolgic shows against the person whose decoder it is. The name is the check, and a delivered subscription cannot be moved, as explained below.",
         ],
       },
       {
@@ -97,7 +103,7 @@ export const posts: Post[] = [
       {
         heading: "Before you pay",
         paras: [
-          "Once a subscription has been delivered to the smartcard you confirmed, it cannot be moved to a different decoder. Double-check the number first.",
+          "Once a subscription has been delivered to the smartcard you confirmed, it cannot be moved to a different decoder. Double-check the number first. If a payment does not go through, we refund you as described in our refund policy.",
         ],
       },
     ],
