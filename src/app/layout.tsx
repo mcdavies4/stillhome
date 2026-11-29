@@ -121,7 +121,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 ] : []),
                 ...(process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" && process.env.NEXT_PUBLIC_BILLSLINK_ENABLED === "1" ? [{ href: "/for", label: "Get a bills link" }] : []),
                 ...(process.env.NEXT_PUBLIC_EXAMS_ENABLED === "1" ? [{ href: "/exams", label: "JAMB & WAEC PINs" }] : []),
-                ...(process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1" ? [{ href: "/account", label: "My account" }] : []),
                 { href: "/proof", label: "Proof: delivery numbers" },
                 { href: "/find-order", label: "Find my order or token" },
                 ...(process.env.NEXT_PUBLIC_RECURRING_ENABLED === "1" ? [{ href: "/plans", label: "Manage monthly payments" }] : []),
@@ -130,6 +129,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 { href: "/blog", label: "Blog: how to pay bills" },
                 { href: "/legal", label: "Terms, refunds & privacy" },
               ]} />
+              {process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1" && (
+                <Link
+                  href="/account"
+                  aria-label="My account"
+                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-tungsten/60 bg-tungsten/10 px-3 font-display font-semibold text-paper hover:bg-tungsten/20"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0 text-tungsten">
+                    <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
+                    <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                  <span className="hidden sm:inline">My account</span>
+                  <span className="sm:hidden">Account</span>
+                </Link>
+              )}
               <ThemeToggle />
               <a
                 href="/#pay"
