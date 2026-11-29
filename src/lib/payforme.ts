@@ -36,11 +36,10 @@ import { sendPayerSummary, sendReceiverSummary } from "@/lib/payforme-email";
 import { notifyCollectJoiners } from "@/lib/payforme-collect-notify";
 import { pfmIsExam } from "@/lib/payforme-shared";
 import { examFee, examIdOk, examMaxOrder, examService } from "@/lib/exams-shared";
-import { activeProvider } from "@/lib/bills";
 import { paybetaConfigured, pbExamLookup } from "@/lib/paybeta";
 
 /** Exam PINs are on only when the exam switches are on and Paybeta is the bills provider (the same rule as /exams). */
-export const examsOn = () => process.env.EXAMS_ENABLED === "1" && process.env.NEXT_PUBLIC_EXAMS_ENABLED === "1" && activeProvider() === "paybeta" && paybetaConfigured();
+export const examsOn = () => process.env.EXAMS_ENABLED === "1" && process.env.NEXT_PUBLIC_EXAMS_ENABLED === "1" && paybetaConfigured();
 
 /**
  * Checks one exam PIN exactly like /exams checkout: the price and name come from Paybeta's own list, never the browser,

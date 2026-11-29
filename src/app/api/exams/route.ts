@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { pbExamCatalogue, paybetaConfigured } from "@/lib/paybeta";
-import { activeProvider } from "@/lib/bills";
 import { examFeeSettings, examMaxOrder, examService } from "@/lib/exams-shared";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +10,7 @@ export async function GET() {
   const fee = examFeeSettings();
   const base = { enabled, fee, maxOrder: examMaxOrder(), groups: [] as unknown[] };
   if (!enabled) return NextResponse.json(base);
-  if (activeProvider() !== "paybeta" || !paybetaConfigured()) return NextResponse.json({ ...base, enabled: false });
+  if (!paybetaConfigured()) return NextResponse.json({ ...base, enabled: false });
 
   try {
     const items = await pbExamCatalogue();

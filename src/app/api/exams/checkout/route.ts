@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { velocityCheck } from "@/lib/velocity";
 import { alertFounder } from "@/lib/alerts";
 import { cap, normaliseEmail } from "@/lib/security";
-import { activeProvider, billsTestMode } from "@/lib/bills";
+import { billsTestMode } from "@/lib/bills";
 import { paybetaConfigured, pbExamLookup } from "@/lib/paybeta";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInitialize } from "@/lib/flwpay";
 import { initializeTransaction, paystackConfigured, paystackIsTestMode } from "@/lib/paystack";
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   const svc = examService(service);
   if (!examIdOk(service, identifier)) return NextResponse.json({ error: svc.idError }, { status: 400 });
 
-  if (activeProvider() !== "paybeta" || !paybetaConfigured()) {
+  if (!paybetaConfigured()) {
     return NextResponse.json({ error: "Exam PINs aren't available right now. Please check back soon." }, { status: 503 });
   }
   const rail = ngnPayProvider();
