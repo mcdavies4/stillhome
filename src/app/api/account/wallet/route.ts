@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   let balance: number | null = null;
   try { balance = await walletBalance(email); } catch { balance = null; }
   return NextResponse.json({
-    wallet: w ? { account_number: w.account_number, bank_name: w.bank_name } : null,
+    wallet: w ? { account_number: w.account_number, bank_name: w.bank_name, account_name: w.account_name ?? null } : null,
+    name: w?.account_name ?? null,
     balance,
   });
 }
