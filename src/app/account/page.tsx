@@ -218,6 +218,9 @@ export default function Account() {
             <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl bg-cta text-oncta p-6 shadow-lg">
               <p className="text-sm font-semibold opacity-80">Nolgic wallet balance</p>
               <p id="acct-balance" className="font-display font-extrabold text-4xl sm:text-5xl mt-1 num">{naira(balance)}</p>
+              {balance < 1000 && (
+                <p className="mt-3 rounded-xl bg-black/15 p-3 text-sm">Your balance is low. <a href="#topup" className="font-semibold underline">Top up</a> to keep paying in one tap.</p>
+              )}
               <div className="mt-5 rounded-2xl bg-black/15 p-4">
                 <p className="text-xs font-semibold opacity-80">Fund by bank transfer to</p>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2">

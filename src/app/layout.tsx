@@ -3,6 +3,7 @@ import Analytics from "@/components/Analytics";
 import type { Metadata } from "next";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import WalletPill from "@/components/WalletPill";
 import MoreMenu from "@/components/MoreMenu";
 import Logo from "@/components/Logo";
 import RecentToast from "@/components/RecentToast";
@@ -129,6 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 { href: "/blog", label: "Blog: how to pay bills" },
                 { href: "/legal", label: "Terms, refunds & privacy" },
               ]} />
+              <WalletPill />
               {process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1" && (
                 <Link
                   href="/account"

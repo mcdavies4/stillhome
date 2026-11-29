@@ -30,16 +30,16 @@ export default function WalletPrompt() {
   return (
     <section aria-labelledby="wallet-prompt-title" className="mt-6 rounded-2xl border border-line bg-panel p-5">
       <h2 id="wallet-prompt-title" className="font-display font-bold text-lg text-paper">
-        {signedIn ? "Open your Nolgic wallet" : "Pay faster with a Nolgic wallet"}
+        {signedIn ? "Pay your bills from one balance" : "Pay your bills from one balance, with a Nolgic wallet"}
       </h2>
       <ul className="mt-3 space-y-2 text-sm text-haze leading-relaxed">
-        <li>Fund it once by bank transfer.</li>
-        <li>Pay any bill from your balance in one tap.</li>
-        <li>Failed deliveries are refunded straight back to your wallet.</li>
+        <li>Fund it by bank transfer or card, from ₦500.</li>
+        <li>Pay for electricity, DSTV, airtime or data in one tap.</li>
+        <li>If a delivery fails, the money goes back to your wallet.</li>
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Link href="/account" className="inline-flex h-11 items-center px-5 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105">
-          {signedIn ? "Open my wallet" : "Create a free account"}
+          {signedIn ? "Open my wallet" : "Create a free wallet"}
         </Link>
         <span className="text-xs text-haze">Optional. You can keep paying by card any time.</span>
       </div>

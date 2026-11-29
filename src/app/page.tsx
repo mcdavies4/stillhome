@@ -436,6 +436,7 @@ export default function Home() {
       const gn = cleanText(giftNote, NOTE_MAX), gf = cleanText(giftFrom, NAME_MAX);
       if (giftMode || gn || gf) { rememberGift({ identifier, from: gf, note: gn }); if (gn) track("gift_note", tab); } else clearGift();
       rememberCandidate({ tab, billerCode: item.biller_code, billerName: item.biller_name, itemCode: item.item_code, itemKey: itemKey(item), itemName: item.name, identifier, label: item.label_name || "Account number", ownerName: validated.name, at: Date.now() });
+      if (method === "wallet") window.dispatchEvent(new Event("nolgic:wallet-changed"));
       window.location.href = d.url;
     } catch (e: any) { setError(e.message); setBusy(null); }
   }
@@ -848,6 +849,11 @@ export default function Home() {
                     className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
                     {busy === "pay" ? "Paying from your wallet…" : `Pay ${fmtLocal(ngnTotal)} from wallet`}
                   </button>
+                )}
+                {inNgn && walletBal !== null && billAmount > 0 && walletBal < ngnTotal && (
+                  <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">
+                    Your wallet has {fmtLocal(walletBal)}, which isn&rsquo;t enough for this bill. <a href="/account#topup" className="text-tungsten font-semibold underline">Top up</a> to pay from your balance next time, or pay by card now.
+                  </p>
                 )}
                 <button onClick={() => pay("card")} disabled={payDisabled || (REPEAT_ON && repeatMonthly && !repeatConsent)}
                   className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 num">
