@@ -133,8 +133,8 @@ export async function GET(req: Request) {
       .sort((a, b) => b.ngn - a.ngn)
       .slice(0, 8);
 
-    // Wallet balances: the default bills provider, plus SMEPlug (airtime and data) and AutoSyncNG (electricity and TV).
-    // Each has its own alert level (LOW_BALANCE_SMEPLUG_NGN / LOW_BALANCE_AUTOSYNC_NGN), falling back to LOW_BALANCE_NGN.
+    // Wallet balances: the default bills provider, plus SMEPlug (airtime and data), AutoSyncNG (electricity and TV) and Paybeta (exams).
+    // Each has its own alert level (LOW_BALANCE_SMEPLUG_NGN / LOW_BALANCE_AUTOSYNC_NGN / LOW_BALANCE_PAYBETA_NGN), falling back to LOW_BALANCE_NGN.
     const wallet = async (p: BillsProviderName, cur: string, low: number) => {
       const walletProvider = providerLabel(p);
       try {
@@ -146,9 +146,9 @@ export async function GET(req: Request) {
     };
     const defaultLow = Number(process.env.LOW_BALANCE_NGN ?? "100000");
     const providers: BillsProviderName[] = [activeProvider()];
-    for (const extra of ["smeplug", "autosync"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
+    for (const extra of ["smeplug", "autosync", "paybeta"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
     const lowFor = (p: BillsProviderName) => {
-      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : undefined;
+      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : p === "paybeta" ? process.env.LOW_BALANCE_PAYBETA_NGN : undefined;
       return Number(own ?? defaultLow);
     };
     const wallets: Awaited<ReturnType<typeof wallet>>[] = [];
