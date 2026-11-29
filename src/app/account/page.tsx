@@ -32,6 +32,23 @@ export default function Account() {
   const [dl, setDl] = useState<"" | "pdf" | "csv">("");
   const [dlError, setDlError] = useState("");
   const [planMsg, setPlanMsg] = useState("");
+  // Wallet: undefined = not checked yet, null = no wallet yet, otherwise the account to fund.
+  const [wallet, setWallet] = useState<{ account_number: string; bank_name: string | null } | null | undefined>(undefined);
+  const [wf, setWf] = useState({ name: "", phone: "", idType: "bvn" as "bvn" | "nin", id: "" });
+  const [wBusy, setWBusy] = useState(false);
+  const [wMsg, setWMsg] = useState("");
+
+  async function openWallet(e: React.FormEvent) {
+    e.preventDefault();
+    setWMsg(""); setWBusy(true);
+    const body = { name: wf.name, phone: wf.phone, [wf.idType]: wf.id };
+    const r = await post("/api/account/wallet", body).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setWBusy(false);
+    if (!r || !r.ok) { setWMsg(d.error ?? "We couldn't open your wallet. Try again."); return; }
+    setWallet(d.wallet);
+    setWf({ name: "", phone: "", idType: "bvn", id: "" });
+  }
 
   async function planAct(planId: string, action: "pause" | "resume" | "cancel" | "approve_price") {
     setPlanMsg("");
@@ -61,6 +78,14 @@ export default function Account() {
   }, []);
 
   useEffect(() => { load(true).catch(() => setStep("email")); }, [load]);
+
+  useEffect(() => {
+    if (step !== "in") return;
+    fetch("/api/account/wallet", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setWallet(d?.wallet ?? null))
+      .catch(() => setWallet(null));
+  }, [step]);
 
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault(); if (busy) return;
@@ -159,6 +184,38 @@ export default function Account() {
       {step === "in" && me && (
         <>
           <p className="mt-2 text-haze">Signed in as <span className="text-paper font-medium break-all">{me.email}</span> · <button type="button" onClick={signOut} className="underline">Sign out</button></p>
+
+          <section className="mt-9" aria-labelledby="acct-wallet">
+            <h2 id="acct-wallet" className="font-display font-bold text-xl">Your Nolgic wallet</h2>
+            {wallet === undefined && <p className="text-haze mt-2" role="status">Checking your wallet…</p>}
+            {wallet && (
+              <div className="mt-3 rounded-2xl border border-line bg-panel p-5">
+                <p className="text-haze text-sm">Send money to this account to fund your wallet.</p>
+                <p className="font-display font-extrabold text-2xl tracking-[0.12em] mt-2 break-all">{wallet.account_number}</p>
+                {wallet.bank_name && <p className="text-paper mt-1">{wallet.bank_name}</p>}
+              </div>
+            )}
+            {wallet === null && (
+              <form onSubmit={openWallet} className="mt-3">
+                <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN or NIN, as they appear on your bank account. Flutterwave checks them and keeps them. We don&rsquo;t store them.</p>
+                <label htmlFor="w-name" className="mt-4">Full name, as on your BVN or NIN</label>
+                <input id="w-name" required minLength={3} maxLength={100} value={wf.name} onChange={(e) => setWf({ ...wf, name: e.target.value })} autoComplete="name" />
+                <label htmlFor="w-phone" className="mt-4">Phone number</label>
+                <input id="w-phone" required inputMode="tel" value={wf.phone} onChange={(e) => setWf({ ...wf, phone: e.target.value })} placeholder="08012345678" autoComplete="tel" />
+                <fieldset className="mt-4">
+                  <legend className="text-sm text-haze">Which number do you have?</legend>
+                  <div className="mt-2 flex gap-4">
+                    <label className="flex items-center gap-2"><input type="radio" name="w-idtype" checked={wf.idType === "bvn"} onChange={() => setWf({ ...wf, idType: "bvn" })} /> BVN</label>
+                    <label className="flex items-center gap-2"><input type="radio" name="w-idtype" checked={wf.idType === "nin"} onChange={() => setWf({ ...wf, idType: "nin" })} /> NIN</label>
+                  </div>
+                </fieldset>
+                <label htmlFor="w-id" className="mt-4">{wf.idType === "bvn" ? "BVN" : "NIN"} (11 digits)</label>
+                <input id="w-id" required inputMode="numeric" pattern="[0-9]{11}" maxLength={11} value={wf.id} onChange={(e) => setWf({ ...wf, id: e.target.value.replace(/\D/g, "") })} />
+                {wMsg && <p className="text-bad text-sm mt-2" role="alert">{wMsg}</p>}
+                <button type="submit" disabled={wBusy} className={`mt-5 ${btn}`}>{wBusy ? "Opening…" : "Open my wallet"}</button>
+              </form>
+            )}
+          </section>
 
           <section className="mt-9" aria-labelledby="acct-saved">
             <h2 id="acct-saved" className="font-display font-bold text-xl">Saved meters, cards and numbers</h2>
