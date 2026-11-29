@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accountsEnabled, readSession, sameOrigin } from "@/lib/account";
 import { createWallet, getWallet } from "@/lib/wallet";
+import { walletBalance } from "@/lib/wallet-ledger";
 import { rateLimit } from "@/lib/ratelimit";
 import { FlwError } from "@/lib/flutterwave";
 
@@ -12,8 +13,11 @@ export async function GET(req: Request) {
   const email = readSession(req.headers.get("cookie"));
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const w = await getWallet(email);
+  let balance: number | null = null;
+  try { balance = await walletBalance(email); } catch { balance = null; }
   return NextResponse.json({
     wallet: w ? { account_number: w.account_number, bank_name: w.bank_name } : null,
+    balance,
   });
 }
 

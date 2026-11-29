@@ -7,6 +7,8 @@ import { confirmPaystackPayment } from "@/lib/paystack-process";
 import { bulkIdFromPsRef, confirmBulkPayment } from "@/lib/bulk";
 import { confirmPayRequest } from "@/lib/payforme";
 import { parsePfmRef } from "@/lib/payforme-shared";
+import { creditWallet, topupAmountFromRef } from "@/lib/wallet-ledger";
+import { verifyTransaction } from "@/lib/paystack";
 
 // Paystack (₦) payment pipeline — the naira twin of /api/stripe/webhook.
 //   charge.success
@@ -38,6 +40,23 @@ export async function POST(req: Request) {
   const data = event.data ?? {};
   const orderId: string | undefined = data.metadata?.order_id;
   const reference: string = String(data.reference ?? "");
+
+  // Card top-up of a Nolgic wallet (reference WAL-<naira>-<uuid>). Credited once, keyed by the Paystack reference.
+  const topupNgn = topupAmountFromRef(reference);
+  if (topupNgn) {
+    try {
+      const tx = await verifyTransaction(reference);
+      if (tx.status !== "success" || tx.currency !== "NGN" || tx.amountKobo !== topupNgn * 100 || !tx.customerEmail) {
+        await alertFounder("⚠️ Wallet top-up not credited", `Reference ${reference}: status ${tx.status}, ${tx.amountKobo} ${tx.currency}, expected ${topupNgn * 100} kobo NGN.`);
+        return NextResponse.json({ received: true, note: "top-up mismatch" });
+      }
+      const r = await creditWallet(tx.customerEmail, topupNgn, `pstk-${reference}`, "card top-up");
+      return NextResponse.json({ received: true, wallet: true, outcome: r });
+    } catch (e: any) {
+      console.error("[paystack-webhook] wallet top-up failed", e?.message ?? e);
+      return NextResponse.json({ error: "Verification failed, retry" }, { status: 500 });
+    }
+  }
 
   // "Pay for Me" payments carry their own reference (NLGP-<request id>-<attempt>). One payment, several items.
   const pfm = parsePfmRef(reference);

@@ -17,6 +17,9 @@ import { BACK_SOON_MESSAGE } from "@/lib/back-soon";
 import { planFeeWaiver, commitFeeWaiver, cleanRef } from "@/lib/referral";
 import { cleanRep, tagRep } from "@/lib/rep";
 import { createPendingPlan, recurringEnabled } from "@/lib/recurring";
+import { readSession } from "@/lib/account";
+import { payOrderFromWallet } from "@/lib/wallet-pay";
+import { WalletError, walletBalance } from "@/lib/wallet-ledger";
 
 // Creates the order row + a payment session:
 //   - payIn:"ngn" (Nigeria only): hosted checkout in naira (card / bank transfer / USSD) on Paystack,
@@ -112,13 +115,18 @@ export async function POST(req: Request) {
       }
       // "transfer" orders are paid by bank transfer to a Flutterwave account (see /api/flutterwave/transfer-account).
       const transfer = raw.payMethod === "transfer";
-      const rail = transfer ? "flutterwave" : ngnPayProvider();
+      // "wallet" pays from the signed-in customer's Nolgic balance. Only for the account that is signed in.
+      const wallet = raw.payMethod === "wallet";
+      if (wallet && readSession(req.headers.get("cookie")) !== b.email) {
+        return NextResponse.json({ error: "Sign in to pay from your wallet." }, { status: 401 });
+      }
+      const rail = transfer ? "flutterwave" : wallet ? "wallet" : ngnPayProvider();
       // Repeat monthly: card on Paystack only, with the customer's explicit consent, and only when switched on.
       const wantsRepeat = raw.repeatMonthly === true;
       if (wantsRepeat && (transfer || rail !== "paystack" || raw.repeatConsent !== true || !recurringEnabled())) {
         return NextResponse.json({ error: "Monthly repeat isn't available for this payment. Please pay once instead." }, { status: 400 });
       }
-      if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) {
+      if (!wallet && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
         return NextResponse.json({ error: "Naira payments aren't available yet — please check back soon." }, { status: 503 });
       }
       const amountNgn = Math.round(Number(amountLocal));
@@ -182,13 +190,24 @@ export async function POST(req: Request) {
           service_fee_pence: 0,
           amount_gbp_pence: 0, // not a GBP order
           status: "pending_payment",
-          ...(orderIsTest(rail) ? { is_test: true } : {}), // only written in test mode, so live orders never touch the column
+          ...(orderIsTest(rail as "flutterwave" | "paystack") ? { is_test: true } : {}), // only written in test mode, so live orders never touch the column
         })
         .select("id")
         .single();
       if (errN) throw errN;
       await commitFeeWaiver(waiver, b.email, orderN.id);
       await tagRep(orderN.id, b.rep); // credit the sales rep whose link brought this customer (best effort, never blocks payment)
+
+      if (wallet) {
+        try {
+          const paid = await payOrderFromWallet(orderN.id, b.email, totalNgn);
+          return NextResponse.json({ url: `/order/${orderN.id}?paid=1`, orderId: orderN.id, total: `₦${totalNgn.toLocaleString()}`, paid: true, outcome: paid.outcome });
+        } catch (e: any) {
+          await dbN.from("orders").delete().eq("id", orderN.id).eq("status", "pending_payment");
+          if (e instanceof WalletError) return NextResponse.json({ error: e.message }, { status: 400 });
+          throw e;
+        }
+      }
 
       const appUrlN = process.env.NEXT_PUBLIC_APP_URL!;
       if (transfer) {

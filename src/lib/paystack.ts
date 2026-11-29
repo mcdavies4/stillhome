@@ -129,12 +129,13 @@ export async function verifyTransaction(reference: string): Promise<{
   currency: string;
   reference: string;
   feeKobo: number;
+  customerEmail: string;
 }> {
-  const r = await ps<{ data: { status: string; amount: number; currency: string; reference?: string; fees?: number | null } }>(
+  const r = await ps<{ data: { status: string; amount: number; currency: string; reference?: string; fees?: number | null; customer?: { email?: string } } }>(
     `/transaction/verify/${encodeURIComponent(reference)}`
   );
   // `fees` is what Paystack actually charged us on this payment, in kobo (0 if Paystack hasn't reported it yet).
-  return { status: String(r.data.status ?? "").toLowerCase(), amountKobo: Number(r.data.amount), currency: String(r.data.currency ?? "").toUpperCase(), reference: String(r.data.reference ?? ""), feeKobo: Math.max(0, Math.round(Number(r.data.fees ?? 0))) };
+  return { status: String(r.data.status ?? "").toLowerCase(), amountKobo: Number(r.data.amount), currency: String(r.data.currency ?? "").toUpperCase(), reference: String(r.data.reference ?? ""), feeKobo: Math.max(0, Math.round(Number(r.data.fees ?? 0))), customerEmail: String(r.data.customer?.email ?? "").trim().toLowerCase() };
 }
 
 /** "No such transaction yet" is an answer (the customer has not paid), not an error. */

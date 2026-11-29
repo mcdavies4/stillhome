@@ -3,14 +3,16 @@
 // Used by webhooks that settle an order later (e.g. the Paybeta webhook).
 
 import { refundTransaction as paystackRefund } from "@/lib/paystack";
+import { creditWallet } from "@/lib/wallet-ledger";
 import { refundTransaction as flwRefund, payProviderLabel } from "@/lib/flwpay";
 
-type PaidOrder = { payment_provider?: string | null; paystack_reference?: string | null; flw_pay_id?: string | null };
+type PaidOrder = { id?: string; payment_provider?: string | null; paystack_reference?: string | null; flw_pay_id?: string | null; email?: string | null; amount_ngn?: number | null; service_fee_local?: number | null };
 
 /** True when we can refund this order automatically (Stripe orders are refunded by hand). */
 export function canAutoRefund(o: PaidOrder): boolean {
   if (o.payment_provider === "paystack") return !!o.paystack_reference;
   if (o.payment_provider === "flutterwave") return !!o.flw_pay_id;
+  if (o.payment_provider === "wallet") return !!o.email && !!o.id;
   return false;
 }
 
@@ -18,6 +20,7 @@ export function canAutoRefund(o: PaidOrder): boolean {
 export function paymentRefLabel(o: PaidOrder): string {
   if (o.payment_provider === "flutterwave") return `Flutterwave tx ${o.flw_pay_id ?? "?"}`;
   if (o.payment_provider === "paystack") return `Paystack ref ${o.paystack_reference ?? "?"}`;
+  if (o.payment_provider === "wallet") return "Nolgic wallet";
   return payProviderLabel(o.payment_provider);
 }
 
@@ -29,6 +32,11 @@ export async function refundOrderPayment(o: PaidOrder): Promise<void> {
   }
   if (o.payment_provider === "flutterwave" && o.flw_pay_id) {
     await flwRefund(o.flw_pay_id);
+    return;
+  }
+  if (o.payment_provider === "wallet" && o.id && o.email) {
+    const total = Math.round(Number(o.amount_ngn ?? 0) + Number(o.service_fee_local ?? 0));
+    if (total > 0) await creditWallet(o.email, total, `refund-${o.id}`, "refund");
     return;
   }
   throw new Error("No automatic refund route for this order");

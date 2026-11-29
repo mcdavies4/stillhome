@@ -36,6 +36,11 @@ export default function Account() {
   const [wallet, setWallet] = useState<{ account_number: string; bank_name: string | null } | null | undefined>(undefined);
   const [wf, setWf] = useState({ name: "", phone: "", idType: "bvn" as "bvn" | "nin", id: "" });
   const [wBusy, setWBusy] = useState(false);
+  // Wallet balance (naira) and card top-up.
+  const [balance, setBalance] = useState<number | null>(null);
+  const [topAmt, setTopAmt] = useState("");
+  const [topBusy, setTopBusy] = useState(false);
+  const [topMsg, setTopMsg] = useState("");
   const [wMsg, setWMsg] = useState("");
 
   async function openWallet(e: React.FormEvent) {
@@ -83,9 +88,18 @@ export default function Account() {
     if (step !== "in") return;
     fetch("/api/account/wallet", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setWallet(d?.wallet ?? null))
+      .then((d) => { setWallet(d?.wallet ?? null); setBalance(typeof d?.balance === "number" ? d.balance : null); })
       .catch(() => setWallet(null));
   }, [step]);
+
+  async function topUp(e: React.FormEvent) {
+    e.preventDefault();
+    setTopBusy(true); setTopMsg("");
+    const r = await post("/api/account/wallet/topup", { amountNgn: Number(topAmt) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok || !d.url) { setTopBusy(false); setTopMsg(d.error ?? "Couldn't start the payment. Try again."); return; }
+    window.location.href = d.url;
+  }
 
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault(); if (busy) return;
@@ -184,6 +198,22 @@ export default function Account() {
       {step === "in" && me && (
         <>
           <p className="mt-2 text-haze">Signed in as <span className="text-paper font-medium break-all">{me.email}</span> · <button type="button" onClick={signOut} className="underline">Sign out</button></p>
+
+          {balance !== null && (
+            <section className="mt-9" aria-labelledby="acct-balance">
+              <h2 id="acct-balance" className="font-display font-bold text-xl">Wallet balance</h2>
+              <p className="font-display font-extrabold text-3xl mt-2 num">₦{balance.toLocaleString("en-NG")}</p>
+              <p className="text-haze text-sm mt-1">Use this to pay bills at checkout. Top up with a card, or send a bank transfer to your wallet account number below.</p>
+              <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="top-amt">Amount (₦500 to ₦500,000)</label>
+                  <input id="top-amt" inputMode="numeric" value={topAmt} onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, ""))} placeholder="5000" />
+                </div>
+                <button type="submit" disabled={topBusy || !topAmt} className={btn}>{topBusy ? "Opening payment…" : "Top up by card"}</button>
+              </form>
+              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
+            </section>
+          )}
 
           <section className="mt-9" aria-labelledby="acct-wallet">
             <h2 id="acct-wallet" className="font-display font-bold text-xl">Your Nolgic wallet</h2>
