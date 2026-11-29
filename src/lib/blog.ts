@@ -56,7 +56,7 @@ export const posts: Post[] = [
       {
         heading: "Fees",
         paras: [
-          "Nolgic does not add a service fee. Card payments carry the payment provider's card fee.",
+          "Nolgic does not add a service fee. Card, bank transfer and USSD payments carry the payment provider's fee.",
         ],
       },
     ],
@@ -77,7 +77,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the airtime section on nolgic.com and pick MTN.",
-          "Enter the phone number, then the amount. Check the total before you pay. Nolgic does not add a service fee. Card payments carry the payment provider's card fee.",
+          "Enter the phone number, then the amount. Check the total before you pay. Nolgic does not add a service fee. Card, bank transfer and USSD payments carry the payment provider's fee.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -307,7 +307,7 @@ export const posts: Post[] = [
       {
         heading: "Check the total",
         paras: [
-          "The total you see before you pay should be everything you pay. Nolgic does not add a service fee, so the bill amount is the total, apart from the payment provider's card fee on card payments.",
+          "The total you see before you pay should be everything you pay. Nolgic does not add a service fee, so the bill amount is the total, apart from the payment provider's fee on card, bank transfer and USSD payments.",
         ],
       },
       {

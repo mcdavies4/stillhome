@@ -332,7 +332,7 @@ export default function Account() {
             {wallet === undefined && <p className="text-haze mt-2" role="status">Checking your wallet…</p>}
             {wallet === null && (
               <form onSubmit={openWallet} className="mt-3">
-                <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN or NIN, as they appear on your bank account. Flutterwave checks them and keeps them. We don&rsquo;t store them.</p>
+                <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN or NIN, as they appear on your bank account. Flutterwave verifies them and holds them. Nolgic doesn&rsquo;t store them.</p>
                 <label htmlFor="w-name" className="mt-4">Full name, as on your BVN or NIN</label>
                 <input id="w-name" required minLength={3} maxLength={100} value={wf.name} onChange={(e) => setWf({ ...wf, name: e.target.value })} autoComplete="name" />
                 <label htmlFor="w-phone" className="mt-4">Phone number</label>
