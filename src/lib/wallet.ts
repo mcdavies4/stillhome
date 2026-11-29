@@ -22,6 +22,7 @@ export type WalletRecord = {
   account_reference: string;
   account_number: string;
   bank_name: string | null;
+  account_name?: string | null;
   created_at: string;
 };
 
@@ -104,6 +105,7 @@ export async function createWallet(p: WalletProfile): Promise<WalletRecord> {
     account_reference: ref,
     account_number: nuban,
     bank_name: bank,
+    account_name: p.name,
     created_at: new Date().toISOString(),
   };
   const { error } = await supabaseAdmin().from("account_wallets").insert(row);

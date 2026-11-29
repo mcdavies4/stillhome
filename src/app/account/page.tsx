@@ -33,7 +33,9 @@ export default function Account() {
   const [dlError, setDlError] = useState("");
   const [planMsg, setPlanMsg] = useState("");
   // Wallet: undefined = not checked yet, null = no wallet yet, otherwise the account to fund.
-  const [wallet, setWallet] = useState<{ account_number: string; bank_name: string | null } | null | undefined>(undefined);
+  const [wallet, setWallet] = useState<{ account_number: string; bank_name: string | null; account_name?: string | null } | null | undefined>(undefined);
+  const [activity, setActivity] = useState<{ kind: "credit" | "debit"; amountNgn: number; note: string; at: string }[]>([]);
+  const [copied, setCopied] = useState(false);
   const [wf, setWf] = useState({ name: "", phone: "", idType: "bvn" as "bvn" | "nin", id: "" });
   const [wBusy, setWBusy] = useState(false);
   // Wallet balance (naira) and card top-up.
@@ -90,6 +92,10 @@ export default function Account() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { setWallet(d?.wallet ?? null); setBalance(typeof d?.balance === "number" ? d.balance : null); })
       .catch(() => setWallet(null));
+    fetch("/api/account/wallet/activity", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setActivity(Array.isArray(d?.activity) ? d.activity : []))
+      .catch(() => setActivity([]));
   }, [step]);
 
   async function topUp(e: React.FormEvent) {
@@ -197,18 +203,86 @@ export default function Account() {
 
       {step === "in" && me && (
         <>
-          <p className="mt-2 text-haze">Signed in as <span className="text-paper font-medium break-all">{me.email}</span> · <button type="button" onClick={signOut} className="underline">Sign out</button></p>
+          <div className="mt-6 flex items-center gap-3">
+            <div aria-hidden="true" className="h-12 w-12 shrink-0 rounded-full bg-cta text-oncta grid place-items-center font-display font-extrabold text-xl">
+              {(wallet?.account_name || me.email).trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-bold text-lg truncate">{wallet?.account_name || me.email.split("@")[0]}</p>
+              <p className="text-haze text-sm truncate">{me.email}</p>
+            </div>
+            <button type="button" onClick={signOut} className="text-sm text-haze underline underline-offset-4 hover:text-paper">Sign out</button>
+          </div>
 
+          {balance !== null && wallet && (
+            <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl bg-cta text-oncta p-6 shadow-lg">
+              <p className="text-sm font-semibold opacity-80">Nolgic wallet balance</p>
+              <p id="acct-balance" className="font-display font-extrabold text-4xl sm:text-5xl mt-1 num">{naira(balance)}</p>
+              <div className="mt-5 rounded-2xl bg-black/15 p-4">
+                <p className="text-xs font-semibold opacity-80">Fund by bank transfer to</p>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-display font-extrabold text-xl tracking-[0.1em] num">{wallet.account_number}</p>
+                  <button type="button" onClick={() => { navigator.clipboard?.writeText(wallet.account_number); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                    className="h-9 px-4 rounded-lg bg-oncta/15 font-semibold text-sm hover:bg-oncta/25">{copied ? "Copied" : "Copy"}</button>
+                </div>
+                {wallet.bank_name && <p className="text-sm opacity-80 mt-1">{wallet.bank_name}</p>}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-oncta text-cta font-display font-bold hover:brightness-110">Top up</a>
+                <Link href="/" className="h-11 inline-flex items-center px-5 rounded-xl border border-oncta/40 font-semibold hover:bg-oncta/10">Pay a bill</Link>
+              </div>
+            </section>
+          )}
+
+          {balance !== null && !wallet && (
+            <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl border border-line bg-panel p-6">
+              <p className="text-sm text-haze">Nolgic wallet balance</p>
+              <p id="acct-balance" className="font-display font-extrabold text-4xl mt-1 num">{naira(balance)}</p>
+              <p className="text-haze text-sm mt-2">Open your wallet below to fund it by bank transfer.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-110">Top up</a>
+              </div>
+            </section>
+          )}
+
+          {activity.length > 0 && (
+            <section className="mt-8" aria-labelledby="acct-activity">
+              <h2 id="acct-activity" className="font-display font-bold text-xl">Wallet activity</h2>
+              <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-panel">
+                {activity.map((a, i) => (
+                  <li key={i} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{a.note || (a.kind === "credit" ? "Money in" : "Bill paid")}</p>
+                      <p className="text-haze text-xs">{day(a.at)}</p>
+                    </div>
+                    <p className={`font-display font-bold num shrink-0 ${a.kind === "credit" ? "text-ok" : "text-paper"}`}>
+                      {a.kind === "credit" ? "+" : "−"}{naira(a.amountNgn)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {balance !== null && (
+            <section className="mt-8" id="topup" aria-labelledby="acct-topup">
+              <h2 id="acct-topup" className="font-display font-bold text-xl">Top up by card</h2>
+              <p className="text-haze text-sm mt-1">Pay with your card or bank app. Your balance updates once the payment is confirmed. Between ₦500 and ₦500,000.</p>
+              <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="top-amt">Amount</label>
+                  <input id="top-amt" inputMode="numeric" value={topAmt} onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, ""))} placeholder="5000" />
+                </div>
+                <button type="submit" disabled={topBusy || !topAmt} className={btn}>{topBusy ? "Opening payment…" : "Continue to payment"}</button>
+              </form>
+              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
+            </section>
+          )}
+
+          {wallet === null && (
           <section className="mt-9" aria-labelledby="acct-wallet">
             <h2 id="acct-wallet" className="font-display font-bold text-xl">Your Nolgic wallet</h2>
             {wallet === undefined && <p className="text-haze mt-2" role="status">Checking your wallet…</p>}
-            {wallet && (
-              <div className="mt-3 rounded-2xl border border-line bg-panel p-5">
-                <p className="text-haze text-sm">Send money to this account to fund your wallet.</p>
-                <p className="font-display font-extrabold text-2xl tracking-[0.12em] mt-2 break-all">{wallet.account_number}</p>
-                {wallet.bank_name && <p className="text-paper mt-1">{wallet.bank_name}</p>}
-              </div>
-            )}
             {wallet === null && (
               <form onSubmit={openWallet} className="mt-3">
                 <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN or NIN, as they appear on your bank account. Flutterwave checks them and keeps them. We don&rsquo;t store them.</p>
@@ -230,23 +304,7 @@ export default function Account() {
               </form>
             )}
           </section>
-
-          {balance !== null && (
-            <section className="mt-9" aria-labelledby="acct-balance">
-              <h2 id="acct-balance" className="font-display font-bold text-xl">Wallet balance</h2>
-              <p className="font-display font-extrabold text-3xl mt-2 num">₦{balance.toLocaleString("en-NG")}</p>
-              <p className="text-haze text-sm mt-1">Use this to pay bills at checkout. Top up by card{wallet ? ", or send a bank transfer to your wallet account number above" : ". Open your wallet above to fund it by bank transfer too"}.</p>
-              <form onSubmit={topUp} className="mt-4 flex flex-wrap items-end gap-3">
-                <div>
-                  <label htmlFor="top-amt">Amount (₦500 to ₦500,000)</label>
-                  <input id="top-amt" inputMode="numeric" value={topAmt} onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, ""))} placeholder="5000" />
-                </div>
-                <button type="submit" disabled={topBusy || !topAmt} className={btn}>{topBusy ? "Opening payment…" : "Top up by card"}</button>
-              </form>
-              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
-            </section>
           )}
-
 
           <section className="mt-9" aria-labelledby="acct-saved">
             <h2 id="acct-saved" className="font-display font-bold text-xl">Saved meters, cards and numbers</h2>
