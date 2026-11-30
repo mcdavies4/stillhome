@@ -12,6 +12,50 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "fund-your-nolgic-wallet-by-bank-transfer",
+    title: "How to fund your Nolgic wallet by bank transfer or card",
+    description: "Open a Nolgic wallet, fund it by bank transfer or card from ₦500, and pay bills from one balance. Here is how the top-up works.",
+    date: "2026-11-30",
+    sections: [
+      {
+        heading: "What a wallet is for",
+        paras: [
+          "A Nolgic wallet is a naira balance you pay bills from. Once it is funded, electricity, DStv, GOtv, airtime, data and exam PINs are one tap each, with no card details to enter again.",
+        ],
+      },
+      {
+        heading: "Open your wallet",
+        paras: [
+          "Open a wallet from your account. We need your name and your BVN or NIN, as they appear on your bank account. Flutterwave checks these numbers and holds them. Nolgic does not store them.",
+        ],
+      },
+      {
+        heading: "Fund it by bank transfer",
+        paras: [
+          "Once your wallet is open, your account page shows a bank account number for transfers. Send the money from your own bank app or USSD to that number, and it lands in your wallet. Check the amount and the account name before you send.",
+        ],
+      },
+      {
+        heading: "Fund it by card",
+        paras: [
+          "You can also top up by card from ₦500. Pick an amount or type one in, check the total, and pay on the secure payment page. The balance updates once the payment is confirmed.",
+        ],
+      },
+      {
+        heading: "If a bill fails, the money comes back",
+        paras: [
+          "If a delivery fails, the money is refunded to your wallet automatically, so there is no refund to chase. Your balance always shows what you have left before you pay.",
+        ],
+      },
+      {
+        heading: "Fees",
+        paras: [
+          "Airtime and data have no service fee. Electricity, TV and exam PINs carry a small Nolgic service fee, shown before you pay. Card and bank transfer payments also carry the payment provider's fee.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "pay-dstv-airtime-electricity-online-nigeria",
     title: "How to pay DSTV, airtime and electricity online in Nigeria, from one wallet",
     description: "Pay DStv, airtime, data and electricity bills online in naira. Save your numbers, and get your money back to your wallet if a delivery fails.",
