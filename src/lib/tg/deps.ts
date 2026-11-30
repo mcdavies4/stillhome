@@ -19,6 +19,8 @@ import { createTelegramBulk } from "./bulk-order";
 import { tgNotifyOrder, tgNotifyBulk } from "./notify";
 import { tgTrackLink } from "./links";
 import { realV3 } from "./store";
+import { walletBalance as ledgerBalance, WalletError } from "@/lib/wallet-ledger";
+import { payOrderFromWallet } from "@/lib/wallet-pay";
 import type { Deps, Item, RecentOrder, TgUser } from "./engine";
 
 // The catalogue is cached by the bills provider for an hour; keep one copy per warm instance for a minute on top.
@@ -72,7 +74,34 @@ export function realDeps(): Deps {
         giveaway: payForMeEnabled(),
         exams: examsOn(),
         accounts: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1",
+        // Off until the wallet option has been tested in the bot.
+        wallet: process.env.TG_WALLET_ENABLED === "1",
       };
+    },
+
+    walletBalance(email) {
+      return ledgerBalance(email);
+    },
+
+    async payFromWallet(orderId, chatId, email) {
+      // Only the chat that placed the order can pay it, and only with the wallet of the email on that order.
+      const { data: link } = await db.from("tg_orders").select("order_id").eq("order_id", orderId).eq("chat_id", chatId).maybeSingle();
+      if (!link) return { ok: false, error: "I can't find that order. Tap 🧾 My orders to see yours." };
+      const { data: o } = await db.from("orders").select("id,status,email,amount_ngn,service_fee_local").eq("id", orderId).maybeSingle();
+      if (!o || o.status !== "pending_payment" || String(o.email).toLowerCase() !== email.toLowerCase()) {
+        return { ok: false, error: "This order is no longer waiting for payment. Tap 🧾 My orders to see it." };
+      }
+      const total = Number(o.amount_ngn) + Number(o.service_fee_local ?? 0);
+      try {
+        await payOrderFromWallet(orderId, email, total);
+        return { ok: true };
+      } catch (e: any) {
+        if (e instanceof WalletError) {
+          return { ok: false, error: "Your wallet doesn't have enough for this order. You can pay by card instead." };
+        }
+        console.error("[telegram] wallet pay failed", orderId, e?.message ?? e);
+        return { ok: false, error: "Something went wrong. Nothing was charged. Please try again." };
+      }
     },
 
     async seen(updateId) {
