@@ -83,7 +83,7 @@ export type BulkResult = { ok: true; url: string; bulkId: string; total: number 
 export type AskResult = { ok: true; id: string; key: string; total: number; count: number } | { ok: false; error: string };
 export type GiveResult = { ok: true; id: string; key: string; total: number; count: number; url: string } | { ok: false; error: string };
 export type LinkResult = { ok: true; id: string; key: string } | { ok: false; error: string };
-export interface Flags { bulk: boolean; ask: boolean; giveaway: boolean; exams: boolean; accounts: boolean }
+export interface Flags { bulk: boolean; ask: boolean; giveaway: boolean; exams: boolean; accounts: boolean; wallet: boolean }
 
 export interface Deps {
   send(chatId: number, html: string, kb?: Keyboard): Promise<void>;
@@ -110,6 +110,10 @@ export interface Deps {
    * (the delivery / refund message), resending it if they asked again.
    */
   checkOrder(chatId: number, orderId: string): Promise<string>;
+  /** Nolgic wallet balance for this email (0 if there is no wallet). */
+  walletBalance(email: string): Promise<number>;
+  /** Pays this chat's open order from the customer's wallet. Nothing is debited unless the order is this chat's. */
+  payFromWallet(orderId: string, chatId: number, email: string): Promise<{ ok: true } | { ok: false; error: string }>;
   recentOrders(chatId: number): Promise<RecentOrder[]>;
   /** Saved items, reminders, rep counters, the owner's numbers, announcements and support (see v3.ts). */
   v3: v3.V3;
@@ -259,6 +263,7 @@ async function onButton(c: Ctx, data: string) {
   if (data === "go") return pay(c);
   if (data === "chk") return check(c, c.user.draft.order?.id);
   if (data.startsWith("chk:")) return check(c, data.slice(4));
+  if (data.startsWith("wpay:")) return payWallet(c, data.slice(5));
   if (data === "em") return askEmail(c, "confirm");
   if (data.startsWith("c:")) return startCategory(c, data.slice(2) as Cat);
   if (data.startsWith("m:")) return pickMenu(c, Number(data.slice(2)));
@@ -634,10 +639,26 @@ async function sendPayLink(c: Ctx, o: { id: string; url: string; total: number }
   const text = first
     ? `Tap below to pay <b>${naira(o.total)}</b> securely with card, bank transfer or USSD.\n\nThe moment your payment is confirmed I'll send your order here. You don't need to do anything else.`
     : `Here is your payment link again for <b>${naira(o.total)}</b>.`;
+  // Offer the wallet only when the balance already covers this order, so nobody is sent to a payment they can't make from it.
+  const bal = c.d.flags.wallet && c.user.email ? await c.d.walletBalance(c.user.email).catch(() => 0) : 0;
+  const walletRow: Keyboard = bal >= o.total ? [[{ text: `👛 Pay ${naira(o.total)} from wallet`, data: `wpay:${o.id}` }]] : [];
   await say(c, text, [
     [{ text: `💳 Pay ${naira(o.total)}`, url: o.url }],
+    ...walletRow,
     [{ text: "✅ I've paid", data: `chk:${o.id}` }, { text: "✖ Cancel", data: "x" }],
   ]);
+}
+
+async function payWallet(c: Ctx, orderId: string) {
+  const o = c.user.draft.order;
+  if (!o || o.id !== orderId || !c.user.email) return stale(c);
+  await c.d.typing(c.chatId);
+  const r = await c.d.payFromWallet(orderId, c.chatId, c.user.email);
+  if (!r.ok) {
+    return say(c, esc(r.error), [[{ text: `💳 Pay ${naira(o.total)}`, url: o.url }], [{ text: "✖ Cancel", data: "x" }]]);
+  }
+  // The delivery message (or refund) comes from the shared pipeline, the same as a card payment.
+  return say(c, "✅ Paid from your wallet. I'm delivering your order now. It will arrive here in a moment.");
 }
 
 async function check(c: Ctx, orderId: string | undefined) {
