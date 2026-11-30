@@ -56,7 +56,7 @@ export const posts: Post[] = [
       {
         heading: "Fees",
         paras: [
-          "Nolgic does not add a service fee. Card, bank transfer and USSD payments carry the payment provider's fee.",
+          "Airtime and data have no service fee. Electricity and TV carry a small Nolgic service fee, shown before you pay. Card, bank transfer and USSD payments also carry the payment provider's fee.",
         ],
       },
     ],
@@ -111,7 +111,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick GOtv, and enter the IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total before you pay. Nolgic does not add a service fee.",
+          "Choose the package and check the total before you pay. The total includes a small Nolgic service fee, shown before you pay.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -146,7 +146,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick DStv, and enter the smartcard or IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total before you pay. Nolgic does not add a service fee.",
+          "Choose the package and check the total before you pay. The total includes a small Nolgic service fee, shown before you pay.",
           "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
         ],
       },
@@ -223,7 +223,7 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the electricity section on nolgic.com and enter your meter number. Where the provider supports it, Nolgic shows the account name linked to that meter. Confirm it before you continue.",
-          "Enter the amount you want to buy. Check the total before you pay. Nolgic does not add a service fee.",
+          "Enter the amount you want to buy. Check the total before you pay, which includes a small Nolgic service fee.",
           "Pay in naira on the secure payment page. Your token is sent for delivery to the meter you confirmed.",
         ],
       },
@@ -252,7 +252,7 @@ export const posts: Post[] = [
         paras: [
           "Open the exams page on nolgic.com and choose the exam you need.",
           "Enter the details requested on the page. Check them carefully, because a PIN that has been delivered cannot be reversed.",
-          "Review the total and pay in naira. Nolgic does not add a service fee.",
+          "Review the total and pay in naira. The total includes a small Nolgic service fee, shown before you pay.",
         ],
       },
       {
@@ -307,7 +307,7 @@ export const posts: Post[] = [
       {
         heading: "Check the total",
         paras: [
-          "The total you see before you pay should be everything you pay. Nolgic does not add a service fee, so the bill amount is the total, apart from the payment provider's fee on card, bank transfer and USSD payments.",
+          "The total you see before you pay should be everything you pay. Electricity and TV include a small Nolgic service fee, shown before you pay. Airtime and data have none. Card, bank transfer and USSD payments also carry the payment provider's fee.",
         ],
       },
       {
