@@ -106,7 +106,24 @@ export async function POST(req: Request) {
 
     // Can we deliver this right now? Asked before any payment link exists, so nobody pays for something we can't vend.
     const cover = await walletCovers(Number(amountLocal), { context: `${b.billerName}`, failover: true, provider: providerForBiller(b.billerCode, b.itemCode) });
-    if (!cover.ok) return NextResponse.json({ error: BACK_SOON_MESSAGE, busy: true }, { status: 503, headers: { "Retry-After": "120" } });
+    if (!cover.ok) {
+      // Keep a record so the team can follow the customer up. Nothing is charged. Never blocks the reply.
+      try {
+        await supabaseAdmin().from("blocked_checkouts").insert({
+          email: b.email ?? null,
+          phone: b.recipientWhatsapp ?? null,
+          biller_name: b.billerName,
+          item_code: b.itemCode,
+          identifier,
+          amount_ngn: Number(amountLocal),
+          wallet_balance_ngn: cover.balance,
+          provider: providerForBiller(b.billerCode, b.itemCode),
+        });
+      } catch (err) {
+        console.error("[checkout] could not save blocked checkout", err);
+      }
+      return NextResponse.json({ error: BACK_SOON_MESSAGE, busy: true }, { status: 503, headers: { "Retry-After": "120" } });
+    }
 
     // ---- Naira path (Nigeria domestic, paid via Paystack) -----------------
     if (b.payIn === "ngn") {
