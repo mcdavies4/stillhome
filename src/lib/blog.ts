@@ -12,6 +12,53 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    "slug": "how-to-pay-dstv-online-nigeria-2026",
+    "title": "How to pay your DStv subscription online in Nigeria (2026)",
+    "description": "Three ways to renew DStv online: DStv's own site, your bank app, or Nolgic. Check your smartcard number and the price before you pay.",
+    "date": "2026-12-01",
+    "sections": [
+      {
+        "heading": "Three ways to pay",
+        "paras": [
+          "You can renew DStv online through DStv's own site or app, through your bank's app, or through Nolgic. Pick whichever you already use. The steps are short on each."
+        ]
+      },
+      {
+        "heading": "DStv's own site or app",
+        "paras": [
+          "Go to dstv.com/en-ng or open the MyDStv app. Enter your smartcard number, follow the prompts and pay. The payment goes straight to DStv, with no middleman."
+        ]
+      },
+      {
+        "heading": "Your bank's app or USSD",
+        "paras": [
+          "In most Nigerian bank apps, open bill payments, choose DStv as the biller and enter your smartcard number. Some banks also offer a USSD code for this."
+        ]
+      },
+      {
+        "heading": "Pay on Nolgic",
+        "paras": [
+          "Go to Cable TV, then DStv. Enter your smartcard number and check the name that comes up before you go on. Choose your package and pay. The price and any service fee are shown before you pay, and you get a receipt by email.",
+          "If a bill fails after you pay, your money comes back. You do not need to chase us."
+        ]
+      },
+      {
+        "heading": "Before you pay",
+        "paras": [
+          "Check your smartcard number. It is printed on the back of your decoder or on the card, and a wrong number goes to the wrong account.",
+          "Check the current price on dstv.com/en-ng. DStv sets its prices, and they change.",
+          "Pay before your subscription runs out, so your channels are not cut off."
+        ]
+      },
+      {
+        "heading": "Paying for someone else",
+        "paras": [
+          "You can pay for another person's subscription. Enter their smartcard number, not yours, and check the name before you pay."
+        ]
+      }
+    ]
+  },
+  {
     slug: "fund-your-nolgic-wallet-by-bank-transfer",
     title: "How to fund your Nolgic wallet by bank transfer or card",
     description: "Open a Nolgic wallet, fund it by bank transfer or card from ₦500, and pay bills from one balance. Here is how the top-up works.",
