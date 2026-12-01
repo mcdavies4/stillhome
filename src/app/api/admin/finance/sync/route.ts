@@ -7,6 +7,7 @@ import { adminGate } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase";
 import { flwBase, flwExtraHeaders } from "@/lib/flutterwave";
 import { verifyTransaction } from "@/lib/paystack";
+import { isSmeReference, smeDebitedNgn } from "@/lib/smeplug";
 import { dayAfterIso, dayStartIso, estimateCommission, loadSettings, logAudit, periodFrom, productOf } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,18 @@ export async function POST(req: Request) {
 
   let commissionSet = 0;
   for (const o of (orders ?? []) as any[]) {
-    if (o.commission_ngn != null) continue;
-    const c = estimateCommission(settings, productOf(o), Number(o.amount_ngn) || 0, o.biller_code);
+    const isSme = typeof o.flw_pay_id === "string" && isSmeReference(o.flw_pay_id) && productOf(o) === "airtime";
+    if (o.commission_ngn != null && !isSme) continue;
+    let c: number | null = null;
+    if (isSme) {
+      // Exact: bill value minus what SMEPlug debited from our wallet. Overwrites any earlier estimate.
+      const debited = await smeDebitedNgn(o.flw_pay_id);
+      if (debited != null) c = Math.round((Number(o.amount_ngn) || 0) - debited);
+    }
+    if (c == null) {
+      if (o.commission_ngn != null) continue; // keep an estimate already stored for non-SMEPlug or unconfirmed orders
+      c = estimateCommission(settings, productOf(o), Number(o.amount_ngn) || 0, o.biller_code);
+    }
     const { error: e } = await db.from("orders").update({ commission_ngn: c, econ_at: now }).eq("id", o.id);
     if (!e) commissionSet++;
   }
