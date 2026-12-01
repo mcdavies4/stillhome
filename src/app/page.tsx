@@ -1032,7 +1032,7 @@ export default function Home() {
             </ul>
           </div>
         </div>
-        <div className="max-w-6xl mx-auto px-5 pb-10 text-xs text-haze">© {new Date().getFullYear()} Nolgic · The 36th Solutions Ltd, Abuja, Nigeria</div>
+        <div className="max-w-6xl mx-auto px-5 pb-10 text-xs text-haze"><p>© {new Date().getFullYear()} Nolgic · The 36th Solutions Ltd, Abuja, Nigeria</p><p className="mt-1">Payments are processed by Paystack and Flutterwave. Nolgic is a verified merchant on Flutterwave.</p></div>
       </footer>
     </main>
   );
