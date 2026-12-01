@@ -820,6 +820,9 @@ export default function Home() {
                     <p className="text-xs text-haze mt-1.5 break-words">
                       {item?.name} {fmtLocal(billAmount)} · includes {fmtLocal(ngnFee)} service fee
                     </p>
+                    {ngnFee > 0 && (
+                      <p className="text-xs text-haze mt-1 break-words">Service fee: covers Paystack&rsquo;s card processing charges and keeps Nolgic running.</p>
+                    )}
                   </div>
                 )}
                 <p className="mt-4 text-xs text-haze leading-relaxed">
