@@ -1,0 +1,249 @@
+"use client";
+import { useEffect, useState } from "react";
+import { TABS, type TabBiller } from "@/lib/bill-tabs";
+import { feeKindOf, ngnServiceFee } from "@/lib/ngn-fee";
+import { readRef } from "@/lib/referral-client";
+import { readRep } from "@/lib/rep-client";
+
+// Guided bill payment on the website. No free-text AI: every answer is a button or a short field.
+// It calls the same endpoints as the pay page (/api/billers, /api/validate, /api/checkout), so the
+// price, fee and checks are identical. Card or bank payment happens on the secure checkout page.
+
+type Tab = (typeof TABS)[number];
+const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
+const niceName = (n: string) => n.replace(/\s+VTU$/i, "");
+const QUICK = [1000, 2000, 5000, 10000, 20000];
+const PAY_ON = process.env.NEXT_PUBLIC_NGN_PAY_ENABLED === "1";
+
+type Item = TabBiller;
+type Checked = { name: string | null; min: number; max: number };
+
+export default function BillBot() {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
+  const [item, setItem] = useState<Item | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [checked, setChecked] = useState<Checked | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [amount, setAmount] = useState<number | null>(null);
+  const [email, setEmail] = useState("");
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/billers?country=NG")
+      .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
+      .then(({ ok, d }) => {
+        if (!ok || d.error || !(d.items ?? []).length) setLoadErr("We couldn’t load the list of services. Refresh the page to try again.");
+        setItems(d.items ?? []);
+      })
+      .catch(() => { setItems([]); setLoadErr("We couldn’t load the list of services. Refresh the page to try again."); });
+  }, []);
+
+  function reset() {
+    setTab(null); setProvider(null); setItem(null); setIdentifier(""); setChecked(null); setConfirmed(false);
+    setAmount(null); setEmail(""); setTyped(""); setErr(null); setBusy(false);
+  }
+
+  const tabItems = (items ?? []).filter((i) => (tab ? tab.match(i) : false));
+  const providers = Array.from(new Set(tabItems.map((i) => i.biller_name))).sort((a, b) => niceName(a).localeCompare(niceName(b)));
+  const planItems = tabItems.filter((i) => i.biller_name === provider);
+  const fixed = !!item && item.amount > 0;
+  const finalAmount = fixed ? item!.amount : amount ?? 0;
+  const fee = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
+  const total = finalAmount + fee;
+
+  // Which question is on screen now.
+  const step: "tab" | "provider" | "plan" | "identifier" | "confirm" | "amount" | "email" | "summary" =
+    !tab ? "tab"
+    : !provider ? "provider"
+    : !item ? "plan"
+    : !checked ? "identifier"
+    : !confirmed ? "confirm"
+    : !fixed && amount == null ? "amount"
+    : !email ? "email"
+    : "summary";
+
+  async function checkNumber() {
+    setErr(null); setBusy(true);
+    try {
+      const r = await fetch("/api/validate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemCode: item!.item_code, billerCode: item!.biller_code, identifier: identifier.trim() }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { setErr(d.error ?? "We couldn’t check that number. Check it and try again."); return; }
+      setChecked({ name: d.name ?? null, min: Number(d.minimum) || 0, max: Number(d.maximum) || 0 });
+    } catch {
+      setErr("Can’t reach Nolgic. Check your connection and try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function pay() {
+    setErr(null); setBusy(true);
+    try {
+      const r = await fetch("/api/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(), country: "NG", payIn: "ngn",
+          billerCode: item!.biller_code, itemCode: item!.item_code, billerName: item!.biller_name,
+          identifier: identifier.trim(), identifierLabel: item!.label_name || "Account number",
+          amountLocal: finalAmount, ref: readRef(), rep: readRep(),
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.url) { window.location.href = d.url; return; }
+      setErr(d.error ?? "Couldn’t start checkout. Try again.");
+    } catch {
+      setErr("Can’t reach Nolgic. Check your connection and try again.");
+    } finally { setBusy(false); }
+  }
+
+  function submitTyped(e: React.FormEvent) {
+    e.preventDefault();
+    const v = typed.trim();
+    if (step === "identifier") { if (v) setIdentifier(v); return; }
+    if (step === "amount") {
+      const n = Math.round(Number(v.replace(/[^\d]/g, "")));
+      const min = checked?.min || 100, max = checked?.max || 500000;
+      if (!Number.isFinite(n) || n < min || n > max) { setErr(`Enter an amount between ${naira(min)} and ${naira(max)}.`); return; }
+      setErr(null); setAmount(n); setTyped(""); return;
+    }
+    if (step === "email") {
+      if (!/^\S+@\S+\.\S+$/.test(v)) { setErr("Enter a valid email address for your receipt."); return; }
+      setErr(null); setEmail(v); setTyped(""); return;
+    }
+  }
+
+  // Once the number is entered, check it straight away (the same call the pay page makes).
+  useEffect(() => {
+    if (step === "identifier" && identifier && !busy && !checked) void checkNumber();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identifier]);
+
+  const answer = (text: string) => <p className="ml-auto max-w-[85%] rounded-2xl bg-haze/15 px-4 py-2 text-right">{text}</p>;
+  const bot = (text: React.ReactNode) => <p className="max-w-[90%] rounded-2xl border border-haze/30 px-4 py-2">{text}</p>;
+  const btn = "rounded-full border border-haze/40 px-4 py-2 text-left hover:bg-haze/10 disabled:opacity-50";
+
+  if (items === null) return <p className="text-haze">Loading services…</p>;
+
+  return (
+    <section aria-label="Bill payment bot" className="flex flex-col gap-3">
+      {bot("Hi, I can pay your light, TV, airtime or data bill in a few taps. You see the name and the total before you pay.")}
+
+      {tab && answer(tab.label)}
+      {provider && answer(niceName(provider))}
+      {item && answer(fixed ? `${item.name} · ${naira(item.amount)}` : item.name)}
+      {checked && answer(identifier)}
+      {checked && bot(checked.name ? <>Account name: <strong>{checked.name}</strong></> : "Number confirmed.")}
+      {confirmed && answer("Yes, that’s right")}
+      {!fixed && amount != null && answer(naira(amount))}
+      {email && answer(email)}
+
+      {loadErr && <p role="alert" className="text-bad">{loadErr}</p>}
+      {err && <p role="alert" className="text-bad">{err}</p>}
+
+      {step === "tab" && (
+        <div className="flex flex-col gap-2">
+          {bot("What do you want to pay for?")}
+          {TABS.map((t) => (
+            <button key={t.key} type="button" className={btn} onClick={() => setTab(t)}>{t.label}</button>
+          ))}
+        </div>
+      )}
+
+      {step === "provider" && (
+        <div className="flex flex-col gap-2">
+          {bot(`Which ${tab!.label.toLowerCase()} provider?`)}
+          {providers.length === 0 && <p className="text-haze">No providers are available right now.</p>}
+          {providers.map((p) => (
+            <button key={p} type="button" className={btn} onClick={() => setProvider(p)}>{niceName(p)}</button>
+          ))}
+          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+        </div>
+      )}
+
+      {step === "plan" && (
+        <div className="flex flex-col gap-2">
+          {bot(tab!.key === "electricity" ? "Which meter type?" : "Which one?")}
+          {planItems.map((p) => (
+            <button key={p.item_code} type="button" className={btn} onClick={() => setItem(p)}>
+              {p.name}{p.amount > 0 ? ` · ${naira(p.amount)}` : ""}
+            </button>
+          ))}
+          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+        </div>
+      )}
+
+      {step === "identifier" && (
+        <form onSubmit={submitTyped} className="flex flex-col gap-2">
+          {bot(`Enter your ${item!.label_name ? item!.label_name.toLowerCase() : "account number"}.`)}
+          <div className="flex gap-2">
+            <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={item!.label_name || "Account number"}
+              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" />
+            <button type="button" className={btn} disabled={busy || !typed.trim()} onClick={() => setIdentifier(typed.trim())}>
+              {busy ? "Checking…" : "Check"}
+            </button>
+          </div>
+          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+        </form>
+      )}
+
+      {step === "confirm" && (
+        <div className="flex flex-col gap-2">
+          {bot("Is this the right account?")}
+          <button type="button" className={btn} onClick={() => setConfirmed(true)}>Yes, that’s right</button>
+          <button type="button" className={btn} onClick={() => { setChecked(null); setIdentifier(""); setTyped(""); }}>No, enter it again</button>
+        </div>
+      )}
+
+      {step === "amount" && (
+        <div className="flex flex-col gap-2">
+          {bot(`How much do you want to pay? Between ${naira(checked?.min || 100)} and ${naira(checked?.max || 500000)}.`)}
+          <div className="flex flex-wrap gap-2">
+            {QUICK.filter((a) => a >= (checked?.min || 100) && a <= (checked?.max || 500000)).map((a) => (
+              <button key={a} type="button" className={btn} onClick={() => setAmount(a)}>{naira(a)}</button>
+            ))}
+          </div>
+          <form onSubmit={submitTyped} className="flex gap-2">
+            <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Amount in naira"
+              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" placeholder="Other amount" />
+            <button type="submit" className={btn}>Set</button>
+          </form>
+        </div>
+      )}
+
+      {step === "email" && (
+        <form onSubmit={submitTyped} className="flex flex-col gap-2">
+          {bot("Where should we send your receipt?")}
+          <div className="flex gap-2">
+            <input type="email" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Email address"
+              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" placeholder="you@example.com" />
+            <button type="submit" className={btn}>Next</button>
+          </div>
+        </form>
+      )}
+
+      {step === "summary" && (
+        <div className="flex flex-col gap-3">
+          {bot(
+            <>
+              <span className="block">{item!.name}: {naira(finalAmount)}</span>
+              <span className="block text-sm text-haze">Service fee {naira(fee)}. Total <strong>{naira(total)}</strong>.</span>
+            </>
+          )}
+          <p className="text-sm text-haze">Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically.</p>
+          {PAY_ON ? (
+            <button type="button" className={btn} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(total)}`}</button>
+          ) : (
+            <p className="text-haze">Payments open very shortly.</p>
+          )}
+          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+        </div>
+      )}
+    </section>
+  );
+}
