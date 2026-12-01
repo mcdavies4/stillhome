@@ -7,6 +7,7 @@ import { readSaved, tail, writeSaved, type Saved } from "@/lib/saved";
 import { track } from "@/lib/track";
 import { ACCT_EMAIL_KEY } from "@/lib/account-client";
 import { recentMonths } from "@/lib/statement-months";
+import { comparison, summariseSpend } from "@/lib/spend-summary";
 
 type Order = { id: string; name: string; tail: string; amountNgn: number; status: string; statusText: string; at: string };
 type MonthlyPlan = { id: string; biller_name: string; identifier: string; identifier_label: string; amount_ngn: number; pending_amount_ngn: number | null; status: string; next_run_on: string | null; card_last4: string | null };
@@ -374,6 +375,50 @@ export default function Account() {
               </ul>
             )}
             <p className="text-haze text-xs mt-2 leading-relaxed">We keep only the number and provider. We check the account name again every time, before you pay.</p>
+          </section>
+
+          <section className="mt-10" aria-labelledby="acct-spend">
+            <h2 id="acct-spend" className="font-display font-bold text-xl">Spending</h2>
+            {(() => {
+              const s = summariseSpend(me.orders);
+              const cmp = comparison(s.thisMonth.total, s.lastMonth.total);
+              const monthName = (key: string) => new Date(`${key}-15T12:00:00+01:00`).toLocaleDateString("en-GB", { month: "long", timeZone: "Africa/Lagos" });
+              const maxBill = s.byBill[0]?.total ?? 0;
+              return (
+                <>
+                  <div className="mt-3 rounded-2xl border border-line bg-panel p-5">
+                    <p className="text-haze text-sm">{monthName(s.thisMonth.key)} so far</p>
+                    <p className="font-display font-bold text-3xl num mt-1">{naira(s.thisMonth.total)}</p>
+                    <p className="text-haze text-sm mt-1">
+                      {s.thisMonth.count === 0 ? "No bills delivered this month yet." : `${s.thisMonth.count} ${s.thisMonth.count === 1 ? "bill" : "bills"} delivered`}
+                      {cmp ? ` · ${cmp}` : ""}
+                    </p>
+                    {(s.pendingCount > 0 || s.refundedCount > 0) && (
+                      <p className="text-haze text-xs mt-2 leading-relaxed">
+                        {s.pendingCount > 0 && `${s.pendingCount} still being delivered, not counted yet. `}
+                        {s.refundedCount > 0 && `${s.refundedCount} refunded this month, not counted.`}
+                      </p>
+                    )}
+                  </div>
+                  {s.byBill.length > 0 && (
+                    <ul className="mt-3 space-y-3">
+                      {s.byBill.map((b) => (
+                        <li key={b.name}>
+                          <div className="flex justify-between gap-4 text-sm">
+                            <span className="truncate">{b.name} <span className="text-haze">· {b.count}×</span></span>
+                            <span className="num font-semibold shrink-0">{naira(b.total)}</span>
+                          </div>
+                          <div className="mt-1.5 h-2 rounded-full bg-sunk overflow-hidden" aria-hidden="true">
+                            <div className="h-full rounded-full bg-cta" style={{ width: `${Math.round((b.total / maxBill) * 100)}%` }} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="text-haze text-xs mt-3 leading-relaxed">Only bills that were delivered count. Refunds are not spending.</p>
+                </>
+              );
+            })()}
           </section>
 
           <section className="mt-10" aria-labelledby="acct-statement">
