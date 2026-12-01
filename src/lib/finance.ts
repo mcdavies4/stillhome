@@ -55,7 +55,7 @@ export function productOf(o: { biller_code?: string | null; item_code?: string |
   if (/^(jamb|waec|neco|nabteb)([_-]|$)/i.test(code)) return "exams";
   if (item === "airtime" || /[_-]vtu$/i.test(code)) return "airtime";
   if (item === "prepaid" || item === "postpaid" || /ELECTRIC|DISCO/i.test(String(o.biller_name ?? ""))) return "electricity";
-  if (/[_-]data$/i.test(code)) return "data";
+  if (/[_-]data$/i.test(code) || item.startsWith("data")) return "data"; // SMEPlug data: item "data:<plan>:<id>", biller "MTN"
   return "tv";
 }
 
@@ -96,7 +96,7 @@ export function econOfBulk(b: BulkRow, s: Settings): Econ {
   // Paybeta tells us what it took from our wallet: the gap to what was delivered is our real commission.
   const commission = b.pb_charged != null && n(b.pb_charged) > 0 ? r2(Math.max(0, bill - n(b.pb_charged))) : estimateCommission(s, "bulk", bill);
   const processorActual = b.processor_fee_ngn != null;
-  const processor = processorActual ? n(b.processor_fee_ngn) : estimateProcessorFee(s, n(b.amount_total) + fee);
+  const processor = processorActual ? n(b.processor_fee_ngn) : b.payment_provider === "paystack" ? estimatePaystackFee(n(b.amount_total) + fee) : estimateProcessorFee(s, n(b.amount_total) + fee);
   return { id: b.id, at: b.settled_at ?? b.created_at, product: "bulk", item: `Bulk airtime (${b.recipients_count ?? "?"} numbers)`, email: b.email, bill, fee, commission, processor, income: r2(fee + commission), gross: r2(fee + commission - processor), processorActual };
 }
 
