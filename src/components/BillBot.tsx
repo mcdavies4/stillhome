@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { TABS, type TabBiller } from "@/lib/bill-tabs";
 import { feeKindOf, ngnServiceFee } from "@/lib/ngn-fee";
 import { readRef } from "@/lib/referral-client";
+import ExamFlow from "@/components/bot/ExamFlow";
+import BulkFlow from "@/components/bot/BulkFlow";
 import { readRep } from "@/lib/rep-client";
 
 // Guided bill payment on the website. No free-text AI: every answer is a button or a short field.
@@ -32,6 +34,7 @@ export default function BillBot() {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [special, setSpecial] = useState<"exam" | "bulk" | null>(null);
 
   useEffect(() => {
     fetch("/api/billers?country=NG")
@@ -45,7 +48,7 @@ export default function BillBot() {
 
   function reset() {
     setTab(null); setProvider(null); setItem(null); setIdentifier(""); setChecked(null); setConfirmed(false);
-    setAmount(null); setEmail(""); setTyped(""); setErr(null); setBusy(false);
+    setAmount(null); setEmail(""); setTyped(""); setErr(null); setBusy(false); setSpecial(null);
   }
 
   const tabItems = (items ?? []).filter((i) => (tab ? tab.match(i) : false));
@@ -128,6 +131,15 @@ export default function BillBot() {
   const bot = (text: React.ReactNode) => <p className="max-w-[90%] rounded-2xl border border-haze/30 px-4 py-2">{text}</p>;
   const btn = "rounded-full border border-haze/40 px-4 py-2 text-left hover:bg-haze/10 disabled:opacity-50";
 
+  if (special) {
+    return (
+      <section aria-label="Bill payment bot" className="flex flex-col gap-3">
+        {bot("Hi, I can pay your light, TV, airtime or data bill in a few taps. You see the name and the total before you pay.")}
+        {special === "exam" ? <ExamFlow onStartAgain={reset} /> : <BulkFlow onStartAgain={reset} />}
+      </section>
+    );
+  }
+
   if (items === null) return <p className="text-haze">Loading services…</p>;
 
   return (
@@ -152,6 +164,8 @@ export default function BillBot() {
           {TABS.map((t) => (
             <button key={t.key} type="button" className={btn} onClick={() => setTab(t)}>{t.label}</button>
           ))}
+          <button type="button" className={btn} onClick={() => setSpecial("exam")}>Exam PINs (JAMB, WAEC)</button>
+          <button type="button" className={btn} onClick={() => setSpecial("bulk")}>Bulk airtime (many numbers)</button>
         </div>
       )}
 
