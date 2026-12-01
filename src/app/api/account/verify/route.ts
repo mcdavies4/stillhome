@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { normaliseEmail } from "@/lib/security";
 import { rateLimit } from "@/lib/ratelimit";
-import { accountsEnabled, sameOrigin, sessionCookies, verifyCode } from "@/lib/account";
+import { accountsEnabled, sameOrigin, sessionCookies, signSession, verifyCode } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,13 @@ export async function POST(req: Request) {
   if (!r.ok) {
     const msg = r.reason === "locked" ? "Too many wrong codes. Ask for a new code." : r.reason === "expired" ? "That code has expired. Ask for a new one." : "That code isn't right. Check the email and try again.";
     return NextResponse.json({ error: msg, reason: r.reason }, { status: r.reason === "locked" ? 429 : 400 });
+  }
+  // The phone app asks for the token itself (it keeps it in secure storage and sends it as a Bearer header).
+  // The website never gets it in JavaScript: it only receives the HttpOnly cookie.
+  if (body?.client === "app") {
+    const token = signSession(email);
+    if (!token) return NextResponse.json({ error: "Accounts aren't switched on yet." }, { status: 503 });
+    return NextResponse.json({ ok: true, token }, { headers: { "Cache-Control": "no-store" } });
   }
   const res = NextResponse.json({ ok: true });
   for (const c of sessionCookies(email)) res.headers.append("Set-Cookie", c);
