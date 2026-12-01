@@ -236,6 +236,20 @@ export function sellPrice(walletPrice: number): number {
   return Math.ceil((walletPrice * (100 + markupPct())) / 100 / 10) * 10;
 }
 
+/**
+ * SMEPlug's plan names can carry its own wallet price (e.g. "1GB ₦350", "1GB (N350)", "1GB - 350").
+ * The customer must only see our sell price, so any price text is removed from the name here.
+ */
+export function cleanPlanName(raw: string): string {
+  return raw
+    .replace(/\(\s*(?:₦|NGN|N)\s?[\d,.]+\s*\)/gi, "")   // (₦350) or (N350)
+    .replace(/(?:₦|NGN|N)\s?[\d,.]+/gi, "")                 // ₦350, N 350, NGN350
+    .replace(/\s*[-–|:]\s*[\d,.]+\s*$/, "")                // trailing "- 350"
+    .replace(/\s*[-–|:•]\s*$/, "")                          // leftover separator
+    .replace(/\s{2,}/g, " ")
+    .trim() || "Plan";
+}
+
 const DATA_CACHE_MS = 5 * 60 * 1000;
 let dataCache: { at: number; items: BillerItem[] } | null = null;
 const NETWORK_BY_ID: Record<string, { biller_code: string; biller_name: string }> = {
@@ -271,7 +285,7 @@ export async function smeDataCatalogue(): Promise<BillerItem[]> {
         id: 700000 + items.length,
         biller_code: net.biller_code,
         item_code: `data:${netId}:${String(p.id)}`,
-        name: `${String(p.name ?? "Plan").trim()} (Data)`, // the site files items under Data by matching the name
+        name: `${cleanPlanName(String(p.name ?? "Plan"))} (Data)`, // the site files items under Data by matching the name
         biller_name: net.biller_name,
         short_name: net.biller_name,
         amount: sellPrice(price),
