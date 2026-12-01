@@ -7,6 +7,7 @@ import { adminGate } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase";
 import { flwBase, flwExtraHeaders } from "@/lib/flutterwave";
 import { verifyTransaction } from "@/lib/paystack";
+import { bulkPsRef } from "@/lib/bulk";
 import { isSmeReference, smeDebitedNgn } from "@/lib/smeplug";
 import { dayAfterIso, dayStartIso, estimateCommission, loadSettings, logAudit, periodFrom, productOf } from "@/lib/finance";
 
@@ -73,9 +74,10 @@ export async function POST(req: Request) {
   }
 
   // Paystack orders: Paystack's own record of the fee for each payment (kobo, converted to naira).
-  const psTodo = ((orders ?? []) as any[]).filter((o) => o.processor_fee_ngn == null && o.payment_provider === "paystack" && o.paystack_reference && !o.is_test).slice(0, 40);
-  for (let i = 0; i < psTodo.length; i += 4) {
-    await Promise.all(psTodo.slice(i, i + 4).map(async (o) => {
+  const psTodo = ((orders ?? []) as any[]).filter((o) => o.processor_fee_ngn == null && o.payment_provider === "paystack" && o.paystack_reference && !o.is_test);
+  const psBatch = psTodo.slice(0, 40);
+  for (let i = 0; i < psBatch.length; i += 4) {
+    await Promise.all(psBatch.slice(i, i + 4).map(async (o) => {
       try {
         const tx = await verifyTransaction(String(o.paystack_reference));
         if (!(tx.feeKobo > 0)) return;
@@ -86,24 +88,37 @@ export async function POST(req: Request) {
       }
     }));
   }
+  const psRemaining = Math.max(0, psTodo.length - psBatch.length);
 
-  // Bulk batches: same idea for the Flutterwave fee (their commission is already exact from Paybeta's wallet debit).
+  // Bulk batches: the processor fee for each settled batch. Flutterwave batches use Flutterwave's app_fee;
+  // Paystack batches use Paystack's own fee record for the batch reference. Commission is already exact from Paybeta's wallet debit.
   let bulkFetched = 0; let bulkRemaining = 0;
   try {
-    const { data: bulk } = await db.from("bulk_orders").select("id,flw_pay_id,processor_fee_ngn,is_test").eq("status", "settled")
+    const { data: bulk } = await db.from("bulk_orders").select("id,flw_pay_id,payment_provider,processor_fee_ngn,is_test").eq("status", "settled")
       .gte("created_at", dayStartIso(from)).lt("created_at", dayAfterIso(to)).limit(200);
-    const pending = ((bulk ?? []) as any[]).filter((b) => b.processor_fee_ngn == null && b.flw_pay_id && !b.is_test);
-    const room = Math.max(0, 40 - batch.length);
-    for (const b of pending.slice(0, room)) {
-      const fee = await flwFee(String(b.flw_pay_id));
+    const pending = ((bulk ?? []) as any[]).filter((b) => b.processor_fee_ngn == null && (b.flw_pay_id || b.payment_provider === "paystack") && !b.is_test);
+    const room = Math.max(0, 40 - batch.length - psBatch.length);
+    const slice = pending.slice(0, room);
+    for (const b of slice) {
+      let fee: number | null = null;
+      if (b.payment_provider === "paystack") {
+        try {
+          const tx = await verifyTransaction(bulkPsRef(b.id));
+          fee = tx.feeKobo > 0 ? tx.feeKobo / 100 : null;
+        } catch (e: any) {
+          console.error("[finance] paystack bulk fee lookup failed", b.id, e?.message ?? e);
+        }
+      } else {
+        fee = await flwFee(String(b.flw_pay_id));
+      }
       if (fee == null) continue;
       const { error: e } = await db.from("bulk_orders").update({ processor_fee_ngn: fee, econ_at: now }).eq("id", b.id);
       if (!e) bulkFetched++;
     }
-    bulkRemaining = Math.max(0, pending.length - room);
+    bulkRemaining = Math.max(0, pending.length - slice.length);
   } catch { /* bulk tables not present */ }
 
-  const remaining = Math.max(0, todo.length - batch.length) + bulkRemaining;
+  const remaining = Math.max(0, todo.length - batch.length) + psRemaining + bulkRemaining;
   await logAudit(req, "finance.sync", `${from}..${to}`, { commissionSet, feesFetched, bulkFetched, remaining });
   return NextResponse.json({ commissionSet, feesFetched: feesFetched + bulkFetched, remaining, checked: (orders ?? []).length });
 }
