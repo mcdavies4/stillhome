@@ -11,7 +11,9 @@ import { comparison, summariseSpend } from "@/lib/spend-summary";
 
 type Order = { id: string; name: string; tail: string; amountNgn: number; status: string; statusText: string; at: string };
 type MonthlyPlan = { id: string; biller_name: string; identifier: string; identifier_label: string; amount_ngn: number; pending_amount_ngn: number | null; status: string; next_run_on: string | null; card_last4: string | null };
-type Me = { email: string; orders: Order[]; saved: Saved[]; plans?: MonthlyPlan[] };
+type FamilyLink = { id: string; sponsorEmail: string; dependantEmail: string; status: "invited" | "active" | "paused" | "removed"; monthlyCapNgn: number; sentThisMonthNgn: number; role: "sponsor" | "dependant" };
+type Me = { email: string; orders: Order[]; saved: Saved[]; plans?: MonthlyPlan[]; family?: FamilyLink[] };
+const FAMILY_STATUS: Record<string, string> = { invited: "Invite sent, not accepted yet", active: "Active", paused: "Paused" };
 
 const PLAN_STATUS: Record<string, string> = { active: "Active", on_hold: "Paused", needs_action: "Action needed", paused: "Paused after failed payments" };
 
@@ -58,6 +60,32 @@ export default function Account() {
     setWallet(d.wallet);
     setWf({ name: "", phone: "", idType: "bvn", id: "" });
   }
+
+  // Family wallet. Accepting an invite happens when a signed-in person opens the link from their email.
+  const [famInvite, setFamInvite] = useState({ email: "", cap: "20000" });
+  const [famAmt, setFamAmt] = useState<Record<string, string>>({});
+  const [famMsg, setFamMsg] = useState("");
+  const [famBusy, setFamBusy] = useState(false);
+
+  async function famAct(body: Record<string, unknown>): Promise<boolean> {
+    setFamMsg(""); setFamBusy(true);
+    const r = await post("/api/account/family", body).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setFamBusy(false);
+    if (!r || !r.ok) { setFamMsg(d.error ?? "That didn't work. Try again."); return false; }
+    if (d.links) setMe((prev) => (prev ? { ...prev, family: d.links } : prev));
+    setFamMsg(d.message ?? "Done.");
+    return true;
+  }
+
+  useEffect(() => {
+    if (!me) return;
+    const token = new URLSearchParams(window.location.search).get("family_invite");
+    if (!token) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    famAct({ action: "accept", token }).then((ok) => { if (ok) setFamMsg("You've joined the family wallet. Money your sponsor sends goes into your wallet balance."); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.email]);
 
   async function planAct(planId: string, action: "pause" | "resume" | "cancel" | "approve_price") {
     setPlanMsg("");
@@ -375,6 +403,62 @@ export default function Account() {
               </ul>
             )}
             <p className="text-haze text-xs mt-2 leading-relaxed">We keep only the number and provider. We check the account name again every time, before you pay.</p>
+          </section>
+
+          <section className="mt-10" aria-labelledby="acct-family">
+            <h2 id="acct-family" className="font-display font-bold text-xl">Family wallet</h2>
+            <p className="text-haze mt-2 leading-relaxed">Send money from your wallet to someone you support, so they can pay their own bills. Each person sets a monthly limit. Money stays inside Nolgic.</p>
+            {(me.family ?? []).length > 0 && (
+              <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-panel">
+                {(me.family ?? []).map((l) => {
+                  const other = l.role === "sponsor" ? l.dependantEmail : l.sponsorEmail;
+                  const left = Math.max(0, l.monthlyCapNgn - l.sentThisMonthNgn);
+                  return (
+                    <li key={l.id} className="px-4 py-3">
+                      <div className="flex justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{other}</p>
+                          <p className="text-haze text-xs">{l.role === "sponsor" ? "Your family member" : "Sponsored by them"} · {FAMILY_STATUS[l.status] ?? l.status}</p>
+                        </div>
+                        {l.role === "sponsor" && l.status !== "invited" && (
+                          <p className="text-right text-xs text-haze shrink-0">Limit {naira(l.monthlyCapNgn)}<br />{naira(left)} left this month</p>
+                        )}
+                      </div>
+                      {l.role === "sponsor" && l.status === "active" && (
+                        <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); famAct({ action: "transfer", id: l.id, amount: Number(famAmt[l.id]) }).then((ok) => { if (ok) setFamAmt({ ...famAmt, [l.id]: "" }); }); }}>
+                          <label htmlFor={`fam-amt-${l.id}`} className="sr-only">Amount to send in naira</label>
+                          <input id={`fam-amt-${l.id}`} inputMode="numeric" placeholder="Amount ₦" value={famAmt[l.id] ?? ""} onChange={(e) => setFamAmt({ ...famAmt, [l.id]: e.target.value.replace(/\D/g, "") })} className="h-11 w-36 rounded-xl border border-line bg-panel px-3" />
+                          <button type="submit" disabled={famBusy || !famAmt[l.id]} className="h-11 px-4 rounded-xl bg-cta text-oncta font-display font-bold disabled:opacity-50">Send</button>
+                        </form>
+                      )}
+                      {l.role === "sponsor" && l.status !== "removed" && (
+                        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+                          {l.status === "active" && <button type="button" disabled={famBusy} onClick={() => famAct({ action: "pause", id: l.id })} className="px-3 py-2 rounded-lg border border-paper/25 hover:bg-sunk">Pause</button>}
+                          {l.status === "paused" && <button type="button" disabled={famBusy} onClick={() => famAct({ action: "resume", id: l.id })} className="px-3 py-2 rounded-lg border border-paper/25 hover:bg-sunk">Resume</button>}
+                          <button type="button" disabled={famBusy} onClick={() => { if (window.confirm(`Remove ${other} from your family wallet? Money already sent stays in their wallet.`)) famAct({ action: "remove", id: l.id }); }} className="px-3 py-2 rounded-lg border border-paper/25 hover:bg-sunk">Remove</button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <form className="mt-4 rounded-2xl border border-line bg-panel p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); famAct({ action: "invite", email: famInvite.email, cap: Number(famInvite.cap) }).then((ok) => { if (ok) setFamInvite({ email: "", cap: famInvite.cap }); }); }}>
+              <p className="font-semibold">Add someone</p>
+              <div className="flex flex-wrap gap-2">
+                <div className="flex-1 min-w-[12rem]">
+                  <label htmlFor="fam-email">Their email</label>
+                  <input id="fam-email" type="email" value={famInvite.email} onChange={(e) => setFamInvite({ ...famInvite, email: e.target.value })} className="h-11 w-full rounded-xl border border-line bg-panel px-3" />
+                </div>
+                <div className="w-40">
+                  <label htmlFor="fam-cap">Monthly limit ₦</label>
+                  <input id="fam-cap" inputMode="numeric" value={famInvite.cap} onChange={(e) => setFamInvite({ ...famInvite, cap: e.target.value.replace(/\D/g, "") })} className="h-11 w-full rounded-xl border border-line bg-panel px-3" />
+                </div>
+              </div>
+              <button type="submit" disabled={famBusy || !famInvite.email || !famInvite.cap} className="h-11 px-5 rounded-xl bg-cta text-oncta font-display font-bold disabled:opacity-50">Send invite</button>
+              <p className="text-haze text-xs leading-relaxed">They get an email with a link. They must accept it while signed in with that email. The limit is the most you can send them in a calendar month.</p>
+            </form>
+            {famMsg && <p className="text-sm mt-3" role="status">{famMsg}</p>}
           </section>
 
           <section className="mt-10" aria-labelledby="acct-spend">
