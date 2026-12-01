@@ -144,7 +144,7 @@ export default function FinancePage() {
       {r && t && tab === "overview" && (<>
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            ["Income", ngn(t.income), "Our fees plus Paybeta commission"],
+            ["Income", ngn(t.income), "Our fees plus provider margin (SMEPlug, AutoSync, Paybeta)"],
             ["Gross profit", ngn(t.gross), "Income less processing fees"],
             ["Expenses", ngn(t.expenses), "Costs of running Nolgic"],
             ["Net profit", ngn(t.net), t.vatDeducted ? "After expenses and VAT" : "After expenses"],
@@ -249,7 +249,7 @@ function ExpensesTab({ r, api, reload }: { r: Report; api: (p: string, i?: Reque
         </div>
         {e && <p className="text-bad text-sm mt-3" role="alert">{e}</p>}
         <button type="button" className={`${btn} mt-4 border-tungsten text-tungsten`} onClick={add} disabled={busy || !f.amount_ngn}>{busy ? "Saving…" : "Save expense"}</button>
-        <p className="text-xs text-haze mt-3">Record what you pay to run the business. Don't record top-ups of your Paybeta wallet: that is funding for customer orders, not an expense.</p>
+        <p className="text-xs text-haze mt-3">Record what you pay to run the business. Don't record top-ups of your SMEPlug, AutoSync or Paybeta wallets: that is funding for customer orders, not an expense.</p>
       </div>
 
       <h2 className="font-display font-bold text-lg mt-8">This period ({r.expenses.length})</h2>
@@ -296,8 +296,8 @@ function SettingsTab({ r, api, reload }: { r: Report; api: (p: string, i?: Reque
   return (
     <div className="mt-6 grid gap-4">
       <div className={card}>
-        <p className="font-medium">Paybeta commission and card fees (Paystack)</p>
-        <p className="text-sm text-haze mt-1">These start as estimates. Compare them with your Paybeta statement and your Paystack settlement, then correct them here. Real Paystack fees replace the estimate when you press Sync. The Flutterwave % above only affects old orders paid before the move to Paystack.</p>
+        <p className="font-medium">Provider margin and card fees (Paystack)</p>
+        <p className="text-sm text-haze mt-1">These start as estimates. Compare them with each provider statement (SMEPlug, AutoSync, Paybeta) and your Paystack settlement, then correct them here. Real Paystack fees replace the estimate when you press Sync. The Flutterwave % above only affects old orders paid before the move to Paystack.</p>
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-3">
           {rate.map(([l, p]) => <label key={l} className="text-xs text-haze">{l}<input inputMode="decimal" className={`${input} mt-1`} value={String(get(p))} onChange={(e) => num(p, e.target.value)} /></label>)}
         </div>

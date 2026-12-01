@@ -4,7 +4,7 @@
 // Money words used everywhere:
 //   bill value   what the customer's bill/airtime/PIN costs. It passes through us to the provider. NOT our revenue.
 //   fee          our service fee on top (orders.service_fee_local).
-//   commission   what Paybeta pays us on the sale. Calculated from the rates in Settings until the Paybeta statement confirms them.
+//   commission   our margin on the sale: bill value minus what the provider debited from our wallet (SMEPlug, exact once synced). Estimated from the rates in Settings where the debit is not known.
 //   income       fee + commission (our real revenue).
 //   processor    the card processor's charge (Paystack for new orders, Flutterwave for older ones). Real figure once Synced, estimate before that.
 //   gross profit income - processor fees.

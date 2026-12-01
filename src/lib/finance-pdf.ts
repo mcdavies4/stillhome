@@ -144,7 +144,7 @@ export async function pnlPdf(r: Report): Promise<Uint8Array> {
   d.heading("Income statement");
   d.table([{ h: "", w: 5 }, { h: "NGN", w: 2, right: true }], [
     ["Our service fees", money(t.fees).replace("NGN ", "")],
-    ["Provider commission (Paybeta)", money(t.commission).replace("NGN ", "")],
+    ["Provider margin (SMEPlug, AutoSync, Paybeta)", money(t.commission).replace("NGN ", "")],
     ["Income", money(t.income).replace("NGN ", "")],
     ["Less: payment processing fees (Flutterwave)", money(-t.processor).replace("NGN ", "")],
     ["Gross profit", money(t.gross).replace("NGN ", "")],
@@ -184,7 +184,7 @@ export async function pnlPdf(r: Report): Promise<Uint8Array> {
   const c = s.commission;
   d.text(`Management figures from Nolgic's own order records, in Nigerian naira, using Nigeria time (WAT) for dates. Test orders are excluded. Only delivered orders count as income. Refunded orders earn nothing.`);
   d.text(`Provider commission is calculated at the rates set in Finance settings (airtime ${c.airtime_pct}%, data ${c.data_pct}%, TV ${c.tv_pct}%, electricity ${c.electricity_pct}%, exam PINs ${c.exam_pct}%, JAMB flat NGN ${c.jamb_flat}); bulk airtime uses the amount Paybeta actually took from the wallet. Check these against the Paybeta statement. Processing fees: ${r.notes.processorActual} order(s) use the real Flutterwave charge, ${r.notes.processorEstimated} use an estimate of ${s.processor.pct}% capped at NGN ${s.processor.cap}.`);
-  d.text(`These are unaudited management accounts for internal use and are not tax advice. Wallet top-ups to Paybeta are funding, not expenses.`);
+  d.text(`These are unaudited management accounts for internal use and are not tax advice. Wallet top-ups to SMEPlug, AutoSync or Paybeta are funding, not expenses.`);
   if (s.business.tin) d.text(`Tax ID: ${s.business.tin}`);
 
   return d.finish();
