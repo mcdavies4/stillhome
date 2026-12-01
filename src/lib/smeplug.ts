@@ -332,3 +332,20 @@ export async function smeVendData(params: {
   const r = await smeBuyData({ networkId: parsed.networkId, planId: parsed.planId, phone: params.identifier, reference: params.reference });
   return { amount: params.amountLocal, flw_ref: r.reference, tx_ref: params.reference, reference: params.reference, extra: null };
 }
+
+/**
+ * What SMEPlug debited from our wallet for one airtime purchase (its transaction "Amount"),
+ * read from the transaction record by our customer_reference. Null if SMEPlug can't confirm it
+ * as a successful purchase, so callers fall back to the estimate rather than guess.
+ */
+export async function smeDebitedNgn(customerReference: string): Promise<number | null> {
+  if (!smeplugConfigured()) return null;
+  const r = await smeCall(`/api/v1/transactions/${encodeURIComponent(customerReference)}`, { method: "GET" });
+  if (r.http < 200 || r.http >= 300) return null;
+  const d = r.body?.data ?? r.body ?? {};
+  const st = String(d.status ?? r.body?.status ?? "").toLowerCase();
+  if (!(st === "success" || st === "successful" || st === "completed")) return null;
+  const raw = d.amount ?? d.debit_amount ?? d.charged_amount;
+  const v = Number(String(raw ?? "").replace(/,/g, ""));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
