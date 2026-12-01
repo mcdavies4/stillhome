@@ -17,7 +17,6 @@ import { readSaved, rememberCandidate, type Saved } from "@/lib/saved";
 import { readAcctEmail } from "@/lib/account-client";
 import { GIFTS, OCCASIONS, NOTE_MAX, NAME_MAX, cleanText, clearGift, isGiftKey, rememberGift } from "@/lib/gift";
 import BackSoon, { isBackSoon } from "@/components/BackSoon";
-import { notPower } from "@/lib/not-power";
 import { guessNetwork, localPhone, parseNetwork } from "@/lib/bulk-shared";
 import FeatureShowcase, { NewStrip } from "@/components/FeatureShowcase";
 import VerifyDemo from "@/components/VerifyDemo";
@@ -55,12 +54,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const itemKey = (i: BillerItem) => `${i.biller_code}:${i.item_code}:${i.short_name ?? i.name}`;
 
 // Country-agnostic category matchers (work for NG discos AND GH's ECG etc.)
-const TABS = [
-  { key: "electricity", label: "Electricity", match: (b: BillerItem) => !notPower(b.biller_name + " " + b.name) && /ELECTRIC|DISCO|PREPAID METER|EKEDC|IKEDC|EEDC|AEDC|IBEDC|PHED|KEDCO|BEDC|JED|YEDC|ABUJA|ENUGU DISCO|KANO DISCO|KADUNA|ECG|ELECTRICITY COMPANY/i.test(b.biller_name + " " + b.name) },
-  { key: "cable", label: "Cable TV", match: (b: BillerItem) => /DSTV|GOTV|STARTIMES|SHOWMAX/i.test(b.biller_name + " " + b.name) && !/ELECTRIC/i.test(b.biller_name + " " + b.name) },
-  { key: "airtime", label: "Airtime", match: (b: BillerItem) => b.is_airtime || /VTU|AIRTIME/i.test(b.biller_name + " " + b.name + " " + (b.short_name ?? "")) },
-  { key: "data", label: "Data", match: (b: BillerItem) => /DATA|BROADBAND|SURFLINE|BUNDLE|POSTPAID PAYMENT/i.test(b.biller_name + " " + b.name) && !b.is_airtime },
-];
+import { TABS } from "@/lib/bill-tabs";
+
 
 const CHECKS = [
   { title: "See the name first", text: "We look up the meter, smartcard or number and show who it belongs to before you pay." },
