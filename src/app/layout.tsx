@@ -8,6 +8,7 @@ import MoreMenu from "@/components/MoreMenu";
 import Logo from "@/components/Logo";
 import RecentToast from "@/components/RecentToast";
 import SupportChat from "@/components/SupportChat";
+import PayBillLauncher from "@/components/PayBillLauncher";
 import AndroidBanner from "@/components/AndroidBanner";
 import StatusBar from "@/components/StatusBar";
 import RefCapture from "@/components/RefCapture";
@@ -158,6 +159,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <RecentToast />
         <SupportChat />
+        <PayBillLauncher />
         <Analytics />
         <VercelAnalytics />
       </body>
