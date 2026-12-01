@@ -37,18 +37,19 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
 
   const { data: orders, error } = await db.from("orders")
-    .select("id,biller_code,item_code,biller_name,amount_ngn,service_fee_local,flw_pay_id,payment_provider,paystack_reference,commission_ngn,processor_fee_ngn,is_test")
+    .select("id,biller_code,item_code,biller_name,amount_ngn,service_fee_local,flw_pay_id,flw_reference,payment_provider,paystack_reference,commission_ngn,processor_fee_ngn,is_test")
     .eq("status", "fulfilled").gte("created_at", dayStartIso(from)).lt("created_at", dayAfterIso(to)).limit(1000);
   if (error) return NextResponse.json({ error: "Couldn't read orders. Has migration 0020 been run in Supabase?" }, { status: 500 });
 
   let commissionSet = 0;
   for (const o of (orders ?? []) as any[]) {
-    const isSme = typeof o.flw_pay_id === "string" && isSmeReference(o.flw_pay_id) && productOf(o) === "airtime";
+    // The vend reference (flw_reference) says which bills provider delivered the order.
+    const isSme = typeof o.flw_reference === "string" && isSmeReference(o.flw_reference);
     if (o.commission_ngn != null && !isSme) continue;
     let c: number | null = null;
     if (isSme) {
       // Exact: bill value minus what SMEPlug debited from our wallet. Overwrites any earlier estimate.
-      const debited = await smeDebitedNgn(o.flw_pay_id);
+      const debited = await smeDebitedNgn(o.flw_reference);
       if (debited != null) c = Math.round((Number(o.amount_ngn) || 0) - debited);
     }
     if (c == null) {
