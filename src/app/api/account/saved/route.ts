@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addSavedItems, listSaved, readSession, removeSavedItem, sameOrigin, touchSavedItem } from "@/lib/account";
+import { addSavedItems, listSaved, sessionEmail, removeSavedItem, sameOrigin, touchSavedItem } from "@/lib/account";
 import { UUID_RE } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 //   { action: "touch", id }           moves a used one to the front
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
-  const email = readSession(req.headers.get("cookie"));
+  const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   let b: any; try { b = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
   try {

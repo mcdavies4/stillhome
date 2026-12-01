@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accountsEnabled, readSession, sameOrigin } from "@/lib/account";
+import { accountsEnabled, sessionEmail, sameOrigin } from "@/lib/account";
 import { createWallet, getWallet } from "@/lib/wallet";
 import { walletBalance } from "@/lib/wallet-ledger";
 import { rateLimit } from "@/lib/ratelimit";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // GET: the signed-in customer's wallet, if they have one.
 export async function GET(req: Request) {
   if (!accountsEnabled()) return NextResponse.json({ error: "Accounts aren't switched on yet." }, { status: 503 });
-  const email = readSession(req.headers.get("cookie"));
+  const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const w = await getWallet(email);
   let balance: number | null = null;
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
   if (!accountsEnabled()) return NextResponse.json({ error: "Accounts aren't switched on yet." }, { status: 503 });
-  const email = readSession(req.headers.get("cookie"));
+  const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
 
   let body: any;

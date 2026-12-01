@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { accountsEnabled, readSession, sameOrigin } from "@/lib/account";
+import { accountsEnabled, sessionEmail, sameOrigin } from "@/lib/account";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { rateLimit } from "@/lib/ratelimit";
 
@@ -14,7 +14,7 @@ const MAX_NGN = 500_000;
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
   if (!accountsEnabled()) return NextResponse.json({ error: "Accounts aren't switched on yet." }, { status: 503 });
-  const email = readSession(req.headers.get("cookie"));
+  const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   if (!paystackConfigured()) return NextResponse.json({ error: "Card top-ups aren't available yet." }, { status: 503 });
 

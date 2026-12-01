@@ -40,15 +40,28 @@ export function signSession(email: string, now = Date.now()): string | null {
   return `${payload}.${sig(payload, key)}`;
 }
 
-export function readSession(cookieHeader: string | null | undefined, now = Date.now()): string | null {
-  const key = secret(); if (!key || !cookieHeader) return null;
-  const m = cookieHeader.split(/;\s*/).find((c) => c.startsWith(SESSION_COOKIE + "="));
-  const v = m?.slice(SESSION_COOKIE.length + 1); if (!v) return null;
+/** Checks a signed session value (the cookie's value, or the token the phone app keeps). Returns the email or null. */
+export function readSessionValue(v: string | null | undefined, now = Date.now()): string | null {
+  const key = secret(); if (!key || !v) return null;
   const [payload, mac] = v.split("."); if (!payload || !mac || !eq(mac, sig(payload, key))) return null;
   try {
     const o = JSON.parse(unb64(payload));
     return typeof o?.e === "string" && Number(o.x) > now ? o.e : null;
   } catch { return null; }
+}
+
+export function readSession(cookieHeader: string | null | undefined, now = Date.now()): string | null {
+  if (!cookieHeader) return null;
+  const m = cookieHeader.split(/;\s*/).find((c) => c.startsWith(SESSION_COOKIE + "="));
+  return readSessionValue(m?.slice(SESSION_COOKIE.length + 1), now);
+}
+
+/** The signed-in email for a request: the website cookie, or `Authorization: Bearer <token>` from the phone app. */
+export function sessionEmail(req: Request, now = Date.now()): string | null {
+  const fromCookie = readSession(req.headers.get("cookie"), now);
+  if (fromCookie) return fromCookie;
+  const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  return bearer ? readSessionValue(bearer, now) : null;
 }
 
 const cookieBase = (secure: boolean) => `Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
