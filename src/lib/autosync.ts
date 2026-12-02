@@ -21,7 +21,6 @@
 // The whole provider stays off until BILLS_PROVIDER or BILLS_FAILOVER_PROVIDER names "autosync".
 
 import { FlwError } from "@/lib/flutterwave";
-import { logVendResponse } from "@/lib/vend-log";
 import type { BillerItem, ValidateResult, BillPaymentResult } from "@/lib/flutterwave";
 
 const base = () => (process.env.AUTOSYNC_BASE ?? "https://autosyncng.com/api/v1").trim().replace(/\/+$/, "");
@@ -194,7 +193,6 @@ export async function autosyncRenewCable(p: AutosyncCableRenewParams): Promise<{
   });
   const tx = r.body?.data?.transaction;
   const msg = String(r.body?.message ?? "");
-  await logVendResponse("autosync", "tv", p.requestRef, r.body); // exact wallet debit for finance
 
   if (r.http >= 200 && r.http < 300 && r.body?.status === "ok" && tx?.reference) {
     return { reference: String(tx.reference) };
@@ -404,42 +402,4 @@ export async function autosyncVendAny(params: {
   billerCode: string; itemCode: string; identifier: string; amountLocal: number; reference: string;
 }): Promise<BillPaymentResult> {
   return isAutosyncTvCode(params.billerCode) ? autosyncVendTv(params) : autosyncVendElectricity(params);
-}
-
-// ───────── airtime to cash (MTN): customer's airtime moves to us, we pay cash ─────────
-// Two steps: start (AutoSync texts the customer an OTP), then complete with that OTP.
-
-export const A2C_PRODUCT = "mtn";
-
-/** Start: the customer's share PIN and phone go to AutoSync. Returns AutoSync's reference for this request. */
-export async function a2cStart(p: { requestRef: string; phone: string; amount: number; sharePin: string }): Promise<{ reference: string; status: string; message: string }> {
-  const r = await asCall("/airtime/cash", {
-    method: "POST",
-    body: { request_ref: p.requestRef, phone: p.phone, product_id: A2C_PRODUCT, amount: p.amount, sharePin: p.sharePin },
-  });
-  const tx = r.body?.data?.transaction;
-  const message = String(r.body?.message ?? "");
-  if (r.http >= 200 && r.http < 300 && r.body?.status === "ok" && tx?.reference) {
-    return { reference: String(tx.reference), status: String(tx.status ?? "pending").toLowerCase(), message };
-  }
-  throw notVended(message || `AutoSyncNG did not start the airtime to cash request (HTTP ${r.http})`, r.body);
-}
-
-/** Complete: the OTP moves the airtime. `amountCredited` can be less than requested when shares partly fail. */
-export async function a2cComplete(reference: string, otp: string): Promise<{ status: string; amountCredited: number; message: string }> {
-  const r = await asCall(`/airtime/cash/${encodeURIComponent(reference)}`, { method: "POST", body: { otp } });
-  const tx = r.body?.data?.transaction;
-  const message = String(r.body?.message ?? "");
-  if (r.http >= 200 && r.http < 300 && r.body?.status === "ok" && tx) {
-    return { status: String(tx.status ?? "").toLowerCase(), amountCredited: Number(String(tx.amount ?? "0").replace(/,/g, "")) || 0, message };
-  }
-  throw notVended(message || `AutoSyncNG did not accept the code (HTTP ${r.http})`, r.body);
-}
-
-/** Asks AutoSync to send a new OTP for a pending request. */
-export async function a2cResendOtp(reference: string): Promise<{ message: string }> {
-  const r = await asCall(`/airtime/cash/${encodeURIComponent(reference)}/resend-otp`, { method: "POST", body: {} });
-  const message = String(r.body?.message ?? "");
-  if (r.http >= 200 && r.http < 300 && r.body?.status === "ok") return { message };
-  throw notVended(message || `AutoSyncNG could not resend the code (HTTP ${r.http})`, r.body);
 }
