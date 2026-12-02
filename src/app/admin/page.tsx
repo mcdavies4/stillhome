@@ -114,7 +114,7 @@ export default function Admin() {
       setErr("Couldn't export customers. Check the dates and try again.");
     }
   }
-  const [tab, setTab] = useState<"overview" | "orders" | "health">("overview");
+  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "health">("overview");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -214,6 +214,7 @@ export default function Admin() {
       <div className="flex gap-1 mb-8 p-1 rounded-xl bg-panel border border-line w-fit">
         {tabBtn("overview", "Overview", needs)}
         {tabBtn("orders", "Orders")}
+        {tabBtn("wallets", "Wallets")}
         {tabBtn("health", "Health")}
       </div>
 
@@ -222,6 +223,7 @@ export default function Admin() {
 
       {tab === "overview" && <Overview stats={stats} api={api} reload={load} />}
       {tab === "orders" && <Orders api={api} reload={load} />}
+      {tab === "wallets" && <Wallets api={api} />}
       {tab === "health" && <Health stats={stats} />}
     </main>
   );
@@ -531,6 +533,53 @@ function OrderDetail({ o, api, reload }: { o: OrderRow; api: Api; reload: () => 
 }
 
 /* ───────────────────────── Health ───────────────────────── */
+type WalletRow = { email: string; name: string | null; bank: string | null; account_number: string | null; created_at: string };
+
+// Wallets created on Flutterwave, newest first. Founder-only, from /api/admin/wallets.
+function Wallets({ api }: { api: Api }) {
+  const [data, setData] = useState<{ today: number; week: number; wallets: WalletRow[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api("/api/admin/wallets");
+      if (!r.ok) { setFailed(true); return; }
+      setData(await r.json());
+      setFailed(false);
+    } catch { setFailed(true); }
+  }, [api]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (failed) return <p className="text-bad text-sm">Couldn&apos;t load wallets. <button onClick={load} className="underline">Try again</button></p>;
+  if (!data) return <p className="text-sm text-haze">Loading…</p>;
+
+  return (
+    <section className="text-sm">
+      <div className="flex flex-wrap gap-6 mb-4">
+        <div><div className="text-xs text-haze">Created today</div><div className="font-display text-2xl font-bold">{data.today}</div></div>
+        <div><div className="text-xs text-haze">Last 7 days</div><div className="font-display text-2xl font-bold">{data.week}</div></div>
+        <button onClick={load} className="self-end underline underline-offset-2 hover:text-paper text-xs">Refresh</button>
+      </div>
+      {data.wallets.length === 0 && <p className="text-haze">No wallets yet.</p>}
+      <ul className="divide-y divide-line">
+        {data.wallets.map((w) => (
+          <li key={w.email + w.created_at} className="py-2 flex flex-wrap justify-between gap-2">
+            <div>
+              <div className="font-semibold">{w.name ?? "No name"}</div>
+              <div className="text-xs text-haze break-all">{w.email}</div>
+            </div>
+            <div className="text-xs text-haze text-right">
+              <div>{w.bank ?? "-"} {w.account_number ? `· ${w.account_number}` : ""}</div>
+              <div>{new Date(w.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Health({ stats }: { stats: Stats }) {
   const h = stats.health;
   const items: { label: string; ok: boolean; detail: string; fix?: string }[] = useMemo(() => [

@@ -8,6 +8,7 @@
 
 import { flwBase, flwExtraHeaders, FlwError } from "@/lib/flutterwave";
 import { supabaseAdmin } from "@/lib/supabase";
+import { alertFounder } from "@/lib/alerts";
 
 export type WalletProfile = {
   email: string;
@@ -113,5 +114,10 @@ export async function createWallet(p: WalletProfile): Promise<WalletRecord> {
   };
   const { error } = await supabaseAdmin().from("account_wallets").insert(row);
   if (error) throw new Error(`Wallet saved at Flutterwave but not recorded: ${error.message}`);
+  // Tell the founder. Never let an alert failure break sign-up.
+  alertFounder(
+    "New Nolgic wallet",
+    `${p.name} <${p.email}>\nBank: ${bank ?? "-"}\nCreated: ${row.created_at}`
+  ).catch(() => {});
   return row as WalletRecord;
 }
