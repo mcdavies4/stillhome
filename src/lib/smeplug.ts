@@ -230,8 +230,8 @@ export async function smeVend(params: {
 
 // Our margin on data plans, built into the price (no separate fee line shown to the customer).
 // Sell price = SMEPlug wallet price + pct% of it, never less than DATA_MARKUP_MIN or more than DATA_MARKUP_MAX.
-export const DATA_MARKUP_PCT = 3;
-export const DATA_MARKUP_MIN = 75;     // naira
+export const DATA_MARKUP_PCT = 4;
+export const DATA_MARKUP_MIN = 150;    // naira
 export const DATA_MARKUP_MAX = 1500;   // naira
 
 /** What the customer pays for a data plan that costs `walletPrice` on SMEPlug. */
