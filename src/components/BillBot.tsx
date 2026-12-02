@@ -129,7 +129,17 @@ export default function BillBot() {
 
   const answer = (text: string) => <p className="ml-auto max-w-[85%] rounded-2xl bg-haze/15 px-4 py-2 text-right">{text}</p>;
   const bot = (text: React.ReactNode) => <p className="max-w-[90%] rounded-2xl border border-haze/30 px-4 py-2">{text}</p>;
-  const btn = "rounded-full border border-haze/40 px-4 py-2 text-left hover:bg-haze/10 disabled:opacity-50";
+  // Three kinds of control, so people can tell them apart at a glance:
+  //   choice    a tappable option in a question ("which one?"). Outlined card, full width.
+  //   primary   the one action that moves on (Check, Set, Next, Pay). Solid amber.
+  //   secondary the other answer to a yes/no question, or a safe alternative. Quiet outline.
+  //   back      "Start again". Small text link, never mistaken for an option.
+  const choice = "w-full min-h-12 rounded-xl border-2 border-haze/30 bg-panel px-4 py-3 text-left font-semibold text-paper hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
+  const primary = "min-h-12 rounded-xl bg-cta text-oncta px-4 py-3 font-display font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
+  const secondary = "min-h-12 rounded-xl border-2 border-haze/40 px-4 py-3 font-semibold text-paper hover:bg-haze/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
+  const back = "self-start py-2 text-sm text-haze underline hover:text-paper";
+  const hint = "text-sm text-haze";
+  const field = "min-h-12 flex-1 rounded-xl border-2 border-haze/40 bg-transparent px-4 py-2 text-paper focus-visible:outline-none focus-visible:border-cta";
 
   if (special) {
     return (
@@ -159,85 +169,100 @@ export default function BillBot() {
       {err && <p role="alert" className="text-bad">{err}</p>}
 
       {step === "tab" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {bot("What do you want to pay for?")}
-          {TABS.map((t) => (
-            <button key={t.key} type="button" className={btn} onClick={() => setTab(t)}>{t.label}</button>
-          ))}
-          <button type="button" className={btn} onClick={() => setSpecial("exam")}>Exam PINs (JAMB, WAEC)</button>
-          <button type="button" className={btn} onClick={() => setSpecial("bulk")}>Bulk airtime (many numbers)</button>
+          <p className={hint}>Tap one</p>
+          <div className="flex flex-col gap-2">
+            {TABS.map((t) => (
+              <button key={t.key} type="button" className={choice} onClick={() => setTab(t)}>{t.label}</button>
+            ))}
+            <button type="button" className={choice} onClick={() => setSpecial("exam")}>Exam PINs (JAMB, WAEC)</button>
+            <button type="button" className={choice} onClick={() => setSpecial("bulk")}>Bulk airtime (many numbers)</button>
+          </div>
         </div>
       )}
 
       {step === "provider" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {bot(`Which ${tab!.label.toLowerCase()} provider?`)}
+          <p className={hint}>Tap one</p>
           {providers.length === 0 && <p className="text-haze">No providers are available right now.</p>}
-          {providers.map((p) => (
-            <button key={p} type="button" className={btn} onClick={() => setProvider(p)}>{niceName(p)}</button>
-          ))}
-          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+          <div className="flex flex-col gap-2">
+            {providers.map((p) => (
+              <button key={p} type="button" className={choice} onClick={() => setProvider(p)}>{niceName(p)}</button>
+            ))}
+          </div>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </div>
       )}
 
       {step === "plan" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {bot(tab!.key === "electricity" ? "Which meter type?" : "Which one?")}
-          {planItems.map((p) => (
-            <button key={p.item_code} type="button" className={btn} onClick={() => setItem(p)}>
-              {p.name}{p.amount > 0 ? ` · ${naira(p.amount)}` : ""}
-            </button>
-          ))}
-          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+          <p className={hint}>Tap one</p>
+          <div className="flex flex-col gap-2">
+            {planItems.map((p) => (
+              <button key={p.item_code} type="button" className={choice} onClick={() => setItem(p)}>
+                {p.name}{p.amount > 0 ? ` · ${naira(p.amount)}` : ""}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </div>
       )}
 
       {step === "identifier" && (
-        <form onSubmit={submitTyped} className="flex flex-col gap-2">
-          {bot(`Enter your ${item!.label_name ? item!.label_name.toLowerCase() : "account number"}.`)}
+        <form onSubmit={submitTyped} className="flex flex-col gap-3">
+          {bot(`Type your ${item!.label_name ? item!.label_name.toLowerCase() : "account number"}, then tap Check.`)}
           <div className="flex gap-2">
             <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={item!.label_name || "Account number"}
-              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" />
-            <button type="button" className={btn} disabled={busy || !typed.trim()} onClick={() => setIdentifier(typed.trim())}>
+              className={field} />
+            <button type="button" className={primary} disabled={busy || !typed.trim()} onClick={() => setIdentifier(typed.trim())}>
               {busy ? "Checking…" : "Check"}
             </button>
           </div>
-          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </form>
       )}
 
       {step === "confirm" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {bot("Is this the right account?")}
-          <button type="button" className={btn} onClick={() => setConfirmed(true)}>Yes, that’s right</button>
-          <button type="button" className={btn} onClick={() => { setChecked(null); setIdentifier(""); setTyped(""); }}>No, enter it again</button>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={primary} onClick={() => setConfirmed(true)}>Yes</button>
+            <button type="button" className={secondary} onClick={() => { setChecked(null); setIdentifier(""); setTyped(""); }}>No, change it</button>
+          </div>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </div>
       )}
 
       {step === "amount" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {bot(`How much do you want to pay? Between ${naira(checked?.min || 100)} and ${naira(checked?.max || 500000)}.`)}
-          <div className="flex flex-wrap gap-2">
+          <p className={hint}>Tap an amount, or type your own below</p>
+          <div className="grid grid-cols-2 gap-2">
             {QUICK.filter((a) => a >= (checked?.min || 100) && a <= (checked?.max || 500000)).map((a) => (
-              <button key={a} type="button" className={btn} onClick={() => setAmount(a)}>{naira(a)}</button>
+              <button key={a} type="button" className={choice} onClick={() => setAmount(a)}>{naira(a)}</button>
             ))}
           </div>
           <form onSubmit={submitTyped} className="flex gap-2">
             <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Amount in naira"
-              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" placeholder="Other amount" />
-            <button type="submit" className={btn}>Set</button>
+              className={field} placeholder="Other amount" />
+            <button type="submit" className={primary}>Set</button>
           </form>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </div>
       )}
 
       {step === "email" && (
-        <form onSubmit={submitTyped} className="flex flex-col gap-2">
-          {bot("Where should we send your receipt?")}
+        <form onSubmit={submitTyped} className="flex flex-col gap-3">
+          {bot("Type the email for your receipt, then tap Next.")}
           <div className="flex gap-2">
             <input type="email" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Email address"
-              className="flex-1 rounded-xl border border-haze/40 bg-transparent px-4 py-2" placeholder="you@example.com" />
-            <button type="submit" className={btn}>Next</button>
+              className={field} placeholder="you@example.com" />
+            <button type="submit" className={primary}>Next</button>
           </div>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </form>
       )}
 
@@ -251,11 +276,11 @@ export default function BillBot() {
           )}
           <p className="text-sm text-haze">Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically.</p>
           {PAY_ON ? (
-            <button type="button" className={btn} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(total)}`}</button>
+            <button type="button" className={primary} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(total)}`}</button>
           ) : (
             <p className="text-haze">Payments open very shortly.</p>
           )}
-          <button type="button" className="text-haze underline text-left" onClick={reset}>Start again</button>
+          <button type="button" className={back} onClick={reset}>Start again</button>
         </div>
       )}
     </section>
