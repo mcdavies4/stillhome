@@ -115,6 +115,26 @@ export async function quicklyDataCatalogue(): Promise<BillerItem[]> {
   });
 }
 
+/** Our QuicklySIM wallet balance (GET /topupmate/api/user). Throws if it can't be read. */
+export async function quicklyBalance(): Promise<number> {
+  if (!quicklyConfigured()) throw new FlwError("QUICKLYSIM_API_KEY isn't set");
+  let res: Response;
+  try {
+    res = await fetch(`${base()}/topupmate/api/user`, {
+      method: "GET",
+      headers: { Authorization: `Token ${apiKey()}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+  } catch {
+    throw new FlwError("QuicklySIM balance unavailable (no answer)");
+  }
+  const body: any = await res.json().catch(() => null);
+  const v = Number(String(body?.balance ?? "").replace(/,/g, ""));
+  if (!res.ok || !Number.isFinite(v)) throw new FlwError(`QuicklySIM balance unavailable (HTTP ${res.status})`, body);
+  return v;
+}
+
 /** The customer price for one QuicklySIM data item, or null if it isn't on sale. */
 export async function quicklyItemSellPrice(itemCode: string): Promise<number | null> {
   const m = /^qsim:(\d+)$/.exec(String(itemCode));
