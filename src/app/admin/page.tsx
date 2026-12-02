@@ -533,11 +533,11 @@ function OrderDetail({ o, api, reload }: { o: OrderRow; api: Api; reload: () => 
 }
 
 /* ───────────────────────── Health ───────────────────────── */
-type WalletRow = { email: string; name: string | null; bank: string | null; account_number: string | null; created_at: string };
+type WalletRow = { email: string; name: string | null; bank: string | null; account_number: string | null; balance_ngn: number; created_at: string };
 
 // Wallets created on Flutterwave, newest first. Founder-only, from /api/admin/wallets.
 function Wallets({ api }: { api: Api }) {
-  const [data, setData] = useState<{ today: number; week: number; wallets: WalletRow[] } | null>(null);
+  const [data, setData] = useState<{ today: number; week: number; total_balance_ngn: number; wallets: WalletRow[] } | null>(null);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
@@ -559,6 +559,7 @@ function Wallets({ api }: { api: Api }) {
       <div className="flex flex-wrap gap-6 mb-4">
         <div><div className="text-xs text-haze">Created today</div><div className="font-display text-2xl font-bold">{data.today}</div></div>
         <div><div className="text-xs text-haze">Last 7 days</div><div className="font-display text-2xl font-bold">{data.week}</div></div>
+        <div><div className="text-xs text-haze">Total held in wallets</div><div className="font-display text-2xl font-bold">₦{data.total_balance_ngn.toLocaleString("en-NG")}</div></div>
         <button onClick={load} className="self-end underline underline-offset-2 hover:text-paper text-xs">Refresh</button>
       </div>
       {data.wallets.length === 0 && <p className="text-haze">No wallets yet.</p>}
@@ -570,6 +571,7 @@ function Wallets({ api }: { api: Api }) {
               <div className="text-xs text-haze break-all">{w.email}</div>
             </div>
             <div className="text-xs text-haze text-right">
+              <div className="font-semibold text-paper">Balance ₦{w.balance_ngn.toLocaleString("en-NG")}</div>
               <div>{w.bank ?? "-"} {w.account_number ? `· ${w.account_number}` : ""}</div>
               <div>{new Date(w.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</div>
             </div>
