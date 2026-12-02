@@ -262,14 +262,14 @@ function Overview({ stats, api, reload }: { stats: Stats; api: Api; reload: () =
             <p className="font-display font-extrabold text-2xl">{ngn(w.delivered_ngn)}</p>
             <p className="text-haze text-sm mt-1">{w.orders} delivered</p>
             <p className="text-sm mt-1 font-mono">fees {ngn(w.fee_ngn)}</p>
-            <p className={`text-sm font-mono ${w.est_net_ngn >= 0 ? "text-ok" : "text-bad"}`} title="Fee income minus estimated Paystack charges">
+            <p className={`text-sm font-mono ${w.est_net_ngn >= 0 ? "text-ok" : "text-bad"}`} title="Service fees plus our margin, minus card charges">
               est. net {ngn(w.est_net_ngn)}
             </p>
             {hasGbp && w.gbp_orders > 0 && <p className="text-haze text-xs mt-1">+ {w.gbp_orders} £ orders · {gbp(w.gbp_revenue)}</p>}
           </div>
         ))}
       </section>
-      <p className="text-haze text-xs -mt-5 mb-8">“Est. net” = service fees minus an estimate of Paystack’s charges (1.5% + ₦100, capped ₦2,000). It excludes any bills-provider commission.</p>
+      <p className="text-haze text-xs -mt-5 mb-8">“Est. net” = service fees plus our margin on bills (commission), minus card charges. Commission and card fees are exact once synced on the finance page, estimated before that.</p>
 
       <section className="mb-8">
         <p className={eyebrow}>Needs attention {stats.attention.length ? `(${stats.attention.length})` : ""}</p>

@@ -8,6 +8,7 @@ import { balanceOf, activeProvider, billsConfigured, billsTestMode, providerLabe
 import { ngnFeeSettings } from "@/lib/ngn-fee";
 import { paystackIsTestMode } from "@/lib/paystack";
 import { ngnPayProvider } from "@/lib/flwpay";
+import { econOfOrder, loadSettings } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -25,10 +26,12 @@ type Row = {
   currency: string | null;
   created_at: string;
   error: string | null;
+  commission_ngn?: number | string | null;
+  processor_fee_ngn?: number | string | null;
 };
 
 const COLS =
-  "id,email,status,biller_name,identifier,amount_ngn,amount_gbp_pence,service_fee_local,payment_provider,currency,created_at,error";
+  "id,email,status,biller_name,identifier,amount_ngn,amount_gbp_pence,service_fee_local,payment_provider,currency,created_at,error,commission_ngn,processor_fee_ngn";
 
 // Supabase returns at most 1000 rows per request, so page through the window.
 // Test orders (sandbox / test card) are left out unless asked for, so they never count as real money.
@@ -55,10 +58,6 @@ async function fetchOrders(sinceIso: string, includeTest: boolean): Promise<Row[
   return out;
 }
 
-// Paystack local-card pricing (estimate): 1.5%, +₦100 on transactions of ₦2,500+, capped at ₦2,000.
-const paystackFeeEstimate = (totalNgn: number) =>
-  Math.min(2000, totalNgn * 0.015 + (totalNgn >= 2500 ? 100 : 0));
-
 const num = (v: unknown) => Number(v ?? 0) || 0;
 const ymd = (iso: string) => iso.slice(0, 10);
 
@@ -71,6 +70,7 @@ export async function GET(req: Request) {
     const since = new Date(now - 35 * 86400_000).toISOString();
     const includeTest = new URL(req.url).searchParams.get("test") === "1" || billsTestMode();
     const all = await fetchOrders(since, includeTest);
+    const { settings } = await loadSettings();
 
     // Naira orders are paid through Paystack or Flutterwave (the fee estimate below is Paystack's; close enough for Flutterwave).
     const isNgnPaystack = (o: Row) => o.payment_provider === "paystack" || o.payment_provider === "flutterwave";
@@ -82,14 +82,16 @@ export async function GET(req: Request) {
       const ps = w.filter(isNgnPaystack);
       const feeNgn = ps.reduce((a, o) => a + num(o.service_fee_local), 0);
       const collectedNgn = ps.reduce((a, o) => a + num(o.amount_ngn) + num(o.service_fee_local), 0);
-      const paystackCosts = ps.reduce((a, o) => a + paystackFeeEstimate(num(o.amount_ngn) + num(o.service_fee_local)), 0);
+      // Same maths as the finance page: service fee + our margin (commission) minus the card processor's charge.
+      // Commission is exact once synced, estimated from Settings before that. Processor fee is actual once synced.
+      const netNgn = ps.reduce((a, o) => a + econOfOrder(o as any, settings).gross, 0);
       const gbp = w.filter((o) => !isNgnPaystack(o));
       return {
         orders: w.length,
         delivered_ngn: w.reduce((a, o) => a + num(o.amount_ngn), 0),
         fee_ngn: feeNgn,
         collected_ngn: collectedNgn,
-        est_net_ngn: Math.round(feeNgn - paystackCosts),
+        est_net_ngn: Math.round(netNgn),
         gbp_orders: gbp.length,
         gbp_revenue: gbp.reduce((a, o) => a + num(o.amount_gbp_pence), 0) / 100,
       };
