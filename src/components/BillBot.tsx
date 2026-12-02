@@ -35,6 +35,8 @@ export default function BillBot() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [special, setSpecial] = useState<"exam" | "bulk" | null>(null);
+  const [planQuery, setPlanQuery] = useState("");
+  const [planAll, setPlanAll] = useState(false);
 
   useEffect(() => {
     fetch("/api/billers?country=NG")
@@ -49,11 +51,16 @@ export default function BillBot() {
   function reset() {
     setTab(null); setProvider(null); setItem(null); setIdentifier(""); setChecked(null); setConfirmed(false);
     setAmount(null); setEmail(""); setTyped(""); setErr(null); setBusy(false); setSpecial(null);
+    setPlanQuery(""); setPlanAll(false);
   }
 
   const tabItems = (items ?? []).filter((i) => (tab ? tab.match(i) : false));
   const providers = Array.from(new Set(tabItems.map((i) => i.biller_name))).sort((a, b) => niceName(a).localeCompare(niceName(b)));
   const planItems = tabItems.filter((i) => i.biller_name === provider);
+  // Long lists (many data sizes) are shown in a compact grid: the first few, a search box, and "Show all".
+  const PLAN_SHOWN = 8;
+  const planMatches = planItems.filter((p) => p.name.toLowerCase().includes(planQuery.trim().toLowerCase()));
+  const planVisible = planAll || planQuery.trim() ? planMatches : planMatches.slice(0, PLAN_SHOWN);
   const fixed = !!item && item.amount > 0;
   const finalAmount = fixed ? item!.amount : amount ?? 0;
   const fee = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
@@ -126,7 +133,7 @@ export default function BillBot() {
     setErr(null); setBusy(false);
     switch (step) {
       case "provider": setTab(null); setTyped(""); break;
-      case "plan": setProvider(null); setTyped(""); break;
+      case "plan": setProvider(null); setTyped(""); setPlanQuery(""); setPlanAll(false); break;
       case "identifier": setItem(null); setIdentifier(""); setTyped(""); break;
       case "confirm": setTyped(identifier); setChecked(null); setIdentifier(""); break;
       case "amount": setConfirmed(false); setTyped(""); break;
@@ -149,6 +156,7 @@ export default function BillBot() {
   //   secondary the other answer to a yes/no question, or a safe alternative. Quiet outline.
   //   back      "Start again". Small text link, never mistaken for an option.
   const choice = "w-full min-h-12 rounded-xl border-2 border-haze/30 bg-panel px-4 py-3 text-left font-semibold text-paper hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
+  const compact = "min-h-12 rounded-xl border-2 border-haze/30 bg-panel px-3 py-2 text-left text-sm font-semibold text-paper hover:border-cta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
   const primary = "min-h-12 rounded-xl bg-cta text-oncta px-4 py-3 font-display font-bold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
   const secondary = "min-h-12 rounded-xl border-2 border-haze/40 px-4 py-3 font-semibold text-paper hover:bg-haze/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta disabled:opacity-50";
   const back = "self-start py-2 text-sm text-haze underline hover:text-paper";
@@ -221,13 +229,22 @@ export default function BillBot() {
         <div className="flex flex-col gap-3">
           {bot(tab!.key === "electricity" ? "Which meter type?" : "Which one?")}
           <p className={hint}>Tap one</p>
-          <div className="flex flex-col gap-2">
-            {planItems.map((p) => (
-              <button key={p.item_code} type="button" className={choice} onClick={() => setItem(p)}>
-                {p.name}{p.amount > 0 ? ` · ${naira(p.amount)}` : ""}
+          {planItems.length > PLAN_SHOWN && (
+            <input type="search" value={planQuery} onChange={(e) => setPlanQuery(e.target.value)} aria-label="Search options"
+              placeholder="Search, e.g. 5GB" className={field} />
+          )}
+          {planMatches.length === 0 && <p className="text-haze">Nothing matches that. Try another word.</p>}
+          <div className="grid grid-cols-2 gap-2">
+            {planVisible.map((p) => (
+              <button key={p.item_code} type="button" className={compact} onClick={() => setItem(p)}>
+                <span className="block">{p.name}</span>
+                {p.amount > 0 && <span className="block text-sm font-normal text-haze">{naira(p.amount)}</span>}
               </button>
             ))}
           </div>
+          {!planAll && !planQuery.trim() && planMatches.length > PLAN_SHOWN && (
+            <button type="button" className={secondary} onClick={() => setPlanAll(true)}>Show all {planMatches.length}</button>
+          )}
           {navRow}
         </div>
       )}
