@@ -243,7 +243,7 @@ function Overview({ stats, api, reload }: { stats: Stats; api: Api; reload: () =
     <>
       <section className="grid sm:grid-cols-2 gap-3 mb-6">
         {stats.wallets.map((w) => (
-          <div key={w.currency} className={`rounded-2xl border p-4 ${w.error ? "border-bad" : w.ok ? "border-line bg-panel" : "border-bad bg-bad/10"}`}>
+          <div key={`${w.provider ?? "provider"}-${w.currency}`} className={`rounded-2xl border p-4 ${w.error ? "border-bad" : w.ok ? "border-line bg-panel" : "border-bad bg-bad/10"}`}>
             <p className="font-mono text-[10px] tracking-[0.25em] text-tungsten mb-2">{(w.provider ?? "Provider").toUpperCase()} {w.currency} WALLET</p>
             {w.balance === null
               ? <p className="text-bad text-sm">Couldn’t read balance{w.error ? `: ${w.error}` : ""}</p>
