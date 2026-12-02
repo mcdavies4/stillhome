@@ -13,11 +13,30 @@ import * as vtp from "@/lib/vtpass";
 import * as pb from "@/lib/paybeta";
 import * as sme from "@/lib/smeplug";
 import * as asn from "@/lib/autosync";
+import * as lgt from "@/lib/legitdataway";
 
 export { FlwError } from "@/lib/flutterwave";
 export type { BillerItem, ValidateResult, BillPaymentResult } from "@/lib/flutterwave";
 
-export type BillsProviderName = "flutterwave" | "vtpass" | "paybeta" | "smeplug" | "autosync";
+/** "legitdataway" is a data-only provider: it is never set through BILLS_PROVIDER or the per-category overrides. */
+export type BillsProviderName = "flutterwave" | "vtpass" | "paybeta" | "smeplug" | "autosync" | "legitdataway";
+
+/**
+ * Which provider sells data plans. BILLS_DATA_PROVIDER=legitdataway switches data to Legitdataway;
+ * anything else (or unset) keeps SMEPlug. Both stay configured, so flipping this needs no code change.
+ * Airtime and electricity routing are not affected.
+ */
+export function dataProvider(): "smeplug" | "legitdataway" {
+  return (process.env.BILLS_DATA_PROVIDER ?? "").trim().toLowerCase() === "legitdataway" ? "legitdataway" : "smeplug";
+}
+
+/** SMEPlug airtime, plus SMEPlug data only while SMEPlug is the data provider. */
+async function smeCatalogueFor(): Promise<flw.BillerItem[]> {
+  const airtime = sme.smeCatalogue();
+  if (dataProvider() === "legitdataway") return airtime;
+  const data = await sme.smeDataCatalogue().catch(() => [] as flw.BillerItem[]);
+  return [...airtime, ...data];
+}
 
 export function activeProvider(): BillsProviderName {
   const v = (process.env.BILLS_PROVIDER ?? "").trim().toLowerCase();
@@ -41,6 +60,7 @@ function routeEnv(name: string): BillsProviderName | null {
  */
 export function providerForBiller(billerCode: string, itemCode: string = ""): BillsProviderName {
   const code = String(billerCode ?? "").trim().toLowerCase();
+  if (lgt.isLegitDataItem(itemCode)) return "legitdataway";
   if (asn.AUTOSYNC_DISCO_IDS[code]) return routeEnv("BILLS_PROVIDER_ELECTRICITY") ?? activeProvider();
   if (TV_BILLER_CODES.has(code)) return routeEnv("BILLS_PROVIDER_TV") ?? activeProvider();
   // SMEPlug sells airtime and data; BILLS_PROVIDER_AIRTIME routes both.
@@ -49,9 +69,10 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
 }
 
 export const providerLabel = (p: BillsProviderName = activeProvider()) =>
-  p === "vtpass" ? "VTpass" : p === "paybeta" ? "Paybeta" : p === "smeplug" ? "SMEPlug" : p === "autosync" ? "AutoSyncNG" : "Flutterwave";
+  p === "vtpass" ? "VTpass" : p === "paybeta" ? "Paybeta" : p === "smeplug" ? "SMEPlug" : p === "autosync" ? "AutoSyncNG" : p === "legitdataway" ? "Legitdataway" : "Flutterwave";
 
 export function providerForReference(ref: string): BillsProviderName {
+  if (lgt.isLegitReference(ref)) return "legitdataway";
   if (pb.isPbReference(ref)) return "paybeta";
   if (sme.isSmeReference(ref)) return "smeplug";
   if (asn.isAutosyncReference(ref)) return "autosync";
@@ -65,6 +86,7 @@ export function billsTestMode(): boolean {
   if (p === "paybeta") return pb.paybetaIsSandbox();
   if (p === "smeplug") return false; // SMEPlug publishes no sandbox
   if (p === "autosync") return false; // AutoSyncNG publishes no sandbox
+  if (p === "legitdataway") return false; // Legitdataway publishes no sandbox
   return (process.env.FLW_SECRET_KEY ?? "").startsWith("FLWSECK_TEST");
 }
 
@@ -74,6 +96,7 @@ export function billsConfigured(): boolean {
   if (p === "paybeta") return pb.paybetaConfigured();
   if (p === "smeplug") return sme.smeplugConfigured();
   if (p === "autosync") return asn.autosyncConfigured();
+  if (p === "legitdataway") return lgt.legitConfigured();
   return !!(process.env.FLW_SECRET_KEY ?? "").trim();
 }
 
@@ -95,16 +118,21 @@ export function makeReference(orderId: string, existing?: unknown): string {
 export async function getBillCategories(country: string = "NG"): Promise<flw.BillerItem[]> {
   const overrides = [routeEnv("BILLS_PROVIDER_AIRTIME"), routeEnv("BILLS_PROVIDER_ELECTRICITY"), routeEnv("BILLS_PROVIDER_TV")]
     .filter((x): x is BillsProviderName => x !== null);
-  if (overrides.length > 0) {
+  const legitData = dataProvider() === "legitdataway";
+  if (overrides.length > 0 || legitData) {
     // Per-category routing: each provider's catalogue contributes only the products routed to it.
-    const provs = Array.from(new Set<BillsProviderName>([activeProvider(), ...overrides]));
+    const provs = Array.from(new Set<BillsProviderName>([
+      activeProvider(),
+      ...overrides,
+      ...(legitData ? (["legitdataway"] as BillsProviderName[]) : []),
+    ]));
     const lists = await Promise.all(provs.map((x) => catalogueOf(x, country).catch(() => [] as flw.BillerItem[])));
     return provs.flatMap((x, i) => lists[i].filter((it) => providerForBiller(it.biller_code, it.item_code) === x));
   }
   const p = activeProvider();
   if (p === "vtpass") return country.toUpperCase() === "NG" ? vtp.vtGetBillCategories() : [];
   if (p === "paybeta") return country.toUpperCase() === "NG" ? pb.pbGetBillCategories() : [];
-  if (p === "smeplug") return country.toUpperCase() === "NG" ? sme.smeCatalogueLive() : [];
+  if (p === "smeplug") return country.toUpperCase() === "NG" ? smeCatalogueFor() : [];
   if (p === "autosync") return country.toUpperCase() === "NG" ? [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()] : [];
   return flw.getBillCategories(country);
 }
@@ -118,6 +146,7 @@ export async function validateCustomer(
   if (p === "vtpass") return vtp.vtValidate(itemCode, billerCode, identifier);
   if (p === "paybeta") return pb.pbValidate(itemCode, billerCode, identifier);
   if (p === "smeplug") return sme.smeValidate(identifier);
+  if (p === "legitdataway") return sme.smeValidate(identifier); // data plans need only a valid mobile number
   if (p === "autosync") return asn.autosyncValidateAny(identifier, billerCode, itemCode);
   return flw.validateCustomer(itemCode, billerCode, identifier);
 }
@@ -136,9 +165,11 @@ export type PurchaseCheck = { ok: true; item?: { biller_code: string; item_code:
 export async function checkPurchase(billerCode: string, itemCode: string, amountLocal: number): Promise<PurchaseCheck> {
   const prov = providerForBiller(billerCode, itemCode);
   if (prov === "flutterwave") return { ok: true };
-  if (prov === "smeplug" || prov === "autosync") {
+  if (prov === "smeplug" || prov === "autosync" || prov === "legitdataway") {
     // Fixed catalogue for these providers (the VTpass/Paybeta lookup does not apply to them).
-    const cat = prov === "smeplug" ? await sme.smeCatalogueLive() : [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()];
+    const cat = prov === "smeplug" ? await smeCatalogueFor()
+      : prov === "legitdataway" ? lgt.legitDataCatalogue()
+      : [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()];
     const it = cat.find((c) => c.biller_code === billerCode && c.item_code === itemCode);
     if (!it) return { ok: false, error: "That plan isn't available right now — please pick it again." };
     // Fixed-price plans (SMEPlug data) must be bought at the live price; the browser amount is never trusted.
@@ -178,6 +209,7 @@ export async function createBillPayment(params: {
   phone?: string | null;
 }): Promise<flw.BillPaymentResult> {
   const p = providerForBiller(params.billerCode, params.itemCode);
+  if (p === "legitdataway") return lgt.legitVendData(params);
   if (p === "vtpass") return vtp.vtPay(params);
   if (p === "paybeta") return pb.pbPay(params);
   if (p === "smeplug") return sme.smeVend(params);
@@ -212,6 +244,10 @@ export async function checkBillStatus(reference: string): Promise<BillStatus> {
     const s = await asn.autosyncRequery(reference);
     const state: BillState = s.state === "successful" ? "success" : s.state === "failed" ? "failed" : "pending";
     return { provider, found: s.found, state, token: null, detail: s.detail };
+  }
+  if (provider === "legitdataway") {
+    // No requery endpoint in our Legitdataway integration: never refund on silence, so it waits for a person.
+    return { provider, found: true, state: "pending", token: null, detail: "Legitdataway has no status check here; reviewed manually" };
   }
   if (provider === "smeplug") {
     // SMEPlug requery: only an explicit failure refunds; anything unclear stays pending.
@@ -281,6 +317,7 @@ export function failoverProvider(from: BillsProviderName = activeProvider()): Bi
 }
 
 export function makeReferenceFor(p: BillsProviderName, orderId: string): string {
+  if (p === "legitdataway") return lgt.legitReference(orderId);
   if (p === "paybeta") return pb.pbReference(orderId);
   if (p === "smeplug") return sme.smeReference(orderId);
   if (p === "autosync") return asn.autosyncReference(orderId);
@@ -290,7 +327,8 @@ export function makeReferenceFor(p: BillsProviderName, orderId: string): string 
 export async function catalogueOf(p: BillsProviderName, country: string = "NG"): Promise<flw.BillerItem[]> {
   if (p === "vtpass") return country.toUpperCase() === "NG" ? vtp.vtGetBillCategories() : [];
   if (p === "paybeta") return country.toUpperCase() === "NG" ? pb.pbGetBillCategories() : [];
-  if (p === "smeplug") return country.toUpperCase() === "NG" ? sme.smeCatalogueLive() : [];
+  if (p === "legitdataway") return country.toUpperCase() === "NG" ? lgt.legitDataCatalogue() : [];
+  if (p === "smeplug") return country.toUpperCase() === "NG" ? smeCatalogueFor() : [];
   if (p === "autosync") return country.toUpperCase() === "NG" ? [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()] : [];
   return flw.getBillCategories(country);
 }
@@ -333,6 +371,7 @@ export function findEquivalentItem(
 
 /** Vend on a named provider (used by failover; createBillPayment is this for the active provider). */
 export async function vendVia(p: BillsProviderName, params: Parameters<typeof createBillPayment>[0]): Promise<flw.BillPaymentResult> {
+  if (p === "legitdataway") return lgt.legitVendData(params);
   if (p === "vtpass") return vtp.vtPay(params);
   if (p === "paybeta") return pb.pbPay(params);
   if (p === "smeplug") return sme.smeVend(params);
@@ -351,6 +390,7 @@ export async function bestNgnBalance(): Promise<number> {
 /** The provider's current price for a fixed-price item, or null if unknown or not fixed. Used to ask a payer to approve a new price. */
 export async function currentItemPrice(billerCode: string, itemCode: string): Promise<number | null> {
   const prov = providerForBiller(billerCode, itemCode);
+  if (prov === "legitdataway") return lgt.legitItemSellPrice(itemCode);
   if (prov === "smeplug" && sme.isSmeDataItem(itemCode)) {
     const live = await sme.smeDataPrice(itemCode).catch(() => null);
     return live === null ? null : Math.round(live);
