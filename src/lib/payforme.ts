@@ -31,6 +31,7 @@ import { fulfilClaimedOrder, type ClaimedOrder } from "@/lib/fulfil-order";
 import { expectsToken, tryRecoverToken } from "@/lib/fulfilment";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInit, verifyById, verifyByReference, refundTransaction as flwRefund, FlwPayError } from "@/lib/flwpay";
 import { paystackConfigured, paystackIsTestMode, initializeTransaction as psInit, verifyTransaction as psVerify, refundTransaction as psRefund, PaystackError } from "@/lib/paystack";
+import { paidMatches } from "@/lib/paystack-amount";
 import { GIVEAWAY_MAX_ITEMS, PFM_MAX_ITEMS, PFM_NOTE_MAX, PFM_VALID_DAYS, itemStateOf, maskIdentifier, parsePfmRef, pfmMoney, pfmNoValidate, pfmRef, type PfmItemView, type PfmUiStatus, type PfmView } from "@/lib/payforme-shared";
 import { sendPayerSummary, sendReceiverSummary } from "@/lib/payforme-email";
 import { notifyCollectJoiners } from "@/lib/payforme-collect-notify";
@@ -280,7 +281,7 @@ export async function startPayRequestPayment(id: string, body: any, ip: string):
 // ───────────────────────── 3. confirming the payment ─────────────────────────
 
 export type PfmConfirmState = "processed" | "unpaid" | "already" | "mismatch" | "skipped" | "duplicate";
-type Tx = { paid: boolean; id: string | null; amount: number; currency: string; ref: string };
+type Tx = { paid: boolean; id: string | null; amount: number; feeNgn: number; currency: string; ref: string };
 
 const looksNotFound = (e: unknown) =>
   (e instanceof FlwPayError && (e.http === 404 || /no transaction|not found/i.test(e.message))) ||
@@ -291,10 +292,10 @@ async function checkGateway(rail: "paystack" | "flutterwave", ref: string, txId?
   try {
     if (rail === "flutterwave") {
       const tx = txId ? await verifyById(txId) : await verifyByReference(ref);
-      return { paid: tx.status === "successful" && tx.txRef === ref, id: tx.id || null, amount: tx.amount, currency: tx.currency, ref: tx.txRef };
+      return { paid: tx.status === "successful" && tx.txRef === ref, id: tx.id || null, amount: tx.amount, feeNgn: 0, currency: tx.currency, ref: tx.txRef };
     }
     const tx = await psVerify(ref);
-    return { paid: tx.status === "success", id: ref, amount: tx.amountKobo / 100, currency: tx.currency, ref };
+    return { paid: tx.status === "success", id: ref, amount: tx.amountKobo / 100, feeNgn: tx.feeKobo / 100, currency: tx.currency, ref };
   } catch (e) {
     if (looksNotFound(e)) return null;
     throw e; // network / 5xx: the caller retries
@@ -348,7 +349,7 @@ export async function confirmPayRequest(id: string, opts: { ref?: string | null;
 
   // Never buy anything on an underpayment or a wrong-currency charge.
   const expected = Number(req.amount_ngn) + Number(req.fee_ngn);
-  if (tx.currency !== "NGN" || !Number.isFinite(tx.amount) || Math.abs(tx.amount - expected) > 0.005) {
+  if (tx.currency !== "NGN" || !Number.isFinite(tx.amount) || !paidMatches(tx.amount, expected, tx.feeNgn)) {
     await db().from("pay_requests").update({
       status: "needs_review", pay_ref: ref, pay_id: tx.id, payment_provider: rail, updated_at: new Date().toISOString(),
       error: `PAYMENT MISMATCH: got ${tx.amount} ${tx.currency}, expected ${expected} NGN`,
