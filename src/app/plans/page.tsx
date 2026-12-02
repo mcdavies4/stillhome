@@ -114,7 +114,7 @@ export default function PlansPage() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <main style={{ maxWidth: 640, margin: "0 auto", padding: "48px 20px", color: NAVY }}>
+    <main style={{ maxWidth: 640, margin: "0 auto", padding: "48px 20px" }}>
       <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 8px" }}>Monthly payments</h1>
       {children}
     </main>
@@ -161,7 +161,7 @@ export default function PlansPage() {
       {plans.length === 0 && <p style={{ marginTop: 24 }}>You have no monthly payments set up.</p>}
       <ul style={{ listStyle: "none", padding: 0, margin: "24px 0 0", display: "grid", gap: 14 }}>
         {plans.map((p) => (
-          <li key={p.id} style={{ border: "1px solid #e3e6ee", borderRadius: 14, padding: 18, background: "#fff" }}>
+          <li key={p.id} style={{ border: "1px solid #e3e6ee", borderRadius: 14, padding: 18, background: "#fff", color: NAVY }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 18 }}>{p.biller_name}</div>
