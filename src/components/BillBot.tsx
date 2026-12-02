@@ -121,6 +121,20 @@ export default function BillBot() {
     }
   }
 
+  // Undo the last answer and show that question again. Entries are kept so the person can change them.
+  function goBack() {
+    setErr(null); setBusy(false);
+    switch (step) {
+      case "provider": setTab(null); setTyped(""); break;
+      case "plan": setProvider(null); setTyped(""); break;
+      case "identifier": setItem(null); setIdentifier(""); setTyped(""); break;
+      case "confirm": setTyped(identifier); setChecked(null); setIdentifier(""); break;
+      case "amount": setConfirmed(false); setTyped(""); break;
+      case "email": setEmail(""); setTyped(""); if (fixed) setConfirmed(false); else setAmount(null); break;
+      case "summary": setEmail(""); setTyped(""); break;
+    }
+  }
+
   // Once the number is entered, check it straight away (the same call the pay page makes).
   useEffect(() => {
     if (step === "identifier" && identifier && !busy && !checked) void checkNumber();
@@ -140,6 +154,13 @@ export default function BillBot() {
   const back = "self-start py-2 text-sm text-haze underline hover:text-paper";
   const hint = "text-sm text-haze";
   const field = "min-h-12 flex-1 rounded-xl border-2 border-haze/40 bg-transparent px-4 py-2 text-paper focus-visible:outline-none focus-visible:border-cta";
+  // Back steps one question up; Start again clears everything.
+  const navRow = (
+    <div className="flex flex-wrap gap-x-5">
+      <button type="button" className={back} onClick={goBack}>Back</button>
+      <button type="button" className={back} onClick={reset}>Start again</button>
+    </div>
+  );
 
   if (special) {
     return (
@@ -192,7 +213,7 @@ export default function BillBot() {
               <button key={p} type="button" className={choice} onClick={() => setProvider(p)}>{niceName(p)}</button>
             ))}
           </div>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </div>
       )}
 
@@ -207,7 +228,7 @@ export default function BillBot() {
               </button>
             ))}
           </div>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </div>
       )}
 
@@ -221,7 +242,7 @@ export default function BillBot() {
               {busy ? "Checking…" : "Check"}
             </button>
           </div>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </form>
       )}
 
@@ -232,7 +253,7 @@ export default function BillBot() {
             <button type="button" className={primary} onClick={() => setConfirmed(true)}>Yes</button>
             <button type="button" className={secondary} onClick={() => { setChecked(null); setIdentifier(""); setTyped(""); }}>No, change it</button>
           </div>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </div>
       )}
 
@@ -250,7 +271,7 @@ export default function BillBot() {
               className={field} placeholder="Other amount" />
             <button type="submit" className={primary}>Set</button>
           </form>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </div>
       )}
 
@@ -262,7 +283,7 @@ export default function BillBot() {
               className={field} placeholder="you@example.com" />
             <button type="submit" className={primary}>Next</button>
           </div>
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </form>
       )}
 
@@ -280,7 +301,7 @@ export default function BillBot() {
           ) : (
             <p className="text-haze">Payments open very shortly.</p>
           )}
-          <button type="button" className={back} onClick={reset}>Start again</button>
+          {navRow}
         </div>
       )}
     </section>
