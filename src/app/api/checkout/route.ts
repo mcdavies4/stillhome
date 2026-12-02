@@ -20,6 +20,7 @@ import { createPendingPlan, recurringEnabled } from "@/lib/recurring";
 import { readSession } from "@/lib/account";
 import { payOrderFromWallet } from "@/lib/wallet-pay";
 import { WalletError, walletBalance } from "@/lib/wallet-ledger";
+import { checkNgnControls } from "@/lib/payment-controls";
 
 // Creates the order row + a payment session:
 //   - payIn:"ngn" (Nigeria only): hosted checkout in naira (card / bank transfer / USSD) on Paystack,
@@ -169,6 +170,23 @@ export async function POST(req: Request) {
       // Same meter / number, same plan, same amount, already paid for a few minutes ago? Don't take it twice.
       const dupN = await findRecentPaidDuplicate({ identifier, billerCode: b.billerCode, itemCode: b.itemCode, amountNgn });
       if (dupN) return NextResponse.json({ error: duplicateMessage(dupN.id), duplicate: true, orderId: dupN.id }, { status: 409 });
+
+      // Naira limits: large orders need a verified account, and totals per email and per meter/number are capped per day.
+      const controlsN = await checkNgnControls({
+        email: b.email,
+        identifier,
+        amountNgn: totalNgn,
+        signedInEmail: readSession(req.headers.get("cookie")),
+      });
+      if (!controlsN.ok) {
+        if (controlsN.alert) {
+          alertFounder(
+            "Order blocked by payment controls",
+            `Email: ${b.email}\nIP: ${ip}\nReason: ${controlsN.reason}\nAmount: ₦${totalNgn.toLocaleString()} · ${b.billerName}`
+          );
+        }
+        return NextResponse.json({ error: controlsN.message, blocked: controlsN.reason }, { status: 403 });
+      }
 
       // Velocity check works in pence; approximate with the NGN rate (reference only).
       const approxPence = Math.round((totalNgn / Number(process.env.NGN_PER_GBP ?? country.fxDefault)) * 100);
