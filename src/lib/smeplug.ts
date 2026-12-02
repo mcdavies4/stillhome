@@ -228,9 +228,16 @@ export async function smeVend(params: {
 // within the cache window. Only plans with a wallet price (price > 0) are sold.
 // Item code: "data:<network_id>:<plan_id>". Price = wallet price in naira (fixed, checked at checkout).
 
-/** Data plans sell at exactly the SMEPlug dashboard price. No markup: prices are managed on SMEPlug. */
+// Our margin on data plans, built into the price (no separate fee line shown to the customer).
+// Sell price = SMEPlug wallet price + pct% of it, never less than DATA_MARKUP_MIN or more than DATA_MARKUP_MAX.
+export const DATA_MARKUP_PCT = 3;
+export const DATA_MARKUP_MIN = 75;     // naira
+export const DATA_MARKUP_MAX = 1500;   // naira
+
+/** What the customer pays for a data plan that costs `walletPrice` on SMEPlug. */
 export function sellPrice(walletPrice: number): number {
-  return Math.round(walletPrice);
+  const markup = Math.min(DATA_MARKUP_MAX, Math.max(DATA_MARKUP_MIN, walletPrice * DATA_MARKUP_PCT / 100));
+  return Math.round(walletPrice + markup);
 }
 
 /**
