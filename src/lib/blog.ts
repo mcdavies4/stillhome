@@ -12,6 +12,40 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "how-to-buy-airtime-online-nigeria-all-networks",
+    title: "How to buy airtime online in Nigeria on MTN, Airtel, Glo and 9mobile",
+    description: "Buy airtime for any Nigerian network online in naira. Check the number and the network before you pay, because delivered airtime cannot be reversed.",
+    date: "2026-12-02",
+    sections: [
+      {
+        heading: "Which networks you can buy",
+        paras: [
+          "Nolgic sells airtime for MTN, Airtel, Glo and 9mobile. Pick the network that the phone number is registered on, not the network the person uses most. A number on the wrong network does not receive the top-up.",
+        ],
+      },
+      {
+        heading: "Steps",
+        paras: [
+          "Open the airtime section on nolgic.com and pick the network.",
+          "Enter the phone number and the amount. Check the total before you pay. Airtime has no service fee on Nolgic. Card, bank transfer and USSD payments can carry the payment provider's fee.",
+          "Pay on the secure payment page. Your card details never reach Nolgic.",
+        ],
+      },
+      {
+        heading: "Buying for someone else",
+        paras: [
+          "You can buy airtime for another phone, such as a relative's. Type their number, not yours, and check it twice. Airtime has no account-name check, so the number you enter is the number that is credited.",
+        ],
+      },
+      {
+        heading: "If the airtime does not arrive",
+        paras: [
+          "If a top-up fails after you pay, we refund you as described in our refund policy. Delivered airtime cannot be reversed, which is why the number check matters.",
+        ],
+      },
+    ],
+  },
+  {
     "slug": "how-to-pay-dstv-online-nigeria-2026",
     "title": "How to pay your DStv subscription online in Nigeria (2026)",
     "description": "Three ways to renew DStv online: DStv's own site, your bank app, or Nolgic. Check your smartcard number and the price before you pay.",
