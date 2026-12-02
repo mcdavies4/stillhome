@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { activateFromWebhook } from "@/lib/recurring";
 import { alertFounder } from "@/lib/alerts";
 import { paystackReferenceFor, verifyWebhookSignature } from "@/lib/paystack";
+import { paidMatches } from "@/lib/paystack-amount";
 import { confirmPaystackPayment } from "@/lib/paystack-process";
 import { bulkIdFromPsRef, confirmBulkPayment } from "@/lib/bulk";
 import { confirmPayRequest } from "@/lib/payforme";
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
   if (topupNgn) {
     try {
       const tx = await verifyTransaction(reference);
-      if (tx.status !== "success" || tx.currency !== "NGN" || tx.amountKobo !== topupNgn * 100 || !tx.customerEmail) {
+      if (tx.status !== "success" || tx.currency !== "NGN" || !paidMatches(tx.amountKobo / 100, topupNgn, tx.feeKobo / 100) || !tx.customerEmail) {
         await alertFounder("⚠️ Wallet top-up not credited", `Reference ${reference}: status ${tx.status}, ${tx.amountKobo} ${tx.currency}, expected ${topupNgn * 100} kobo NGN.`);
         return NextResponse.json({ received: true, note: "top-up mismatch" });
       }

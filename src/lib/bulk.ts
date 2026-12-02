@@ -23,6 +23,7 @@ import { pbBalance } from "@/lib/paybeta";
 import { pbBulkGet, pbBulkSubmit, type PbBulk } from "@/lib/paybeta-bulk";
 import { flwPayIsTestMode, refundTransaction, verifyById, verifyByReference, FlwPayError, payProviderLabel } from "@/lib/flwpay";
 import { paystackIsTestMode, paystackNotFound, refundTransaction as psRefund, verifyTransaction as psVerify } from "@/lib/paystack";
+import { paidMatches } from "@/lib/paystack-amount";
 import { sendBulkReceiptEmail } from "@/lib/bulk-email";
 import { tgNotifyBulk } from "@/lib/tg/notify";
 import { maskPhone, type BulkView, type Network } from "@/lib/bulk-shared";
@@ -57,13 +58,13 @@ const notFound = (e: unknown) => e instanceof FlwPayError && (e.http === 404 || 
 /** What a payment provider told us about a batch's payment, in one shape for both rails. */
 type PayCheck =
   | { kind: "none" } // no transaction yet
-  | { kind: "found"; id: string; ref: string; paid: boolean; status: string; amountNgn: number; currency: string };
+  | { kind: "found"; id: string; ref: string; paid: boolean; status: string; amountNgn: number; feeNgn: number; currency: string };
 
 async function checkPayment(b: Row, transactionId?: string | null): Promise<PayCheck> {
   if (b.payment_provider === "paystack") {
     try {
       const tx = await psVerify(bulkPsRef(b.id));
-      return { kind: "found", id: bulkPsRef(b.id), ref: tx.reference || bulkPsRef(b.id), paid: tx.status === "success", status: tx.status, amountNgn: tx.amountKobo / 100, currency: tx.currency };
+      return { kind: "found", id: bulkPsRef(b.id), ref: tx.reference || bulkPsRef(b.id), paid: tx.status === "success", status: tx.status, amountNgn: tx.amountKobo / 100, feeNgn: tx.feeKobo / 100, currency: tx.currency };
     } catch (e) {
       if (paystackNotFound(e)) return { kind: "none" };
       throw e;
@@ -72,7 +73,7 @@ async function checkPayment(b: Row, transactionId?: string | null): Promise<PayC
   try {
     const txId = transactionId ?? b.flw_pay_id ?? null;
     const tx = txId ? await verifyById(txId) : await verifyByReference(bulkTxRef(b.id));
-    return { kind: "found", id: tx.id, ref: tx.txRef, paid: tx.status === "successful", status: tx.status, amountNgn: tx.amount, currency: tx.currency };
+    return { kind: "found", id: tx.id, ref: tx.txRef, paid: tx.status === "successful", status: tx.status, amountNgn: tx.amount, feeNgn: 0, currency: tx.currency };
   } catch (e) {
     if (notFound(e)) return { kind: "none" };
     throw e;
@@ -120,7 +121,7 @@ export async function confirmBulkPayment(id: string, opts: { transactionId?: str
   if (!tx.paid) return { state: "unpaid", note: tx.status || "no status" };
 
   const expected = Number(b.amount_total) + Number(b.service_fee ?? 0);
-  if (tx.currency !== "NGN" || !Number.isFinite(tx.amountNgn) || Math.abs(tx.amountNgn - expected) > 0.005) {
+  if (tx.currency !== "NGN" || !Number.isFinite(tx.amountNgn) || !paidMatches(tx.amountNgn, expected, tx.feeNgn ?? 0)) {
     await db.from("bulk_orders").update({ status: "needs_review", ...(ps ? {} : { flw_pay_id: tx.id }), updated_at: new Date().toISOString(), error: `PAYMENT MISMATCH: got ${tx.amountNgn} ${tx.currency}, expected ${expected} NGN` }).eq("id", b.id).eq("status", "pending_payment");
     await alertFounder("🚨 Bulk amount mismatch — NOT vended", `Bulk ${b.id}\nPaid: ${tx.amountNgn} ${tx.currency} (${tx.status})\nExpected: ${expected} NGN\n${rail} transaction ${tx.id}. Check ${rail} and refund if needed.`);
     return { state: "mismatch", note: "amount mismatch" };
