@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-
 // Short link for the bill bot: nolgic.com/pay goes straight to the guided bot at /bot.
-export const dynamic = "force-static";
+// The Location is relative so it stays on whatever host the visitor used. (A static build would bake in localhost.)
+export const dynamic = "force-dynamic";
 
-export function GET(req: Request) {
-  return NextResponse.redirect(new URL("/bot", req.url), 308);
+export function GET() {
+  return new Response(null, { status: 308, headers: { Location: "/bot" } });
 }
