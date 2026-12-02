@@ -81,7 +81,9 @@ export function econOfOrder(o: OrderRow, s: Settings): Econ {
   const commission = o.commission_ngn != null ? n(o.commission_ngn) : estimateCommission(s, product, bill, o.biller_code);
   const processorActual = o.processor_fee_ngn != null;
   const processor = processorActual ? n(o.processor_fee_ngn) : o.payment_provider === "paystack" ? estimatePaystackFee(bill + fee) : estimateProcessorFee(s, bill + fee);
-  return { id: o.id, at: o.created_at, product, item: o.biller_name ?? "", email: o.email, bill, fee, commission, processor, income: r2(fee + commission), gross: r2(fee + commission - processor), processorActual };
+  // Paystack is set to customer-pays-fees: the card charge includes Paystack's fee, so that money is passed through to us.
+  const passThrough = o.payment_provider === "paystack" && processorActual ? processor : 0;
+  return { id: o.id, at: o.created_at, product, item: o.biller_name ?? "", email: o.email, bill, fee, commission, processor, income: r2(fee + commission + passThrough), gross: r2(fee + commission), processorActual };
 }
 
 export type BulkRow = {
@@ -97,7 +99,8 @@ export function econOfBulk(b: BulkRow, s: Settings): Econ {
   const commission = b.pb_charged != null && n(b.pb_charged) > 0 ? r2(Math.max(0, bill - n(b.pb_charged))) : estimateCommission(s, "bulk", bill);
   const processorActual = b.processor_fee_ngn != null;
   const processor = processorActual ? n(b.processor_fee_ngn) : b.payment_provider === "paystack" ? estimatePaystackFee(n(b.amount_total) + fee) : estimateProcessorFee(s, n(b.amount_total) + fee);
-  return { id: b.id, at: b.settled_at ?? b.created_at, product: "bulk", item: `Bulk airtime (${b.recipients_count ?? "?"} numbers)`, email: b.email, bill, fee, commission, processor, income: r2(fee + commission), gross: r2(fee + commission - processor), processorActual };
+  const passThrough = b.payment_provider === "paystack" && processorActual ? processor : 0; // customer-pays-fees, see econOfOrder
+  return { id: b.id, at: b.settled_at ?? b.created_at, product: "bulk", item: `Bulk airtime (${b.recipients_count ?? "?"} numbers)`, email: b.email, bill, fee, commission, processor, income: r2(fee + commission + passThrough), gross: r2(fee + commission), processorActual };
 }
 
 export type ExpenseRow = { id: string; spent_on: string; category: string; vendor: string | null; description: string | null; amount_ngn: number | string; vat_ngn: number | string; receipt_ref: string | null };
