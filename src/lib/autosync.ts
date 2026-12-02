@@ -284,7 +284,7 @@ export function autosyncCatalogue(): BillerItem[] {
         fee: 0,
         country: "NG",
         is_airtime: false,
-        label_name: `${d.name} (${type})`,
+        label_name: "Meter number",
       } as BillerItem);
     }
   }

@@ -214,10 +214,10 @@ export default function BillBot() {
       {step === "identifier" && (
         <form onSubmit={submitTyped} className="flex flex-col gap-3">
           {bot(`Type your ${item!.label_name ? item!.label_name.toLowerCase() : "account number"}, then tap Check.`)}
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 pb-16 sm:flex-row sm:pb-0">
             <input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={item!.label_name || "Account number"}
               className={field} />
-            <button type="button" className={primary} disabled={busy || !typed.trim()} onClick={() => setIdentifier(typed.trim())}>
+            <button type="button" className={`${primary} w-full sm:w-auto`} disabled={busy || !typed.trim()} onClick={() => setIdentifier(typed.trim())}>
               {busy ? "Checking…" : "Check"}
             </button>
           </div>
