@@ -14,6 +14,7 @@
 // Config (Vercel): SMEPLUG_API_KEY (secret key, sent as Bearer), optional SMEPLUG_BASE.
 
 import { FlwError } from "@/lib/flutterwave";
+import { alertFounder } from "@/lib/alerts";
 import { toLocalPhone } from "@/lib/vtpass";
 
 const base = () => (process.env.SMEPLUG_BASE ?? "https://smeplug.ng").trim().replace(/\/+$/, "");
@@ -293,7 +294,25 @@ export async function smeDataCatalogue(): Promise<BillerItem[]> {
     }
   }
   dataCache = { at: Date.now(), items };
+  warnMissingNetworks(items);
   return items;
+}
+
+// Alert the founder when a network has no live data plans, so a missing network is noticed before customers see it.
+// Checked on each fresh read, but at most one alert per network per hour.
+const lastNetworkAlert: Record<string, number> = {};
+function warnMissingNetworks(items: BillerItem[]) {
+  for (const net of Object.values(NETWORK_BY_ID)) {
+    const count = items.filter((i) => i.biller_code === net.biller_code).length;
+    if (count > 0) continue;
+    const now = Date.now();
+    if (lastNetworkAlert[net.biller_code] && now - lastNetworkAlert[net.biller_code] < 60 * 60 * 1000) continue;
+    lastNetworkAlert[net.biller_code] = now;
+    alertFounder(
+      `No live data plans for ${net.biller_name}`,
+      `SMEPlug returned no data plans with a wallet price for ${net.biller_name}. Check the plans and their wallet prices on the SMEPlug dashboard.`
+    ).catch(() => undefined);
+  }
 }
 
 /** Airtime (fixed list) plus live data plans. Data is omitted if SMEPlug can't be read right now. */
