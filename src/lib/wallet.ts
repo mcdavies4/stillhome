@@ -77,6 +77,9 @@ export async function createWallet(p: WalletProfile): Promise<WalletRecord> {
     country: "NG",
     ...(bvn.length === 11 ? { bvn } : { nin }),
   });
+  // Fail closed: only a successful Flutterwave response with a reference counts as a verified wallet.
+  // Anything else leaves no wallet row, so an unverified identity never gets a funded account.
+  if (wallet?.status !== "success") throw new FlwError("Flutterwave did not confirm the identity.", wallet);
   const ref: string | undefined = wallet?.data?.account_reference;
   let nuban: string | undefined = wallet?.data?.nuban;
   let bank: string | null = wallet?.data?.bank_name ?? null;
