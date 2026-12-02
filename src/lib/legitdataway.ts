@@ -92,6 +92,25 @@ const LEGIT_PLANS: LegitPlan[] = [
   [311, "GLO", "16GB", 4900, "30 days"],
   [312, "GLO", "20GB", 5880, "30 days"],
   [314, "GLO", "28GB", 7840, "30 days"],
+  [70, "GLO", "200MB", 90, "30 days", "Corporate"],
+  [71, "GLO", "500MB", 200, "30 days", "Corporate"],
+  [72, "GLO", "1GB", 410, "30 days", "Corporate"],
+  [73, "GLO", "2GB", 830, "30 days", "Corporate"],
+  [74, "GLO", "3GB", 1245, "30 days", "Corporate"],
+  [75, "GLO", "5GB", 2075, "30 days", "Corporate"],
+  [76, "GLO", "10GB", 4150, "30 days", "Corporate"],
+  // 9mobile
+  [85, "9MOBILE", "500MB", 250, "30 days", "Corporate"],
+  [86, "9MOBILE", "1GB", 500, "30 days", "Corporate"],
+  [87, "9MOBILE", "2GB", 1000, "30 days", "Corporate"],
+  [88, "9MOBILE", "3GB", 1500, "30 days", "Corporate"],
+  [89, "9MOBILE", "4GB", 2000, "30 days", "Corporate"],
+  [90, "9MOBILE", "5GB", 2500, "30 days", "Corporate"],
+  [91, "9MOBILE", "10GB", 5000, "30 days", "Corporate"],
+  [62, "9MOBILE", "2GB", 800, "30 days", "SME"],
+  [61, "9MOBILE", "1.1GB", 400, "30 days", "SME"],
+  [68, "9MOBILE", "1.5GB", 880, "30 days"],
+  [69, "9MOBILE", "500MB", 450, "30 days"],
 ];
 
 /** Our order reference, sent as Legitdataway's request-id: "LDW" + the order UUID without dashes. */
