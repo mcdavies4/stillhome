@@ -148,9 +148,9 @@ export async function GET(req: Request) {
     };
     const defaultLow = Number(process.env.LOW_BALANCE_NGN ?? "100000");
     const providers: BillsProviderName[] = [activeProvider()];
-    for (const extra of ["smeplug", "autosync", "paybeta"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
+    for (const extra of ["smeplug", "autosync", "paybeta", "quicklysim", "legitdataway"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
     const lowFor = (p: BillsProviderName) => {
-      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : p === "paybeta" ? process.env.LOW_BALANCE_PAYBETA_NGN : undefined;
+      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : p === "paybeta" ? process.env.LOW_BALANCE_PAYBETA_NGN : p === "quicklysim" ? process.env.LOW_BALANCE_QUICKLYSIM_NGN : undefined;
       return Number(own ?? defaultLow);
     };
     const wallets: Awaited<ReturnType<typeof wallet>>[] = [];

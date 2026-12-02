@@ -288,6 +288,8 @@ export async function checkBillStatus(reference: string): Promise<BillStatus> {
 // ───────────────────────── wallet ─────────────────────────
 
 export async function balanceOf(p: BillsProviderName, currency: string = "NGN"): Promise<number> {
+  if (p === "quicklysim") return qsm.quicklyBalance();
+  if (p === "legitdataway") throw new flw.FlwError("Legitdataway has no balance endpoint in our integration");
   if (p === "smeplug") return sme.smeBalance();
   if (p === "autosync") return asn.autosyncBalance();
   if (p === "vtpass" || p === "paybeta") {
