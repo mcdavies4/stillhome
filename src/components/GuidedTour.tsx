@@ -64,7 +64,7 @@ export default function GuidedTour() {
   if (!open) {
     if (!pill) return null;
     return (
-      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1 rounded-full bg-panel border border-line shadow-lg pl-4 pr-1 py-1 text-sm">
+      <div className="hidden sm:flex fixed bottom-4 right-4 z-40 items-center gap-1 rounded-full bg-panel border border-line shadow-lg pl-4 pr-1 py-1 text-sm">
         <button type="button" onClick={() => { setPill(false); setOpen(true); }} className="h-9 font-semibold text-paper hover:underline">
           New here? Quick tour
         </button>
