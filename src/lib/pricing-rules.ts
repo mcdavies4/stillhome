@@ -34,3 +34,35 @@ export function setRuleCache(next: Record<string, Rule>): void {
 export function hasSavedRule(key: string): boolean {
   return key in cache;
 }
+
+/** Wallet (provider) price per data item, noted whenever a catalogue is built. Lets the admin list show both prices. */
+const walletPrices = new Map<string, number>();
+export function noteWallet(itemCode: string, wallet: number): void {
+  walletPrices.set(itemCode, wallet);
+}
+export function walletPriceOf(itemCode: string): number | null {
+  return walletPrices.get(itemCode) ?? null;
+}
+
+/** The fixed naira price set for one item in the admin, or null (it then follows the provider rule). */
+export function fixedPriceOf(itemCode: string): number | null {
+  const r = cache[`fixed:${itemCode}`];
+  return r ? r.min : null;
+}
+
+/** Markup price from a provider rule: wallet + pct%, kept between min and max naira. */
+export function markupPrice(walletPrice: number, ruleKey: string): number {
+  const r = rule(ruleKey);
+  const markup = Math.min(r.max, Math.max(r.min, walletPrice * r.pct / 100));
+  return Math.round(walletPrice + markup);
+}
+
+/**
+ * What the customer pays for one data item. A fixed price from the admin wins, but never below the wallet price,
+ * so a fixed price can't sell at a loss. Quotes, checkout and vends all call this.
+ */
+export function customerPrice(itemCode: string, walletPrice: number, ruleKey: string): number {
+  const fixed = fixedPriceOf(itemCode);
+  if (fixed !== null && fixed >= walletPrice) return Math.round(fixed);
+  return markupPrice(walletPrice, ruleKey);
+}

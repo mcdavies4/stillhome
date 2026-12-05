@@ -15,7 +15,7 @@
 // Which provider sells data is chosen by BILLS_DATA_PROVIDER in bills.ts, not here.
 
 import { FlwError, type BillerItem, type BillPaymentResult } from "@/lib/flutterwave";
-import { sellPrice } from "@/lib/smeplug";
+import { customerPrice, noteWallet } from "@/lib/pricing-rules";
 import { toLocalPhone } from "@/lib/vtpass";
 
 const base = () => (process.env.LEGITDATAWAY_BASE ?? "https://legitdataway.com").trim().replace(/\/+$/, "");
@@ -137,6 +137,7 @@ export function legitDataCatalogue(): BillerItem[] {
   if (!legitConfigured()) return [];
   return LEGIT_PLANS.map((p, i) => {
     const [id, net, size, price, validity, tag] = p;
+    noteWallet(`legit:${id}`, price);
     const net_ = NETWORK_NAMES[net];
     const label = `${size} - ${validity}${tag ? ` (${tag})` : ""}`;
     return {
@@ -146,7 +147,7 @@ export function legitDataCatalogue(): BillerItem[] {
       name: `${label} (Data)`, // the site files items under Data by matching the name
       biller_name: net_.biller_name,
       short_name: net_.biller_name,
-      amount: sellPrice(price, "data_legitdataway"),
+      amount: customerPrice(`legit:${id}`, price, "data_legitdataway"),
       fee: 0,
       country: "NG",
       is_airtime: false,
@@ -158,7 +159,7 @@ export function legitDataCatalogue(): BillerItem[] {
 /** The customer price for one Legitdataway data item, or null if it isn't on sale. */
 export function legitItemSellPrice(itemCode: string): number | null {
   const p = planFor(itemCode);
-  return p ? sellPrice(p[3], "data_legitdataway") : null;
+  return p ? customerPrice(itemCode, p[3], "data_legitdataway") : null;
 }
 
 function notVended(message: string, raw?: unknown): FlwError {
@@ -206,7 +207,7 @@ export async function legitVendData(params: {
   if (!legitConfigured()) throw notVended("Legitdataway isn't configured, so nothing was bought.");
   const plan = planFor(params.itemCode);
   if (!plan) throw notVended("Unknown Legitdataway data plan");
-  if (sellPrice(plan[3], "data_legitdataway") !== Math.round(params.amountLocal)) {
+  if (customerPrice(params.itemCode, plan[3], "data_legitdataway") !== Math.round(params.amountLocal)) {
     throw notVended("That data plan's price has changed or it is no longer on sale, so nothing was bought.");
   }
   const phone = toLocalPhone(params.identifier);

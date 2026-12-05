@@ -41,3 +41,24 @@ export async function saveRule(key: string, r: Rule): Promise<{ ok: true } | { o
   await loadPricingRules(true);
   return { ok: true };
 }
+
+// ───────────── per-product fixed prices ─────────────
+// Stored as a row keyed "fixed:<item_code>" (min_ngn holds the naira price). A fixed price can't be below
+// the provider's wallet price, and it wins over the provider rule (see customerPrice in pricing-rules.ts).
+
+export async function saveFixedPrice(itemCode: string, fixed: number | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const key = `fixed:${itemCode}`;
+  const db = supabaseAdmin();
+  if (fixed === null) {
+    const { error } = await db.from("pricing_settings").delete().eq("key", key);
+    if (error) return { ok: false, error: "Could not clear the price. Try again." };
+  } else {
+    if (!Number.isFinite(fixed) || fixed <= 0) return { ok: false, error: "Enter a naira amount above zero." };
+    const { error } = await db
+      .from("pricing_settings")
+      .upsert({ key, pct: 0, min_ngn: Math.round(fixed), max_ngn: Math.round(fixed), updated_at: new Date().toISOString() });
+    if (error) return { ok: false, error: "Could not save the price. Try again." };
+  }
+  await loadPricingRules(true);
+  return { ok: true };
+}

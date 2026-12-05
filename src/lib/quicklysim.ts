@@ -16,7 +16,7 @@
 // Which provider sells data is chosen by BILLS_DATA_PROVIDER in bills.ts, not here.
 
 import { FlwError, type BillerItem, type BillPaymentResult } from "@/lib/flutterwave";
-import { sellPrice } from "@/lib/smeplug";
+import { customerPrice, noteWallet } from "@/lib/pricing-rules";
 import { toLocalPhone } from "@/lib/vtpass";
 
 const base = () => (process.env.QUICKLYSIM_BASE ?? "https://quicklysim.com").trim().replace(/\/+$/, "");
@@ -99,6 +99,7 @@ export async function quicklyDataCatalogue(): Promise<BillerItem[]> {
   return list.map((p, i) => {
     const tag = p.type && p.type.toUpperCase() !== "GIFTING" ? ` (${p.type.charAt(0)}${p.type.slice(1).toLowerCase()})` : "";
     const validity = p.validity ? ` - ${p.validity}` : "";
+    noteWallet(`qsim:${p.id}`, p.price);
     return {
       id: 720000 + i,
       biller_code: p.net,
@@ -106,7 +107,7 @@ export async function quicklyDataCatalogue(): Promise<BillerItem[]> {
       name: `${p.name}${validity}${tag} (Data)`, // the site files items under Data by matching the name
       biller_name: NETWORK_NAMES[p.net],
       short_name: NETWORK_NAMES[p.net],
-      amount: sellPrice(p.price, "data_quicklysim"),
+      amount: customerPrice(`qsim:${p.id}`, p.price, "data_quicklysim"),
       fee: 0,
       country: "NG",
       is_airtime: false,
@@ -140,7 +141,7 @@ export async function quicklyItemSellPrice(itemCode: string): Promise<number | n
   const m = /^qsim:(\d+)$/.exec(String(itemCode));
   if (!m) return null;
   const p = (await plans()).find((x) => x.id === Number(m[1]));
-  return p ? sellPrice(p.price, "data_quicklysim") : null;
+  return p ? customerPrice(itemCode, p.price, "data_quicklysim") : null;
 }
 
 function notVended(message: string, raw?: unknown): FlwError {
@@ -189,7 +190,7 @@ export async function quicklyVendData(params: {
   const m = /^qsim:(\d+)$/.exec(String(params.itemCode));
   const plan = m ? (await plans()).find((x) => x.id === Number(m[1])) : undefined;
   if (!plan) throw notVended("Unknown QuicklySIM data plan");
-  if (sellPrice(plan.price, "data_quicklysim") !== Math.round(params.amountLocal)) {
+  if (customerPrice(params.itemCode, plan.price, "data_quicklysim") !== Math.round(params.amountLocal)) {
     throw notVended("That data plan's price has changed or it is no longer on sale, so nothing was bought.");
   }
   const phone = toLocalPhone(params.identifier);
