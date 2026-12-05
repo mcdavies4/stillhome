@@ -106,7 +106,7 @@ export async function quicklyDataCatalogue(): Promise<BillerItem[]> {
       name: `${p.name}${validity}${tag} (Data)`, // the site files items under Data by matching the name
       biller_name: NETWORK_NAMES[p.net],
       short_name: NETWORK_NAMES[p.net],
-      amount: sellPrice(p.price),
+      amount: sellPrice(p.price, "data_quicklysim"),
       fee: 0,
       country: "NG",
       is_airtime: false,
@@ -140,7 +140,7 @@ export async function quicklyItemSellPrice(itemCode: string): Promise<number | n
   const m = /^qsim:(\d+)$/.exec(String(itemCode));
   if (!m) return null;
   const p = (await plans()).find((x) => x.id === Number(m[1]));
-  return p ? sellPrice(p.price) : null;
+  return p ? sellPrice(p.price, "data_quicklysim") : null;
 }
 
 function notVended(message: string, raw?: unknown): FlwError {
@@ -189,7 +189,7 @@ export async function quicklyVendData(params: {
   const m = /^qsim:(\d+)$/.exec(String(params.itemCode));
   const plan = m ? (await plans()).find((x) => x.id === Number(m[1])) : undefined;
   if (!plan) throw notVended("Unknown QuicklySIM data plan");
-  if (sellPrice(plan.price) !== Math.round(params.amountLocal)) {
+  if (sellPrice(plan.price, "data_quicklysim") !== Math.round(params.amountLocal)) {
     throw notVended("That data plan's price has changed or it is no longer on sale, so nothing was bought.");
   }
   const phone = toLocalPhone(params.identifier);

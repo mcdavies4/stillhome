@@ -35,7 +35,7 @@ const NETWORK_NAMES: Record<keyof typeof LEGIT_NETWORK_IDS, { biller_code: strin
 
 /**
  * Plans we sell, keyed by Legitdataway's plan ID. Price is the wholesale amount (what Legitdataway
- * charges us), in naira. The customer price is sellPrice(price), the same markup as SMEPlug data.
+ * charges us), in naira. The customer price is sellPrice(price, "data_legitdataway"), the same markup as SMEPlug data.
  * Tuple: [plan id, network, size, wholesale price, validity, optional tag shown in the name].
  * Update this list when Legitdataway changes prices or plans.
  */
@@ -146,7 +146,7 @@ export function legitDataCatalogue(): BillerItem[] {
       name: `${label} (Data)`, // the site files items under Data by matching the name
       biller_name: net_.biller_name,
       short_name: net_.biller_name,
-      amount: sellPrice(price),
+      amount: sellPrice(price, "data_legitdataway"),
       fee: 0,
       country: "NG",
       is_airtime: false,
@@ -158,7 +158,7 @@ export function legitDataCatalogue(): BillerItem[] {
 /** The customer price for one Legitdataway data item, or null if it isn't on sale. */
 export function legitItemSellPrice(itemCode: string): number | null {
   const p = planFor(itemCode);
-  return p ? sellPrice(p[3]) : null;
+  return p ? sellPrice(p[3], "data_legitdataway") : null;
 }
 
 function notVended(message: string, raw?: unknown): FlwError {
@@ -206,7 +206,7 @@ export async function legitVendData(params: {
   if (!legitConfigured()) throw notVended("Legitdataway isn't configured, so nothing was bought.");
   const plan = planFor(params.itemCode);
   if (!plan) throw notVended("Unknown Legitdataway data plan");
-  if (sellPrice(plan[3]) !== Math.round(params.amountLocal)) {
+  if (sellPrice(plan[3], "data_legitdataway") !== Math.round(params.amountLocal)) {
     throw notVended("That data plan's price has changed or it is no longer on sale, so nothing was bought.");
   }
   const phone = toLocalPhone(params.identifier);

@@ -13,6 +13,7 @@
 //
 // Config (Vercel): SMEPLUG_API_KEY (secret key, sent as Bearer), optional SMEPLUG_BASE.
 
+import { rule } from "@/lib/pricing-rules";
 import { FlwError } from "@/lib/flutterwave";
 import { alertFounder } from "@/lib/alerts";
 import { toLocalPhone } from "@/lib/vtpass";
@@ -234,9 +235,10 @@ export const DATA_MARKUP_PCT = 4;
 export const DATA_MARKUP_MIN = 150;    // naira
 export const DATA_MARKUP_MAX = 1500;   // naira
 
-/** What the customer pays for a data plan that costs `walletPrice` on SMEPlug. */
-export function sellPrice(walletPrice: number): number {
-  const markup = Math.min(DATA_MARKUP_MAX, Math.max(DATA_MARKUP_MIN, walletPrice * DATA_MARKUP_PCT / 100));
+/** What the customer pays for a data plan that costs `walletPrice`. `ruleKey` picks the provider's rule (pricing-settings.ts). */
+export function sellPrice(walletPrice: number, ruleKey: string = "data_smeplug"): number {
+  const r = rule(ruleKey);
+  const markup = Math.min(r.max, Math.max(r.min, walletPrice * r.pct / 100));
   return Math.round(walletPrice + markup);
 }
 

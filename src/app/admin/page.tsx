@@ -114,7 +114,7 @@ export default function Admin() {
       setErr("Couldn't export customers. Check the dates and try again.");
     }
   }
-  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "health">("overview");
+  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "pricing" | "health">("overview");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -215,6 +215,7 @@ export default function Admin() {
         {tabBtn("overview", "Overview", needs)}
         {tabBtn("orders", "Orders")}
         {tabBtn("wallets", "Wallets")}
+        {tabBtn("pricing", "Pricing")}
         {tabBtn("health", "Health")}
       </div>
 
@@ -224,6 +225,7 @@ export default function Admin() {
       {tab === "overview" && <Overview stats={stats} api={api} reload={load} />}
       {tab === "orders" && <Orders api={api} reload={load} />}
       {tab === "wallets" && <Wallets api={api} />}
+      {tab === "pricing" && <Pricing api={api} />}
       {tab === "health" && <Health stats={stats} />}
     </main>
   );
@@ -638,5 +640,76 @@ function Health({ stats }: { stats: Stats }) {
         ))}
       </div>
     </>
+  );
+}
+
+type PriceRule = { key: string; label: string; kind: "data" | "fee"; pct: number; min: number; max: number; isDefault: boolean; examples: { wallet: number; customer: number }[] };
+
+function Pricing({ api }: { api: Api }) {
+  const [rules, setRules] = useState<PriceRule[] | null>(null);
+  const [promo, setPromo] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api("/api/admin/pricing");
+      if (!r.ok) { setFailed(true); return; }
+      const d = await r.json();
+      setRules(d.rules);
+      setPromo(d.promoPct ?? 0);
+      setFailed(false);
+    } catch { setFailed(true); }
+  }, [api]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async (rule: PriceRule) => {
+    setMsg(null);
+    const r = await api("/api/admin/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rule) });
+    const d = await r.json().catch(() => ({}));
+    setMsg(r.ok ? `Saved ${rule.label}. It applies within a minute.` : d.error ?? "Could not save.");
+    if (r.ok) load();
+  };
+
+  const edit = (key: string, field: "pct" | "min" | "max", value: string) =>
+    setRules((rs) => rs && rs.map((x) => (x.key === key ? { ...x, [field]: Number(value) } : x)));
+
+  if (failed) return <p className="text-bad text-sm">Couldn&apos;t load prices. <button onClick={load} className="underline">Try again</button></p>;
+  if (!rules) return <p className="text-sm text-haze">Loading…</p>;
+
+  return (
+    <section className="text-sm">
+      <p className="text-haze mb-4">
+        Each price is a percentage on top of the provider&apos;s price, kept between a minimum and a maximum in naira.
+        Changes apply within a minute. Black Friday style promotions are still set in the environment: {promo > 0 ? `${promo}% off the service fee right now` : "none running"}.
+      </p>
+      {msg && <p className="mb-3 text-paper">{msg}</p>}
+      <ul className="divide-y divide-line">
+        {rules.map((x) => (
+          <li key={x.key} className="py-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[200px]">
+                <div className="font-semibold">{x.label}</div>
+                <div className="text-xs text-haze">{x.isDefault ? "Built-in default" : "Saved rule"}</div>
+              </div>
+              {(["pct", "min", "max"] as const).map((f) => (
+                <label key={f} className="text-xs text-haze">
+                  {f === "pct" ? "Percent" : f === "min" ? "Minimum ₦" : "Maximum ₦"}
+                  <input type="number" min={0} step="any" value={x[f]} onChange={(e) => edit(x.key, f, e.target.value)}
+                    className="block mt-1 w-28 bg-night border border-line rounded px-2 py-1 text-paper" />
+                </label>
+              ))}
+              <button onClick={() => save(x)} className="px-3 py-2 rounded bg-paper text-night font-semibold">Save</button>
+            </div>
+            {x.kind === "data" && x.examples.length > 0 && (
+              <div className="text-xs text-haze mt-2">
+                Customer pays: {x.examples.map((e) => `₦${e.wallet.toLocaleString("en-NG")} → ₦${e.customer.toLocaleString("en-NG")}`).join(" · ")}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
