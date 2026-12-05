@@ -386,8 +386,15 @@ export async function autosyncVendTv(params: { billerCode: string; identifier: s
   if (!p) throw notVended(`AutoSyncNG has no TV mapping for ${params.billerCode}`);
   const amount = Math.round(params.amountLocal);
   const check = await autosyncValidateCable(params.identifier, p.id);
-  if (!check.valid || check.outstanding === null || Math.round(check.outstanding) !== amount) {
-    throw notVended("The decoder's outstanding balance no longer matches the amount paid, so nothing was bought.");
+  // Three different causes, each with its own message, so the order record says what happened.
+  if (!check.valid) {
+    throw notVended("AutoSyncNG could not verify this decoder just before buying, so nothing was bought. Please try again.");
+  }
+  if (check.outstanding === null || Math.round(check.outstanding) <= 0) {
+    throw notVended("The decoder shows nothing outstanding right now, so nothing was bought.");
+  }
+  if (Math.round(check.outstanding) !== amount) {
+    throw notVended(`The decoder's outstanding balance is now ₦${Math.round(check.outstanding).toLocaleString("en-NG")}, not the ₦${amount.toLocaleString("en-NG")} paid, so nothing was bought.`);
   }
   const r = await autosyncRenewCable({ requestRef: params.reference, iucNumber: params.identifier, productId: p.id, amount });
   return { amount: params.amountLocal, flw_ref: r.reference, tx_ref: params.reference, reference: params.reference, extra: null } as BillPaymentResult;
