@@ -370,9 +370,12 @@ export async function autosyncValidateTv(identifier: string, billerCode: string)
   if (!p) return { response_code: "01", response_message: "Unknown TV provider", name: null, customer: identifier, minimum: 0, maximum: 0, fee: 0 } as ValidateResult;
   const c = await autosyncValidateCable(identifier, p.id);
   const owed = c.valid && c.outstanding !== null ? Math.round(c.outstanding) : 0;
+  // Per the AutoSyncNG docs, account_status is OPEN for a payable account; anything else is refused before payment.
+  const open = !c.accountStatus || c.accountStatus.toUpperCase() === "OPEN";
+  const ok = c.valid && owed > 0 && open;
   return {
-    response_code: c.valid && owed > 0 ? "00" : "01",
-    response_message: c.valid && owed > 0 ? "Verified" : "Decoder not verified or nothing outstanding",
+    response_code: ok ? "00" : "01",
+    response_message: ok ? "Verified" : !open ? `Decoder account is ${c.accountStatus}, so it cannot be renewed right now` : "Decoder not verified or nothing outstanding",
     name: c.customerName,
     customer: identifier,
     minimum: owed,
@@ -389,6 +392,9 @@ export async function autosyncVendTv(params: { billerCode: string; identifier: s
   // Three different causes, each with its own message, so the order record says what happened.
   if (!check.valid) {
     throw notVended("AutoSyncNG could not verify this decoder just before buying, so nothing was bought. Please try again.");
+  }
+  if (check.accountStatus && check.accountStatus.toUpperCase() !== "OPEN") {
+    throw notVended(`The decoder account is ${check.accountStatus} right now, so nothing was bought.`);
   }
   if (check.outstanding === null || Math.round(check.outstanding) <= 0) {
     throw notVended("The decoder shows nothing outstanding right now, so nothing was bought.");
