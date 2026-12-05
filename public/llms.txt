@@ -1,0 +1,17 @@
+# Nolgic
+
+> Nolgic is a Nigeria-only naira bill payment service. Pay electricity, DSTV and GOtv, airtime, data and exam PINs. Family abroad can pay a bill for someone at home with a Pay for Me link, and every order has a refund promise if delivery fails.
+
+Nolgic is run by The 36th Solutions Ltd, Abuja.
+
+## Pages
+
+- [Home](https://www.nolgic.com/): what Nolgic does and how to start a payment
+- [Plans](https://www.nolgic.com/plans): data and airtime plans with prices
+- [Airtime cash](https://www.nolgic.com/airtime-cash): airtime bought on the site
+- [Exam PINs](https://www.nolgic.com/exams): WAEC, NECO and NABTEB PINs
+- [Pay for Me](https://www.nolgic.com/for): ask someone abroad to pay a bill for you
+- [Giveaway](https://www.nolgic.com/giveaway): giveaway links
+- [Find an order](https://www.nolgic.com/find-order): check the status of an order
+- [Blog](https://www.nolgic.com/blog): guides and news
+- [Legal](https://www.nolgic.com/legal): terms and privacy
