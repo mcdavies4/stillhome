@@ -223,6 +223,7 @@ export async function legitVendData(params: {
   const msg = String(r.body?.message ?? "");
   const ok = r.http >= 200 && r.http < 300 && (st === true || st === "true" || st === "success" || st === "successful");
   if (ok) {
+    await saveLegitBalance(r.body);
     return { amount: params.amountLocal, flw_ref: params.reference, tx_ref: params.reference, reference: params.reference, extra: null };
   }
   const clearlyRejected =
@@ -232,4 +233,33 @@ export async function legitVendData(params: {
     throw notVended(`Legitdataway rejected the data purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, r.body);
   }
   throw new FlwError(`Legitdataway data outcome unclear (HTTP ${r.http})`, r.body);
+}
+
+/**
+ * Keep the wallet balance Legitdataway reports on each purchase reply (newbal). It has no balance endpoint,
+ * so this is the only source. Best effort: a failure here must never change the outcome of a purchase.
+ */
+export async function saveLegitBalance(body: any): Promise<void> {
+  try {
+    const bal = Number(body?.newbal);
+    if (!Number.isFinite(bal)) return;
+    const { supabaseAdmin } = await import("@/lib/supabase");
+    await supabaseAdmin()
+      .from("provider_balances")
+      .upsert({ provider: "legitdataway", balance: bal, currency: "NGN", source: "vend_reply", updated_at: new Date().toISOString() });
+  } catch (e) {
+    console.error("[legitdataway] could not save balance", (e as any)?.message ?? e);
+  }
+}
+
+/** Last balance Legitdataway reported on a purchase reply, or null if none has been seen yet. */
+export async function legitStoredBalance(): Promise<{ balance: number; updatedAt: string } | null> {
+  const { supabaseAdmin } = await import("@/lib/supabase");
+  const { data, error } = await supabaseAdmin()
+    .from("provider_balances")
+    .select("balance,updated_at")
+    .eq("provider", "legitdataway")
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { balance: Number(data.balance), updatedAt: String(data.updated_at) } : null;
 }
