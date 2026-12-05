@@ -13,6 +13,7 @@
 //                 failed    -> refund the customer, status=failed_refunded
 //                 (refund itself fails -> refund_failed + alert)
 
+import { holdForCustomer } from "@/lib/tv-reconfirm";
 import { supabaseAdmin } from "@/lib/supabase";
 import {
   checkBillStatus, FlwError, makeReferenceFor, providerForBiller, providerForReference, providerLabel, balanceOf, billsTestMode,
@@ -62,7 +63,8 @@ export type FulfilResult =
   | { outcome: "fulfilled"; recovered?: boolean }
   | { outcome: "needs_review" }
   | { outcome: "refunded" }
-  | { outcome: "refund_failed" };
+  | { outcome: "refund_failed" }
+  | { outcome: "awaiting_customer" };
 
 export async function fulfilClaimedOrder(order: ClaimedOrder, hooks: FulfilHooks): Promise<FulfilResult> {
   const db = supabaseAdmin();
@@ -235,6 +237,14 @@ export async function fulfilClaimedOrder(order: ClaimedOrder, hooks: FulfilHooks
         return { outcome: "needs_review" };
       }
       // outcome === "failed": confirmed no delivery — safe to refund below.
+    }
+
+    // TV renewal whose decoder balance moved while the customer was paying: hold it and let the customer choose.
+    if ((e as any)?.balanceChanged && order.payment_provider === "paystack") {
+      const bc = (e as any).balanceChanged as { quoted: number; current: number };
+      await holdForCustomer(order as any, bc);
+      await tgTell(order);
+      return { outcome: "awaiting_customer" };
     }
 
     try {

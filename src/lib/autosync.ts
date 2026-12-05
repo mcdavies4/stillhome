@@ -400,7 +400,9 @@ export async function autosyncVendTv(params: { billerCode: string; identifier: s
     throw notVended("The decoder shows nothing outstanding right now, so nothing was bought.");
   }
   if (Math.round(check.outstanding) !== amount) {
-    throw notVended(`The decoder's outstanding balance is now ₦${Math.round(check.outstanding).toLocaleString("en-NG")}, not the ₦${amount.toLocaleString("en-NG")} paid, so nothing was bought.`);
+    const moved = notVended(`The decoder's outstanding balance is now ₦${Math.round(check.outstanding).toLocaleString("en-NG")}, not the ₦${amount.toLocaleString("en-NG")} paid, so nothing was bought.`);
+    (moved as any).balanceChanged = { quoted: amount, current: Math.round(check.outstanding) };
+    throw moved;
   }
   const r = await autosyncRenewCable({ requestRef: params.reference, iucNumber: params.identifier, productId: p.id, amount });
   return { amount: params.amountLocal, flw_ref: r.reference, tx_ref: params.reference, reference: params.reference, extra: null } as BillPaymentResult;
