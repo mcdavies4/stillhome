@@ -9,8 +9,9 @@
 //        reply: { status, amount, message, oldbal, newbal, system }
 //   Auth header: Authorization: Token <API key>
 //
-// Plan codes (cableplan) are NOT in the docs beyond the example "dstv-padi". Every plan below
-// has cableplan: null until the real code is confirmed. A plan with no code is never sold.
+// cableplan values are the numeric Plan IDs from the Legitdataway dashboard "Cable Plans" table.
+// The docs example uses names ("dstv-padi"), so the numeric form is UNCONFIRMED until one
+// approved test purchase succeeds. Plans with no ID stay null and are never sold.
 //
 // Safety rules match legitdataway.ts: only a clean rejection is "not vended" (safe to refund).
 
@@ -29,19 +30,19 @@ type TvPlan = { billerCode: "dstv" | "gotv"; itemCode: string; name: string; pri
 
 /** Prices from the Legitdataway dashboard listing (naira). Set cableplan when the code is confirmed. */
 export const LEGIT_TV_PLANS: TvPlan[] = [
-  { billerCode: "gotv", itemCode: "gotv-easy", name: "GOtv Easy", price: 4000, cableplan: null },
-  { billerCode: "gotv", itemCode: "gotv-starter", name: "GOtv Starter", price: 6000, cableplan: null },
-  { billerCode: "gotv", itemCode: "gotv-select", name: "GOtv Select", price: 11000, cableplan: null },
+  { billerCode: "gotv", itemCode: "gotv-easy", name: "GOtv Easy", price: 4000, cableplan: "16" },
+  { billerCode: "gotv", itemCode: "gotv-starter", name: "GOtv Starter", price: 6000, cableplan: "17" },
+  { billerCode: "gotv", itemCode: "gotv-select", name: "GOtv Select", price: 11000, cableplan: "18" },
   { billerCode: "gotv", itemCode: "gotv-sports", name: "GOtv Sports", price: 21000, cableplan: null },
-  { billerCode: "dstv", itemCode: "dstv-premium", name: "DStv Premium", price: 44500, cableplan: null },
+  { billerCode: "dstv", itemCode: "dstv-premium", name: "DStv Premium", price: 44500, cableplan: "1" },
   { billerCode: "dstv", itemCode: "dstv-premium-french", name: "DStv Premium + French", price: 69000, cableplan: null },
   { billerCode: "dstv", itemCode: "dstv-french-plus", name: "DStv French Plus", price: 24500, cableplan: null },
   { billerCode: "dstv", itemCode: "dstv-great-wall", name: "DStv Great Wall", price: 3800, cableplan: null },
   { billerCode: "dstv", itemCode: "dstv-french-touch", name: "DStv French Touch", price: 7000, cableplan: null },
   { billerCode: "dstv", itemCode: "dstv-french-11", name: "DStv French 11", price: 10800, cableplan: null },
-  { billerCode: "dstv", itemCode: "dstv-select", name: "DStv Select", price: 11000, cableplan: null },
-  { billerCode: "dstv", itemCode: "dstv-sports", name: "DStv Sports", price: 21000, cableplan: null },
-  { billerCode: "dstv", itemCode: "dstv-starter", name: "DStv Starter", price: 6000, cableplan: null },
+  { billerCode: "dstv", itemCode: "dstv-select", name: "DStv Select", price: 11000, cableplan: "10" },
+  { billerCode: "dstv", itemCode: "dstv-sports", name: "DStv Sports", price: 21000, cableplan: "11" },
+  { billerCode: "dstv", itemCode: "dstv-starter", name: "DStv Starter", price: 6000, cableplan: "12" },
 ];
 
 export const legitTvSupports = (billerCode: string): boolean => billerCode in CABLE_IDS;
