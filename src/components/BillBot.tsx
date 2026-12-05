@@ -115,7 +115,7 @@ export default function BillBot() {
   function submitTyped(e: React.FormEvent) {
     e.preventDefault();
     const v = typed.trim();
-    if (step === "identifier") { if (v) setIdentifier(v); return; }
+    if (step === "identifier") { if (v) { setIdentifier(v); setTyped(""); } return; }
     if (step === "amount") {
       const n = Math.round(Number(v.replace(/[^\d]/g, "")));
       const min = checked?.min || 100, max = checked?.max || 500000;
@@ -267,7 +267,7 @@ export default function BillBot() {
         <div className="flex flex-col gap-3">
           {bot("Is this the right account?")}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={primary} onClick={() => setConfirmed(true)}>Yes</button>
+            <button type="button" className={primary} onClick={() => { setConfirmed(true); setTyped(""); }}>Yes</button>
             <button type="button" className={secondary} onClick={() => { setChecked(null); setIdentifier(""); setTyped(""); }}>No, change it</button>
           </div>
           {navRow}
