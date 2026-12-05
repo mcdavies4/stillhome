@@ -15,13 +15,14 @@ import * as pb from "@/lib/paybeta";
 import * as sme from "@/lib/smeplug";
 import * as asn from "@/lib/autosync";
 import * as lgt from "@/lib/legitdataway";
+import * as lbl from "@/lib/legitdataway-bills";
 import * as qsm from "@/lib/quicklysim";
 
 export { FlwError } from "@/lib/flutterwave";
 export type { BillerItem, ValidateResult, BillPaymentResult } from "@/lib/flutterwave";
 
 /** "legitdataway" and "quicklysim" are data-only providers: never set through BILLS_PROVIDER or the per-category overrides. */
-export type BillsProviderName = "flutterwave" | "vtpass" | "paybeta" | "smeplug" | "autosync" | "legitdataway" | "quicklysim";
+export type BillsProviderName = "flutterwave" | "vtpass" | "paybeta" | "smeplug" | "autosync" | "legitdataway" | "legitbills" | "quicklysim";
 
 /**
  * Which provider sells data plans. BILLS_DATA_PROVIDER=legitdataway or =quicklysim switches data to that
@@ -46,7 +47,7 @@ export function activeProvider(): BillsProviderName {
   return v === "vtpass" ? "vtpass" : v === "paybeta" ? "paybeta" : v === "smeplug" ? "smeplug" : v === "autosync" ? "autosync" : "flutterwave";
 }
 
-const PROVIDER_NAMES: BillsProviderName[] = ["flutterwave", "vtpass", "paybeta", "smeplug", "autosync"];
+const PROVIDER_NAMES: BillsProviderName[] = ["flutterwave", "vtpass", "paybeta", "smeplug", "autosync", "legitbills"];
 const TV_BILLER_CODES = new Set(["dstv", "gotv", "showmax", "startimes"]);
 
 function routeEnv(name: string): BillsProviderName | null {
@@ -65,7 +66,12 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
   const code = String(billerCode ?? "").trim().toLowerCase();
   if (lgt.isLegitDataItem(itemCode)) return "legitdataway";
   if (qsm.isQuicklyDataItem(itemCode)) return "quicklysim";
-  if (asn.AUTOSYNC_DISCO_IDS[code]) return routeEnv("BILLS_PROVIDER_ELECTRICITY") ?? activeProvider();
+  if (asn.AUTOSYNC_DISCO_IDS[code]) {
+    const r = routeEnv("BILLS_PROVIDER_ELECTRICITY");
+    // Legitdataway only sells the DISCOs it documents; any other DISCO stays on the active provider.
+    if (r === "legitbills") return lbl.legitBillsSupports(code) ? r : activeProvider();
+    return r ?? activeProvider();
+  }
   if (TV_BILLER_CODES.has(code)) return routeEnv("BILLS_PROVIDER_TV") ?? activeProvider();
   // SMEPlug sells airtime and data; BILLS_PROVIDER_AIRTIME routes both.
   if (itemCode === "airtime" || sme.isSmeDataItem(itemCode)) return routeEnv("BILLS_PROVIDER_AIRTIME") ?? activeProvider();
@@ -73,10 +79,11 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
 }
 
 export const providerLabel = (p: BillsProviderName = activeProvider()) =>
-  p === "vtpass" ? "VTpass" : p === "paybeta" ? "Paybeta" : p === "smeplug" ? "SMEPlug" : p === "autosync" ? "AutoSyncNG" : p === "legitdataway" ? "Legitdataway" : p === "quicklysim" ? "QuicklySIM" : "Flutterwave";
+  p === "vtpass" ? "VTpass" : p === "paybeta" ? "Paybeta" : p === "smeplug" ? "SMEPlug" : p === "autosync" ? "AutoSyncNG" : p === "legitdataway" || p === "legitbills" ? "Legitdataway" : p === "quicklysim" ? "QuicklySIM" : "Flutterwave";
 
 export function providerForReference(ref: string): BillsProviderName {
   if (lgt.isLegitReference(ref)) return "legitdataway";
+  if (lbl.isLegitBillsReference(ref)) return "legitbills";
   if (qsm.isQuicklyReference(ref)) return "quicklysim";
   if (pb.isPbReference(ref)) return "paybeta";
   if (sme.isSmeReference(ref)) return "smeplug";
@@ -91,7 +98,7 @@ export function billsTestMode(): boolean {
   if (p === "paybeta") return pb.paybetaIsSandbox();
   if (p === "smeplug") return false; // SMEPlug publishes no sandbox
   if (p === "autosync") return false; // AutoSyncNG publishes no sandbox
-  if (p === "legitdataway") return false; // Legitdataway publishes no sandbox
+  if (p === "legitdataway" || p === "legitbills") return false; // Legitdataway publishes no sandbox
   if (p === "quicklysim") return false; // QuicklySIM publishes no sandbox
   return (process.env.FLW_SECRET_KEY ?? "").startsWith("FLWSECK_TEST");
 }
@@ -102,7 +109,7 @@ export function billsConfigured(): boolean {
   if (p === "paybeta") return pb.paybetaConfigured();
   if (p === "smeplug") return sme.smeplugConfigured();
   if (p === "autosync") return asn.autosyncConfigured();
-  if (p === "legitdataway") return lgt.legitConfigured();
+  if (p === "legitdataway" || p === "legitbills") return lgt.legitConfigured();
   if (p === "quicklysim") return qsm.quicklyConfigured();
   return !!(process.env.FLW_SECRET_KEY ?? "").trim();
 }
@@ -151,6 +158,7 @@ export async function validateCustomer(
   if (p === "paybeta") return pb.pbValidate(itemCode, billerCode, identifier);
   if (p === "smeplug") return sme.smeValidate(identifier);
   if (p === "legitdataway") return sme.smeValidate(identifier); // data plans need only a valid mobile number
+  if (p === "legitbills") return lbl.legitValidateElectricity(identifier, billerCode, itemCode);
   if (p === "quicklysim") return sme.smeValidate(identifier); // data plans need only a valid mobile number
   if (p === "autosync") return asn.autosyncValidateAny(identifier, billerCode, itemCode);
   return flw.validateCustomer(itemCode, billerCode, identifier);
@@ -171,10 +179,11 @@ export async function checkPurchase(billerCode: string, itemCode: string, amount
   await loadPricingRules(); // quote and charge use the same saved rules
   const prov = providerForBiller(billerCode, itemCode);
   if (prov === "flutterwave") return { ok: true };
-  if (prov === "smeplug" || prov === "autosync" || prov === "legitdataway" || prov === "quicklysim") {
+  if (prov === "smeplug" || prov === "autosync" || prov === "legitdataway" || prov === "legitbills" || prov === "quicklysim") {
     // Fixed catalogue for these providers (the VTpass/Paybeta lookup does not apply to them).
     const cat = prov === "smeplug" ? await smeCatalogueFor()
       : prov === "legitdataway" ? lgt.legitDataCatalogue()
+      : prov === "legitbills" ? lbl.legitElectricityCatalogue(asn.AUTOSYNC_DISCO_IDS)
       : prov === "quicklysim" ? await qsm.quicklyDataCatalogue().catch(() => [] as flw.BillerItem[])
       : [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()];
     const it = cat.find((c) => c.biller_code === billerCode && c.item_code === itemCode);
@@ -217,6 +226,7 @@ export async function createBillPayment(params: {
 }): Promise<flw.BillPaymentResult> {
   const p = providerForBiller(params.billerCode, params.itemCode);
   if (p === "legitdataway") return lgt.legitVendData(params);
+  if (p === "legitbills") return lbl.legitVendElectricity(params);
   if (p === "quicklysim") return qsm.quicklyVendData(params);
   if (p === "vtpass") return vtp.vtPay(params);
   if (p === "paybeta") return pb.pbPay(params);
@@ -257,7 +267,7 @@ export async function checkBillStatus(reference: string): Promise<BillStatus> {
     // No status endpoint in our QuicklySIM integration (webhooks only): never refund on silence.
     return { provider, found: true, state: "pending", token: null, detail: "QuicklySIM has no status check here; reviewed manually" };
   }
-  if (provider === "legitdataway") {
+  if (provider === "legitdataway" || provider === "legitbills") {
     // No requery endpoint in our Legitdataway integration: never refund on silence, so it waits for a person.
     return { provider, found: true, state: "pending", token: null, detail: "Legitdataway has no status check here; reviewed manually" };
   }
@@ -291,7 +301,7 @@ export async function checkBillStatus(reference: string): Promise<BillStatus> {
 
 export async function balanceOf(p: BillsProviderName, currency: string = "NGN"): Promise<number> {
   if (p === "quicklysim") return qsm.quicklyBalance();
-  if (p === "legitdataway") {
+  if (p === "legitdataway" || p === "legitbills") {
     // No balance endpoint: use the balance from the last purchase reply.
     const last = await lgt.legitStoredBalance();
     if (!last) throw new flw.FlwError("Legitdataway balance not seen yet — it appears after the first data purchase");
@@ -337,6 +347,7 @@ export function failoverProvider(from: BillsProviderName = activeProvider()): Bi
 
 export function makeReferenceFor(p: BillsProviderName, orderId: string): string {
   if (p === "legitdataway") return lgt.legitReference(orderId);
+  if (p === "legitbills") return lbl.legitBillsReference(orderId);
   if (p === "quicklysim") return qsm.quicklyReference(orderId);
   if (p === "paybeta") return pb.pbReference(orderId);
   if (p === "smeplug") return sme.smeReference(orderId);
@@ -349,6 +360,7 @@ export async function catalogueOf(p: BillsProviderName, country: string = "NG"):
   if (p === "vtpass") return country.toUpperCase() === "NG" ? vtp.vtGetBillCategories() : [];
   if (p === "paybeta") return country.toUpperCase() === "NG" ? pb.pbGetBillCategories() : [];
   if (p === "legitdataway") return country.toUpperCase() === "NG" ? lgt.legitDataCatalogue() : [];
+  if (p === "legitbills") return country.toUpperCase() === "NG" ? lbl.legitElectricityCatalogue(asn.AUTOSYNC_DISCO_IDS) : [];
   if (p === "quicklysim") return country.toUpperCase() === "NG" ? qsm.quicklyDataCatalogue() : [];
   if (p === "smeplug") return country.toUpperCase() === "NG" ? smeCatalogueFor() : [];
   if (p === "autosync") return country.toUpperCase() === "NG" ? [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()] : [];
@@ -360,6 +372,7 @@ export async function validateVia(p: BillsProviderName, itemCode: string, biller
   if (p === "paybeta") return pb.pbValidate(itemCode, billerCode, identifier);
   if (p === "smeplug") return sme.smeValidate(identifier);
   if (p === "autosync") return asn.autosyncValidateAny(identifier, billerCode, itemCode);
+  if (p === "legitbills") return lbl.legitValidateElectricity(identifier, billerCode, itemCode);
   return flw.validateCustomer(itemCode, billerCode, identifier);
 }
 
@@ -394,6 +407,7 @@ export function findEquivalentItem(
 /** Vend on a named provider (used by failover; createBillPayment is this for the active provider). */
 export async function vendVia(p: BillsProviderName, params: Parameters<typeof createBillPayment>[0]): Promise<flw.BillPaymentResult> {
   if (p === "legitdataway") return lgt.legitVendData(params);
+  if (p === "legitbills") return lbl.legitVendElectricity(params);
   if (p === "quicklysim") return qsm.quicklyVendData(params);
   if (p === "vtpass") return vtp.vtPay(params);
   if (p === "paybeta") return pb.pbPay(params);
@@ -419,7 +433,7 @@ export async function currentItemPrice(billerCode: string, itemCode: string): Pr
     const live = await sme.smeDataPrice(itemCode).catch(() => null);
     return live === null ? null : Math.round(live);
   }
-  if (prov === "flutterwave" || prov === "smeplug" || prov === "autosync") return null; // airtime and TV have no fixed price
+  if (prov === "flutterwave" || prov === "smeplug" || prov === "autosync" || prov === "legitbills") return null; // airtime and TV have no fixed price
   const { item } = prov === "paybeta"
     ? await pb.pbLookupItem(billerCode, itemCode)
     : await vtp.vtLookupItem(billerCode, itemCode);
