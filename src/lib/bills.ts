@@ -149,7 +149,22 @@ export function makeReference(orderId: string, existing?: unknown): string {
 
 // ───────────────────────── catalogue + lookup ─────────────────────────
 
+/**
+ * TV and electricity are paused ("coming soon"). Paused unless BILLS_TV_ELECTRICITY_LIVE=1 is set.
+ * While paused they are hidden from the catalogue and refused at checkout.
+ */
+export const billsPaused = (): boolean => (process.env.BILLS_TV_ELECTRICITY_LIVE ?? "").trim() !== "1";
+const isPausedProduct = (billerCode: string): boolean => {
+  const code = String(billerCode ?? "").trim().toLowerCase();
+  return TV_BILLER_CODES.has(code) || !!asn.AUTOSYNC_DISCO_IDS[code];
+};
+
 export async function getBillCategories(country: string = "NG"): Promise<flw.BillerItem[]> {
+  const all = await getBillCategoriesAll(country);
+  return billsPaused() ? all.filter((it) => !isPausedProduct(it.biller_code)) : all;
+}
+
+async function getBillCategoriesAll(country: string = "NG"): Promise<flw.BillerItem[]> {
   const overrides = [routeEnv("BILLS_PROVIDER_AIRTIME"), routeEnv("BILLS_PROVIDER_ELECTRICITY"), routeEnv("BILLS_PROVIDER_TV")]
     .filter((x): x is BillsProviderName => x !== null);
   const dataSide = dataProvider();
@@ -196,6 +211,7 @@ export type PurchaseCheck = { ok: true; item?: { biller_code: string; item_code:
  * Flutterwave keeps its existing behaviour (it validates amounts itself).
  */
 export async function checkPurchase(billerCode: string, itemCode: string, amountLocal: number): Promise<PurchaseCheck> {
+  if (billsPaused() && isPausedProduct(billerCode)) return { ok: false, error: "TV and electricity are coming soon." };
   await loadPricingRules(); // quote and charge use the same saved rules
   const prov = providerForBiller(billerCode, itemCode);
   if (prov === "flutterwave") return { ok: true };
