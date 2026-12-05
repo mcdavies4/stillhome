@@ -13,6 +13,7 @@
 //
 // Config (Vercel): SMEPLUG_API_KEY (secret key, sent as Bearer), optional SMEPLUG_BASE.
 
+import { rule, customerPrice, noteWallet } from "@/lib/pricing-rules";
 import { FlwError } from "@/lib/flutterwave";
 import { alertFounder } from "@/lib/alerts";
 import { toLocalPhone } from "@/lib/vtpass";
@@ -234,9 +235,10 @@ export const DATA_MARKUP_PCT = 4;
 export const DATA_MARKUP_MIN = 150;    // naira
 export const DATA_MARKUP_MAX = 1500;   // naira
 
-/** What the customer pays for a data plan that costs `walletPrice` on SMEPlug. */
-export function sellPrice(walletPrice: number): number {
-  const markup = Math.min(DATA_MARKUP_MAX, Math.max(DATA_MARKUP_MIN, walletPrice * DATA_MARKUP_PCT / 100));
+/** What the customer pays for a data plan that costs `walletPrice`. `ruleKey` picks the provider's rule (pricing-settings.ts). */
+export function sellPrice(walletPrice: number, ruleKey: string = "data_smeplug"): number {
+  const r = rule(ruleKey);
+  const markup = Math.min(r.max, Math.max(r.min, walletPrice * r.pct / 100));
   return Math.round(walletPrice + markup);
 }
 
@@ -285,14 +287,16 @@ export async function smeDataCatalogue(): Promise<BillerItem[]> {
     for (const p of plans) {
       const price = Number(p?.price);
       if (!p?.id || !Number.isFinite(price) || price <= 0) continue; // 0 = not on wallet
+      const itemCode = `data:${netId}:${String(p.id)}`;
+      noteWallet(itemCode, price);
       items.push({
         id: 700000 + items.length,
         biller_code: net.biller_code,
-        item_code: `data:${netId}:${String(p.id)}`,
+        item_code: itemCode,
         name: `${cleanPlanName(String(p.name ?? "Plan"))} (Data)`, // the site files items under Data by matching the name
         biller_name: net.biller_name,
         short_name: net.biller_name,
-        amount: sellPrice(price),
+        amount: customerPrice(itemCode, price, "data_smeplug"),
         fee: 0,
         country: "NG",
         is_airtime: false,

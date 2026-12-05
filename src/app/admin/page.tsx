@@ -114,7 +114,7 @@ export default function Admin() {
       setErr("Couldn't export customers. Check the dates and try again.");
     }
   }
-  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "health">("overview");
+  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "pricing" | "health">("overview");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -215,6 +215,7 @@ export default function Admin() {
         {tabBtn("overview", "Overview", needs)}
         {tabBtn("orders", "Orders")}
         {tabBtn("wallets", "Wallets")}
+        {tabBtn("pricing", "Pricing")}
         {tabBtn("health", "Health")}
       </div>
 
@@ -224,6 +225,7 @@ export default function Admin() {
       {tab === "overview" && <Overview stats={stats} api={api} reload={load} />}
       {tab === "orders" && <Orders api={api} reload={load} />}
       {tab === "wallets" && <Wallets api={api} />}
+      {tab === "pricing" && <><Pricing api={api} /><ProductPrices api={api} /></>}
       {tab === "health" && <Health stats={stats} />}
     </main>
   );
@@ -638,5 +640,159 @@ function Health({ stats }: { stats: Stats }) {
         ))}
       </div>
     </>
+  );
+}
+
+type PriceRule = { key: string; label: string; kind: "data" | "fee"; pct: number; min: number; max: number; isDefault: boolean; examples: { wallet: number; customer: number }[] };
+
+function Pricing({ api }: { api: Api }) {
+  const [rules, setRules] = useState<PriceRule[] | null>(null);
+  const [promo, setPromo] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api("/api/admin/pricing");
+      if (!r.ok) { setFailed(true); return; }
+      const d = await r.json();
+      setRules(d.rules);
+      setPromo(d.promoPct ?? 0);
+      setFailed(false);
+    } catch { setFailed(true); }
+  }, [api]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async (rule: PriceRule) => {
+    setMsg(null);
+    const r = await api("/api/admin/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rule) });
+    const d = await r.json().catch(() => ({}));
+    setMsg(r.ok ? `Saved ${rule.label}. It applies within a minute.` : d.error ?? "Could not save.");
+    if (r.ok) load();
+  };
+
+  const edit = (key: string, field: "pct" | "min" | "max", value: string) =>
+    setRules((rs) => rs && rs.map((x) => (x.key === key ? { ...x, [field]: Number(value) } : x)));
+
+  if (failed) return <p className="text-bad text-sm">Couldn&apos;t load prices. <button onClick={load} className="underline">Try again</button></p>;
+  if (!rules) return <p className="text-sm text-haze">Loading…</p>;
+
+  return (
+    <section className="text-sm">
+      <p className="text-haze mb-4">
+        Each price is a percentage on top of the provider&apos;s price, kept between a minimum and a maximum in naira.
+        Changes apply within a minute. Black Friday style promotions are still set in the environment: {promo > 0 ? `${promo}% off the service fee right now` : "none running"}.
+      </p>
+      {msg && <p className="mb-3 text-paper">{msg}</p>}
+      <ul className="divide-y divide-line">
+        {rules.map((x) => (
+          <li key={x.key} className="py-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[200px]">
+                <div className="font-semibold">{x.label}</div>
+                <div className="text-xs text-haze">{x.isDefault ? "Built-in default" : "Saved rule"}</div>
+              </div>
+              {(["pct", "min", "max"] as const).map((f) => (
+                <label key={f} className="text-xs text-haze">
+                  {f === "pct" ? "Percent" : f === "min" ? "Minimum ₦" : "Maximum ₦"}
+                  <input type="number" min={0} step="any" value={x[f]} onChange={(e) => edit(x.key, f, e.target.value)}
+                    className="block mt-1 w-28 bg-night border border-line rounded px-2 py-1 text-paper" />
+                </label>
+              ))}
+              <button onClick={() => save(x)} className="px-3 py-2 rounded bg-paper text-night font-semibold">Save</button>
+            </div>
+            {x.kind === "data" && x.examples.length > 0 && (
+              <div className="text-xs text-haze mt-2">
+                Customer pays: {x.examples.map((e) => `₦${e.wallet.toLocaleString("en-NG")} → ₦${e.customer.toLocaleString("en-NG")}`).join(" · ")}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+type ProductRow = { provider: string; item_code: string; name: string; biller: string; wallet: number | null; current: number; rule_price: number | null; fixed: number | null };
+
+function ProductPrices({ api }: { api: Api }) {
+  const [rows, setRows] = useState<ProductRow[] | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api("/api/admin/pricing/products");
+      if (!r.ok) { setFailed(true); return; }
+      setRows((await r.json()).products);
+      setFailed(false);
+    } catch { setFailed(true); }
+  }, [api]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async (row: ProductRow, value: string | null) => {
+    setMsg(null);
+    const r = await api("/api/admin/pricing/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_code: row.item_code, fixed: value }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      setMsg(value === null ? `Cleared fixed price for ${row.name}.` : `Saved ₦${Number(value).toLocaleString("en-NG")} for ${row.name}.`);
+      setDrafts((x) => ({ ...x, [row.item_code]: "" }));
+      load();
+    } else {
+      setMsg(d.error ?? "Could not save.");
+    }
+  };
+
+  if (failed) return <p className="text-bad text-sm mt-6">Couldn&apos;t load products. <button onClick={load} className="underline">Try again</button></p>;
+  if (!rows) return <p className="text-sm text-haze mt-6">Loading products…</p>;
+
+  const shown = rows.filter((x) => (x.name + " " + x.provider + " " + x.biller).toLowerCase().includes(filter.toLowerCase()));
+  const naira = (n: number | null) => (n === null ? "—" : `₦${Math.round(n).toLocaleString("en-NG")}`);
+
+  return (
+    <section className="text-sm mt-8">
+      <h2 className="font-display text-xl font-bold mb-2">Products</h2>
+      <p className="text-haze mb-3">
+        Platform price is what the provider charges us. Your price is what the customer pays now. Type a fixed price to override the provider rule; it can&apos;t go below the platform price.
+      </p>
+      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search products"
+        className="mb-3 w-full max-w-sm bg-night border border-line rounded px-3 py-2 text-paper" />
+      {msg && <p className="mb-3 text-paper">{msg}</p>}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="text-xs text-haze">
+            <tr><th className="py-2">Provider</th><th>Product</th><th>Platform</th><th>Your price</th><th>By rule</th><th>Fixed ₦</th><th></th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {shown.map((x) => (
+              <tr key={x.item_code} className="align-middle">
+                <td className="py-2 pr-3 text-haze">{x.provider}</td>
+                <td className="pr-3">{x.name}{x.fixed !== null && <span className="ml-2 text-xs text-haze">(fixed)</span>}</td>
+                <td className="pr-3">{naira(x.wallet)}</td>
+                <td className="pr-3 font-semibold">{naira(x.current)}</td>
+                <td className="pr-3 text-haze">{naira(x.rule_price)}</td>
+                <td className="pr-3">
+                  <input type="number" min={0} step="1" value={drafts[x.item_code] ?? ""} placeholder={x.fixed !== null ? String(x.fixed) : ""}
+                    onChange={(e) => setDrafts((d) => ({ ...d, [x.item_code]: e.target.value }))}
+                    className="w-24 bg-night border border-line rounded px-2 py-1 text-paper" />
+                </td>
+                <td className="whitespace-nowrap">
+                  <button disabled={!drafts[x.item_code]} onClick={() => save(x, drafts[x.item_code])}
+                    className="px-2 py-1 rounded bg-paper text-night font-semibold disabled:opacity-40">Save</button>
+                  {x.fixed !== null && (
+                    <button onClick={() => save(x, null)} className="ml-2 underline text-haze hover:text-paper">Clear</button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown.length === 0 && <p className="text-haze mt-3">No products match.</p>}
+    </section>
   );
 }

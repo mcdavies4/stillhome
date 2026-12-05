@@ -13,6 +13,7 @@
 //                 failed    -> refund the customer, status=failed_refunded
 //                 (refund itself fails -> refund_failed + alert)
 
+import { loadPricingRules } from "@/lib/pricing-settings";
 import { holdForCustomer } from "@/lib/tv-reconfirm";
 import { supabaseAdmin } from "@/lib/supabase";
 import {
@@ -67,6 +68,7 @@ export type FulfilResult =
   | { outcome: "awaiting_customer" };
 
 export async function fulfilClaimedOrder(order: ClaimedOrder, hooks: FulfilHooks): Promise<FulfilResult> {
+  await loadPricingRules(); // the vend re-checks the price with the same rules the customer saw
   const db = supabaseAdmin();
   const countryCode: string = order.country ?? "NG";
   const country = getCountry(countryCode);

@@ -1,5 +1,6 @@
 // Service fee for naira orders, set per kind of product.
 //
+import { rule, hasSavedRule } from "@/lib/pricing-rules";
 // fee = pct% of the bill amount, never below MIN, never above MAX (whole naira).
 // Paybeta pays us different commissions per product, so the fee is different too:
 //
@@ -42,6 +43,15 @@ const ELECTRICITY_MIN_FLOOR = 200;
 
 export function feeSettingsFor(kind: FeeKind): FeeSettings {
   if (kind === "airtime_data") return { pct: 0, min: 0, max: 0 };
+  // Edited in the admin Pricing tab (pricing_settings). Until a rule is saved, the env values below apply.
+  if (kind === "tv" || kind === "electricity") {
+    const key = kind === "tv" ? "fee_tv" : "fee_electricity";
+    if (hasSavedRule(key)) {
+      const r = rule(key);
+      return { pct: r.pct, min: r.min, max: r.max };
+    }
+    // No saved rule yet: keep the environment values this site already uses.
+  }
   if (kind === "tv") {
     return shape(
       num(process.env.NEXT_PUBLIC_NG_FEE_TV_PCT, 1.5),

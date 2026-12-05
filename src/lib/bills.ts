@@ -8,6 +8,7 @@
 // switch:  "NOLGIC-<uuid>" = Flutterwave,  "<12 digits><uuid>" = VTpass,
 //          "PB<32 hex>" = Paybeta.
 
+import { loadPricingRules } from "@/lib/pricing-settings";
 import * as flw from "@/lib/flutterwave";
 import * as vtp from "@/lib/vtpass";
 import * as pb from "@/lib/paybeta";
@@ -167,6 +168,7 @@ export type PurchaseCheck = { ok: true; item?: { biller_code: string; item_code:
  * Flutterwave keeps its existing behaviour (it validates amounts itself).
  */
 export async function checkPurchase(billerCode: string, itemCode: string, amountLocal: number): Promise<PurchaseCheck> {
+  await loadPricingRules(); // quote and charge use the same saved rules
   const prov = providerForBiller(billerCode, itemCode);
   if (prov === "flutterwave") return { ok: true };
   if (prov === "smeplug" || prov === "autosync" || prov === "legitdataway" || prov === "quicklysim") {
@@ -343,6 +345,7 @@ export function makeReferenceFor(p: BillsProviderName, orderId: string): string 
 }
 
 export async function catalogueOf(p: BillsProviderName, country: string = "NG"): Promise<flw.BillerItem[]> {
+  await loadPricingRules();
   if (p === "vtpass") return country.toUpperCase() === "NG" ? vtp.vtGetBillCategories() : [];
   if (p === "paybeta") return country.toUpperCase() === "NG" ? pb.pbGetBillCategories() : [];
   if (p === "legitdataway") return country.toUpperCase() === "NG" ? lgt.legitDataCatalogue() : [];
