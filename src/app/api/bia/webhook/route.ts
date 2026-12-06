@@ -41,8 +41,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true, note: "no wallet for this account" });
   }
 
-  // Credited once per BIA reference, even if BIA retries the webhook.
+  // BIA's own fee is passed on to the customer: credit BIA's netAmount, then take Nolgic's deposit fee.
+  // The deposit fee threshold uses the gross amount the customer paid.
+  const netRaw = Number(d.netAmount);
+  const net = Number.isInteger(netRaw) && netRaw > 0 && netRaw <= amount ? netRaw : amount;
   const dep = applyDepositFee(amount);
-  const outcome = await creditWallet(w.email, dep.credit, `bia-${txRef}`, dep.note);
+  const credit = net - dep.fee;
+  if (credit <= 0) {
+    await alertFounder("⚠️ BIA transfer too small to credit", `Ref ${txRef}: gross ₦${amount}, net ₦${net}.`);
+    return NextResponse.json({ received: true, note: "nothing left to credit after fees" });
+  }
+  // Credited once per BIA reference, even if BIA retries the webhook.
+  const outcome = await creditWallet(w.email, credit, `bia-${txRef}`, [amount - net ? `BIA fee ₦${amount - net}` : null, dep.fee ? `deposit fee ₦${dep.fee}` : null].filter(Boolean).length ? `bank transfer (${[amount - net ? `BIA fee ₦${amount - net}` : null, dep.fee ? `deposit fee ₦${dep.fee}` : null].filter(Boolean).join(", ")})` : "bank transfer");
   return NextResponse.json({ received: true, outcome });
 }
