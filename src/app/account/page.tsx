@@ -271,10 +271,7 @@ export default function Account() {
             <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl border border-line bg-panel p-6">
               <p className="text-sm text-haze">Nolgic wallet balance</p>
               <p id="acct-balance" className="font-display font-extrabold text-4xl mt-1 num">{naira(balance)}</p>
-              <p className="text-haze text-sm mt-2">Open your wallet below to fund it by bank transfer.</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-110">Top up</a>
-              </div>
+              <p className="text-haze text-sm mt-2">Open your wallet below to fund it by bank transfer or card.</p>
             </section>
           )}
 
@@ -297,7 +294,7 @@ export default function Account() {
             </section>
           )}
 
-          {balance !== null && (
+          {balance !== null && wallet && (
             <section className="mt-8" id="topup" aria-labelledby="acct-topup">
               <h2 id="acct-topup" className="font-display font-bold text-xl">Top up your wallet</h2>
               <p className="text-haze text-sm mt-1">Pay by card or bank app. Your balance updates as soon as the payment is confirmed.</p>
