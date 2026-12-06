@@ -48,6 +48,33 @@ export default function Account() {
   const [topMsg, setTopMsg] = useState("");
   const topOk = topAmt !== "" && Number(topAmt) >= 500 && Number(topAmt) <= 500000;
   const [wMsg, setWMsg] = useState("");
+  // Wallet PIN: undefined = not checked yet. Asked for each wallet purchase.
+  const [hasPin, setHasPin] = useState<boolean | undefined>(undefined);
+  const [pinNew, setPinNew] = useState("");
+  const [pinCurrent, setPinCurrent] = useState("");
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinMsg, setPinMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!wallet) return;
+    fetch("/api/account/wallet/pin", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setHasPin(d ? Boolean(d.has_pin) : undefined))
+      .catch(() => setHasPin(undefined));
+  }, [wallet]);
+
+  async function savePin(e: React.FormEvent) {
+    e.preventDefault();
+    setPinMsg(null); setPinBusy(true);
+    const body: { pin: string; currentPin?: string } = { pin: pinNew };
+    if (hasPin) body.currentPin = pinCurrent;
+    const r = await post("/api/account/wallet/pin", body).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setPinBusy(false);
+    if (!r || !r.ok) { setPinMsg({ ok: false, text: d.error ?? "We couldn't save your PIN. Try again." }); return; }
+    setHasPin(true); setPinNew(""); setPinCurrent("");
+    setPinMsg({ ok: true, text: "Your wallet PIN is saved. You'll enter it to confirm each wallet payment." });
+  }
 
   async function openWallet(e: React.FormEvent) {
     e.preventDefault();
@@ -349,6 +376,64 @@ export default function Account() {
                 </button>
               </form>
               {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
+            </section>
+          )}
+
+          {wallet && (
+            <section className="mt-8" id="wallet-pin" aria-labelledby="acct-pin">
+              <h2 id="acct-pin" className="font-display font-bold text-xl">Wallet PIN</h2>
+              {hasPin === undefined && <p className="text-haze text-sm mt-1" role="status">Checking your PIN…</p>}
+              {hasPin === false && (
+                <p className="text-haze text-sm mt-1">Set a 4-digit PIN. You'll enter it to confirm each payment from your wallet.</p>
+              )}
+              {hasPin === true && (
+                <p className="text-haze text-sm mt-1">Your PIN is set. To change it, enter your current PIN first.</p>
+              )}
+
+              {hasPin !== undefined && (
+                <form onSubmit={savePin} className="mt-4 grid gap-3 max-w-xs">
+                  {hasPin && (
+                    <div>
+                      <label htmlFor="pin-current" className="block text-sm text-haze">Current PIN</label>
+                      <input
+                        id="pin-current"
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="current-password"
+                        maxLength={4}
+                        value={pinCurrent}
+                        onChange={(e) => setPinCurrent(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                        className="num tracking-[0.3em]"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label htmlFor="pin-new" className="block text-sm text-haze">{hasPin ? "New PIN" : "Choose a 4-digit PIN"}</label>
+                    <input
+                      id="pin-new"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      maxLength={4}
+                      value={pinNew}
+                      onChange={(e) => setPinNew(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      aria-describedby="pin-hint"
+                      className="num tracking-[0.3em]"
+                    />
+                    <p id="pin-hint" className="text-haze text-xs mt-1">Use 4 digits. Don't use your birthday or phone number.</p>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={pinBusy || pinNew.length !== 4 || (hasPin === true && pinCurrent.length !== 4)}
+                    className={`${btn} w-full sm:w-auto`}
+                  >
+                    {pinBusy ? "Saving…" : hasPin ? "Change PIN" : "Save PIN"}
+                  </button>
+                </form>
+              )}
+              {pinMsg && (
+                <p className={`text-sm mt-2 ${pinMsg.ok ? "text-ok" : "text-bad"}`} role={pinMsg.ok ? "status" : "alert"}>{pinMsg.text}</p>
+              )}
             </section>
           )}
 
