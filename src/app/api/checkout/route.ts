@@ -19,6 +19,7 @@ import { cleanRep, tagRep } from "@/lib/rep";
 import { createPendingPlan, recurringEnabled } from "@/lib/recurring";
 import { readSession } from "@/lib/account";
 import { payOrderFromWallet } from "@/lib/wallet-pay";
+import { walletOnly } from "@/lib/wallet-only";
 import { WalletError, walletBalance } from "@/lib/wallet-ledger";
 import { checkNgnControls } from "@/lib/payment-controls";
 
@@ -135,6 +136,9 @@ export async function POST(req: Request) {
       const transfer = raw.payMethod === "transfer";
       // "wallet" pays from the signed-in customer's Nolgic balance. Only for the account that is signed in.
       const wallet = raw.payMethod === "wallet";
+      if (walletOnly() && !wallet) {
+        return NextResponse.json({ error: "Pay from your Nolgic wallet. Card and bank payments are paused." }, { status: 400 });
+      }
       if (wallet && readSession(req.headers.get("cookie")) !== b.email) {
         return NextResponse.json({ error: "Sign in to pay from your wallet." }, { status: 401 });
       }
