@@ -230,6 +230,8 @@ export default function Home() {
   const [busy, setBusy] = useState<"validate" | "pay" | null>(null);
   // Nolgic wallet balance for a signed-in customer (null = not signed in, or no wallet balance to show).
   const [walletBal, setWalletBal] = useState<number | null>(null);
+  const [showPin, setShowPin] = useState(false);
+  const [pinInput, setPinInput] = useState("");
   useEffect(() => {
     if (!readAcctEmail()) return;
     fetch("/api/account/wallet", { cache: "no-store" })
@@ -400,7 +402,7 @@ export default function Home() {
     document.getElementById("pay")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function pay(method: "card" | "transfer" | "wallet" = "card") {
+  async function pay(method: "card" | "transfer" | "wallet" = "card", walletPin?: string) {
     if (!item || !validated) return;
     track("checkout_click", tab);
     setBusy("pay"); setError(null);
@@ -412,7 +414,7 @@ export default function Home() {
           country,
           payIn: inNgn ? "ngn" : "gbp",
           ...(method === "transfer" ? { payMethod: "transfer" } : {}),
-          ...(method === "wallet" ? { payMethod: "wallet" } : {}),
+          ...(method === "wallet" ? { payMethod: "wallet", walletPin: walletPin ?? "" } : {}),
           ...(REPEAT_ON && repeatMonthly && method === "card" ? { repeatMonthly: true, repeatConsent } : {}),
           email,
           billerCode: item.biller_code,
@@ -848,10 +850,23 @@ export default function Home() {
                   </div>
                 )}
                 {inNgn && walletBal !== null && billAmount > 0 && walletBal >= ngnTotal && !(REPEAT_ON && repeatMonthly) && (
-                  <button onClick={() => pay("wallet")} disabled={payDisabled}
-                    className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
-                    {busy === "pay" ? "Paying from your wallet…" : `Pay ${fmtLocal(ngnTotal)} from wallet`}
-                  </button>
+                  showPin ? (
+                    <div className="mt-3 rounded-2xl border border-line bg-panel p-4">
+                      <label htmlFor="wallet-pin" className="block text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
+                      <input id="wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4}
+                        value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
+                        className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
+                      <button onClick={() => pay("wallet", pinInput)} disabled={payDisabled || pinInput.length !== 4}
+                        className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
+                        {busy === "pay" ? "Paying from your wallet…" : `Confirm ${fmtLocal(ngnTotal)} payment`}
+                      </button>
+                    </div>
+                  ) : (
+                    <button onClick={() => { setPinInput(""); setShowPin(true); }} disabled={payDisabled}
+                      className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
+                      {`Pay ${fmtLocal(ngnTotal)} from wallet`}
+                    </button>
+                  )
                 )}
                 {inNgn && walletBal !== null && billAmount > 0 && walletBal < ngnTotal && (
                   <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">
