@@ -27,7 +27,7 @@ export const posts: Post[] = [
         heading: "Read the plan name",
         paras: [
           "Each plan shows its size, such as 1GB or 20GB, and how long it lasts, such as 2 days, 30 days or 1 year. Choose the size and the validity you need, and check that they match the bundle you pick.",
-          "Some plans carry a tag in the name, for example SME. The tag tells you the plan type, not a different price. Read the full name before you pay.",
+          "Some plans carry an SME tag in the name. SME data is aimed at small businesses and can work differently from a standard personal plan, so read the full name and any terms before you pay. If you want a standard personal bundle, pick one without the tag.",
         ],
       },
       {
