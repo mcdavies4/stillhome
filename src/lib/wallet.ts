@@ -45,8 +45,9 @@ async function flwPost(path: string, body: unknown): Promise<any> {
   let json: any = {};
   try { json = JSON.parse(text); } catch { /* keep raw */ }
   if (!res.ok || json?.status === "error") {
-    // Log the path and status only. The body can echo personal details.
-    console.error(`[wallet] ${path} -> ${res.status}`);
+    // Log the path, status and Flutterwave's message. Strip any 11-digit number (BVN or NIN) and cap the length.
+    const safeMsg = String(json?.message ?? "").replace(/\d{11}/g, "[id]").slice(0, 200);
+    console.error(`[wallet] ${path} -> ${res.status}: ${safeMsg}`);
     throw new FlwError(json?.message ?? `Flutterwave HTTP ${res.status}`, text);
   }
   return json;
