@@ -28,7 +28,7 @@ export default function WalletPrompt() {
   if (!enabled || !show) return null;
 
   return (
-    <section aria-labelledby="wallet-prompt-title" className="mt-6 rounded-2xl border border-line bg-panel p-5">
+    <section aria-labelledby="wallet-prompt-title" className="rounded-2xl border-2 border-tungsten/60 bg-tungsten/10 p-5 sm:p-6">
       <h2 id="wallet-prompt-title" className="font-display font-bold text-lg text-paper">
         {signedIn ? "Pay your bills from one balance" : "Pay your bills from one balance, with a Nolgic wallet"}
       </h2>

@@ -477,6 +477,11 @@ export default function Home() {
             {heroSub ?? <>Electricity, TV, airtime and data for Nigeria and Ghana. {payLine}</>}
           </p>
 
+          {/* Wallet first: the main way returning customers pay. Shows only when accounts are on. */}
+          <div className="mt-7 sm:mt-8 max-w-[34rem]">
+            <WalletPrompt />
+          </div>
+
           <div className="mt-8 sm:mt-10">
             <VerifyDemo />
           </div>
@@ -608,8 +613,6 @@ export default function Home() {
                 )}
 
                 <SavedList ready={loaded && items.length > 0} onPick={applySaved} />
-                <WalletPrompt />
-
                 {giftMode && (
                   <div className="mt-5 flex gap-3 items-start rounded-2xl bg-cta/15 border border-tungsten/40 p-3.5" role="status" data-testid="gift-banner">
                     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0 text-tungsten mt-0.5">{EXTRAS[0].icon}</svg>
