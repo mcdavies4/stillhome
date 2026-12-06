@@ -14,3 +14,7 @@ next-env.d.ts
 *.log
 cls
 scratch/
+
+# Cloudflare build output
+.open-next/
+.wrangler/

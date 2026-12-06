@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { pfmMoney, waShareUrl } from "@/lib/payforme-shared";
 import type { OwnerLink } from "@/lib/paylink";
 
 // The owner's private page for a bills link: /for/<slug>/manage?k=<secret>. Pause, resume, delete, and see who paid.
-export default function Manage({ params }: { params: { slug: string } }) {
+export default function Manage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
   const [key, setKey] = useState("");
   const [v, setV] = useState<OwnerLink | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "deleted">("loading");
@@ -14,12 +15,12 @@ export default function Manage({ params }: { params: { slug: string } }) {
   const [copied, setCopied] = useState(false);
 
   const call = useCallback(async (k: string, action: string) => {
-    const r = await fetch(`/api/paylink/${params.slug}/manage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, action }) });
+    const r = await fetch(`/api/paylink/${slug}/manage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, action }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setState("missing"); return; }
     if (d.deleted) { setState("deleted"); return; }
     setV(d); setState("ok");
-  }, [params.slug]);
+  }, [slug]);
 
   useEffect(() => {
     const k = new URLSearchParams(window.location.search).get("k") ?? "";
