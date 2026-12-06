@@ -41,6 +41,11 @@ export async function POST(req: Request) {
   if (!/^(\+?234|0)\d{10}$/.test(phone)) return NextResponse.json({ error: "Enter a valid Nigerian phone number." }, { status: 400 });
   if (!/^\d{11}$/.test(bvn) && !/^\d{11}$/.test(nin)) return NextResponse.json({ error: "Enter your 11-digit BVN or NIN." }, { status: 400 });
 
+  // Paystack wallets are validated with a BVN only.
+  if ((process.env.WALLET_PROVIDER ?? "").trim() === "paystack" && !/^\d{11}$/.test(bvn)) {
+    return NextResponse.json({ error: "Enter your 11-digit BVN to open a wallet." }, { status: 400 });
+  }
+
   const rl = await rateLimit(req, "wallet-open", 5, 60);
   if (!rl.ok) return NextResponse.json({ error: "Too many tries. Please wait a while." }, { status: 429 });
 

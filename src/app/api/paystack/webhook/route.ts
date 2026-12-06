@@ -42,6 +42,27 @@ export async function POST(req: Request) {
   const orderId: string | undefined = data.metadata?.order_id;
   const reference: string = String(data.reference ?? "");
 
+  // Bank transfer into a customer's Dedicated Virtual Account (their Nolgic wallet). Credited once per Paystack reference.
+  if (data.authorization?.channel === "dedicated_nuban") {
+    try {
+      const tx = await verifyTransaction(reference);
+      const email = tx.customerEmail;
+      if (tx.status !== "success" || tx.currency !== "NGN" || !email) {
+        return NextResponse.json({ received: true, note: "transfer not credited" });
+      }
+      const { data: w } = await supabaseAdmin().from("account_wallets").select("email").eq("email", email).maybeSingle();
+      if (!w) {
+        await alertFounder("⚠️ Transfer to unknown wallet", `Reference ${reference}: ${tx.amountKobo / 100} NGN from ${email}.`);
+        return NextResponse.json({ received: true, note: "no wallet for this customer" });
+      }
+      const r = await creditWallet(email, tx.amountKobo / 100, `pstk-dva-${reference}`, "bank transfer");
+      return NextResponse.json({ received: true, wallet: true, outcome: r });
+    } catch (e: any) {
+      console.error("[paystack-webhook] wallet transfer failed", e?.message ?? e);
+      return NextResponse.json({ error: "Verification failed, retry" }, { status: 500 });
+    }
+  }
+
   // Card top-up of a Nolgic wallet (reference WAL-<naira>-<uuid>). Credited once, keyed by the Paystack reference.
   const topupNgn = topupAmountFromRef(reference);
   if (topupNgn) {

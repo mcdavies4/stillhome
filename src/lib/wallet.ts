@@ -9,6 +9,7 @@
 import { flwBase, flwExtraHeaders, FlwError } from "@/lib/flutterwave";
 import { supabaseAdmin } from "@/lib/supabase";
 import { alertFounder } from "@/lib/alerts";
+import { createPaystackWallet, paystackWalletsConfigured } from "@/lib/paystack-wallet";
 
 export type WalletProfile = {
   email: string;
@@ -64,6 +65,25 @@ export async function getWallet(email: string): Promise<WalletRecord | null> {
 export async function createWallet(p: WalletProfile): Promise<WalletRecord> {
   const existing = await getWallet(p.email);
   if (existing) return existing;
+
+  // Paystack is the wallet provider when WALLET_PROVIDER=paystack. Flutterwave stays as the fallback path below.
+  if ((process.env.WALLET_PROVIDER ?? "").trim() === "paystack") {
+    if (!paystackWalletsConfigured()) throw new Error("Paystack is not configured for wallets.");
+    const bvnOnly = digits11(p.bvn);
+    const ps = await createPaystackWallet({ email: p.email, name: p.name, phone: p.phone, bvn: bvnOnly });
+    const psRow = {
+      email: p.email,
+      account_reference: ps.customer_code,
+      account_number: ps.account_number,
+      bank_name: ps.bank_name,
+      account_name: p.name,
+      created_at: new Date().toISOString(),
+    };
+    const { error: psErr } = await supabaseAdmin().from("account_wallets").insert(psRow);
+    if (psErr) throw new Error(`Wallet saved at Paystack but not recorded: ${psErr.message}`);
+    alertFounder("New Nolgic wallet", `${p.name} <${p.email}>\nBank: ${ps.bank_name ?? "-"}\nCreated: ${psRow.created_at}`).catch(() => {});
+    return psRow as WalletRecord;
+  }
 
   const bvn = digits11(p.bvn);
   const nin = digits11(p.nin);
