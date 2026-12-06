@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { pfmMoney, pfmTitle, tokenShareText, waShareUrl, type PfmItemState, type PfmView } from "@/lib/payforme-shared";
 import { supportLink } from "@/lib/support-contact";
 import { findPfmSaved, type PfmSaved } from "@/lib/payforme-saved";
@@ -20,8 +20,8 @@ const BADGE: Record<PfmItemState, { text: string; cls: string }> = {
   checking: { text: "Checking", cls: "text-tungsten" },
 };
 
-export default function RequestPage({ params }: { params: { id: string } }) {
-  const id = params.id;
+export default function RequestPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [v, setV] = useState<PfmView | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [key, setKey] = useState<string | null>(null);
