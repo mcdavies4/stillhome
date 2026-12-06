@@ -15,6 +15,3 @@ next-env.d.ts
 cls
 scratch/
 
-# Cloudflare build output
-.open-next/
-.wrangler/
