@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/track";
 import { waRecipient } from "@/lib/gift";
 import { whatsappShareUrl } from "@/lib/share";
@@ -32,8 +32,8 @@ const QUICK = [500, 1000, 2000, 5000, 10000];
 const btn = "h-11 px-5 inline-flex items-center rounded-xl font-display font-bold";
 const h1 = "font-display font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight";
 
-export default function CollectPage({ params }: { params: { id: string } }) {
-  const id = params.id;
+export default function CollectPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const [v, setV] = useState<PfcView | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [ownerKey, setOwnerKey] = useState<string | null>(null);

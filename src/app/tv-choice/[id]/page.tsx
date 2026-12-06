@@ -9,11 +9,12 @@ export default async function TvChoicePage({
   params,
   searchParams,
 }: {
-  params: { id: string };
-  searchParams: { t?: string; done?: string; error?: string };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string; done?: string; error?: string }>;
 }) {
-  const id = params.id;
-  const t = searchParams.t ?? "";
+  const { id } = await params;
+  const sp = await searchParams;
+  const t = sp.t ?? "";
   const shell = (body: React.ReactNode) => (
     <main style={{ maxWidth: 520, margin: "48px auto", padding: "0 20px", fontFamily: "system-ui, sans-serif", lineHeight: 1.5 }}>
       <h1 style={{ fontSize: 24 }}>DStv renewal</h1>
@@ -24,16 +25,16 @@ export default async function TvChoicePage({
   if (!tokenOk(id, t)) {
     return shell(<p>This link isn't valid. Check the email you received, or contact nolgichq@gmail.com.</p>);
   }
-  if (searchParams.done === "refund") {
+  if (sp.done === "refund") {
     return shell(<p>Your refund is on its way. You'll get an email confirmation.</p>);
   }
-  if (searchParams.done === "new") {
+  if (sp.done === "new") {
     return shell(<p>We've refunded your payment. You can place a new order at the new amount from the homepage.</p>);
   }
-  if (searchParams.error) {
+  if (sp.error) {
     return shell(
       <p>
-        {searchParams.error === "refund"
+        {sp.error === "refund"
           ? "We couldn't refund this yet. Our team has been alerted and will contact you."
           : "This choice has already been handled, or the time to choose has passed."}
       </p>

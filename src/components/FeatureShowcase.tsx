@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // The ways to pay a bill together, shown on the home page as small tickets so people see what each one is for.
 // Each card only appears when its own switch is on in Vercel (a feature that isn't open never shows):
 //   NEXT_PUBLIC_PAYFORME_ENABLED  Ask someone to pay, giveaways

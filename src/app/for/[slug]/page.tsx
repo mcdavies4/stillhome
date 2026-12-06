@@ -7,21 +7,23 @@ import PayClient from "./PayClient";
 export const dynamic = "force-dynamic";
 
 // A private link between people: never in search results. The title is what WhatsApp shows in the preview.
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const p = await params;
   const base: Metadata = { robots: { index: false, follow: false }, alternates: { canonical: null } };
   try {
     if (process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1") {
-      const v = await Promise.race([getPublicLink(params.slug), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+      const v = await Promise.race([getPublicLink(p.slug), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
       if (v && v.active) return { ...base, title: `Pay ${v.ownerName}'s bills`, description: "Choose what to pay and how much. Light, TV, airtime or data, paid in naira and delivered in seconds." };
     }
   } catch { /* plain title */ }
   return { ...base, title: "Pay a bill for a friend" };
 }
 
-export default async function Page({ params }: { params: { slug: string } }) {
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const p = await params;
   if (process.env.NEXT_PUBLIC_PAYFORME_ENABLED !== "1") notFound();
   if (!(await payLinkReady().catch(() => false))) notFound();
-  const link = await getPublicLink(params.slug).catch(() => null);
+  const link = await getPublicLink(p.slug).catch(() => null);
   if (!link) notFound();
   if (!link.active) {
     return (

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import Link from "next/link";
 import GiftAsk from "./GiftAsk";
 import { GIFTS, type GiftKey } from "@/lib/gift";

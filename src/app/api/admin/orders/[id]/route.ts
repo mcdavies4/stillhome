@@ -12,11 +12,12 @@ import { sendNgnReceiptEmail } from "@/lib/receipt-ngn";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const p = await params;
   const denied = await adminGate(req);
   if (denied) return denied;
 
-  const id = params.id;
+  const id = p.id;
   if (!UUID_RE.test(id)) return NextResponse.json({ error: "Bad order id" }, { status: 400 });
   const body = await req.json().catch(() => null);
   const action = body?.action;
