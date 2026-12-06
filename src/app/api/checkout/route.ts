@@ -19,6 +19,7 @@ import { cleanRep, tagRep } from "@/lib/rep";
 import { createPendingPlan, recurringEnabled } from "@/lib/recurring";
 import { readSession } from "@/lib/account";
 import { payOrderFromWallet } from "@/lib/wallet-pay";
+import { verifyWalletPin } from "@/lib/wallet-pin";
 import { WalletError, walletBalance } from "@/lib/wallet-ledger";
 import { checkNgnControls } from "@/lib/payment-controls";
 
@@ -137,6 +138,13 @@ export async function POST(req: Request) {
       const wallet = raw.payMethod === "wallet";
       if (wallet && readSession(req.headers.get("cookie")) !== b.email) {
         return NextResponse.json({ error: "Sign in to pay from your wallet." }, { status: 401 });
+      }
+      // Wallet payments need the customer's 4-digit wallet PIN. Checked before any order is created.
+      if (wallet) {
+        const v = await verifyWalletPin(b.email, String(raw.walletPin ?? ""));
+        if (v === "not_set") return NextResponse.json({ error: "Set your 4-digit wallet PIN first." }, { status: 400 });
+        if (v === "locked") return NextResponse.json({ error: "Too many wrong PINs. Try again in 15 minutes." }, { status: 429 });
+        if (v !== "ok") return NextResponse.json({ error: "That PIN isn't right." }, { status: 401 });
       }
       const rail = transfer ? "flutterwave" : wallet ? "wallet" : ngnPayProvider();
       // Repeat monthly: card on Paystack only, with the customer's explicit consent, and only when switched on.
