@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { alertFounder } from "@/lib/alerts";
 import { creditWallet } from "@/lib/wallet-ledger";
 import { verifyBiaSignature } from "@/lib/bia-wallet";
+import { applyDepositFee } from "@/lib/deposit-fee";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
   }
 
   // Credited once per BIA reference, even if BIA retries the webhook.
-  const outcome = await creditWallet(w.email, amount, `bia-${txRef}`, "bank transfer");
+  const dep = applyDepositFee(amount);
+  const outcome = await creditWallet(w.email, dep.credit, `bia-${txRef}`, dep.note);
   return NextResponse.json({ received: true, outcome });
 }

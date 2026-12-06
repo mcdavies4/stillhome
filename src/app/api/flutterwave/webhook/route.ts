@@ -6,6 +6,7 @@ import { confirmPayRequest } from "@/lib/payforme";
 import { parsePfmRef } from "@/lib/payforme-shared";
 import { supabaseAdmin } from "@/lib/supabase";
 import { creditWallet } from "@/lib/wallet-ledger";
+import { applyDepositFee } from "@/lib/deposit-fee";
 
 // Flutterwave (₦) pay-in webhook — the twin of /api/paystack/webhook.
 //
@@ -40,7 +41,8 @@ export async function POST(req: Request) {
     const { data: w } = await supabaseAdmin().from("account_wallets").select("email").eq("account_number", walletDeposit.accountNumber).maybeSingle();
     if (!w?.email) return NextResponse.json({ received: true, note: "not a Nolgic wallet" });
     try {
-      const r = await creditWallet(w.email, walletDeposit.amountNgn, `flw-${walletDeposit.transactionId}`, "bank transfer to wallet");
+      const dep = applyDepositFee(walletDeposit.amountNgn);
+      const r = await creditWallet(w.email, dep.credit, `flw-${walletDeposit.transactionId}`, dep.note);
       return NextResponse.json({ received: true, wallet: true, outcome: r });
     } catch (e: any) {
       console.error("[flutterwave-webhook] wallet credit failed", e?.message ?? e);

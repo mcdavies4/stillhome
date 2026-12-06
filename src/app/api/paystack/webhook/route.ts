@@ -10,6 +10,7 @@ import { confirmPayRequest } from "@/lib/payforme";
 import { parsePfmRef } from "@/lib/payforme-shared";
 import { creditWallet, topupAmountFromRef } from "@/lib/wallet-ledger";
 import { verifyTransaction } from "@/lib/paystack";
+import { applyDepositFee } from "@/lib/deposit-fee";
 
 // Paystack (₦) payment pipeline — the naira twin of /api/stripe/webhook.
 //   charge.success
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
         await alertFounder("⚠️ Transfer to unknown wallet", `Reference ${reference}: ${tx.amountKobo / 100} NGN from ${email}.`);
         return NextResponse.json({ received: true, note: "no wallet for this customer" });
       }
-      const r = await creditWallet(email, tx.amountKobo / 100, `pstk-dva-${reference}`, "bank transfer");
+      const dep = applyDepositFee(tx.amountKobo / 100);
+      const r = await creditWallet(email, dep.credit, `pstk-dva-${reference}`, dep.note);
       return NextResponse.json({ received: true, wallet: true, outcome: r });
     } catch (e: any) {
       console.error("[paystack-webhook] wallet transfer failed", e?.message ?? e);
