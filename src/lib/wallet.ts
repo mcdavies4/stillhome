@@ -10,6 +10,7 @@ import { flwBase, flwExtraHeaders, FlwError } from "@/lib/flutterwave";
 import { supabaseAdmin } from "@/lib/supabase";
 import { alertFounder } from "@/lib/alerts";
 import { createPaystackWallet, paystackWalletsConfigured } from "@/lib/paystack-wallet";
+import { createBiaWallet } from "@/lib/bia-wallet";
 
 export type WalletProfile = {
   email: string;
@@ -66,6 +67,24 @@ export async function getWallet(email: string): Promise<WalletRecord | null> {
 export async function createWallet(p: WalletProfile): Promise<WalletRecord> {
   const existing = await getWallet(p.email);
   if (existing) return existing;
+
+  // BIA CONNECT when WALLET_PROVIDER=bia. Needs a BVN; the account is anchored to it.
+  if ((process.env.WALLET_PROVIDER ?? "").trim() === "bia") {
+    const bvnOnly = digits11(p.bvn);
+    const bia = await createBiaWallet({ email: p.email, name: p.name, phone: p.phone, bvn: bvnOnly });
+    const biaRow = {
+      email: p.email,
+      account_reference: bia.virtual_account_id,
+      account_number: bia.account_number,
+      bank_name: bia.bank_name,
+      account_name: p.name,
+      created_at: new Date().toISOString(),
+    };
+    const { error: biaErr } = await supabaseAdmin().from("account_wallets").insert(biaRow);
+    if (biaErr) throw new Error(`Wallet saved at BIA but not recorded: ${biaErr.message}`);
+    alertFounder("New Nolgic wallet", `${p.name} <${p.email}>\nBank: ${bia.bank_name ?? "-"}\nCreated: ${biaRow.created_at}`).catch(() => {});
+    return biaRow as WalletRecord;
+  }
 
   // Paystack is the wallet provider when WALLET_PROVIDER=paystack. Flutterwave stays as the fallback path below.
   if ((process.env.WALLET_PROVIDER ?? "").trim() === "paystack") {
