@@ -1,5 +1,6 @@
-import type { JSX } from "react";
 "use client";
+
+import type { JSX } from "react";
 
 import Link from "next/link";
 import { track } from "@/lib/track";
