@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nolgic",
-  "main": ".open-next/worker.js",
+  "main": "cf/worker.ts",
+  "triggers": { "crons": ["0 7 * * *", "0 8 * * *", "0 9 * * *", "0 11 * * *"] },
   "compatibility_date": "2025-05-05",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
