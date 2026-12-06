@@ -39,7 +39,7 @@ export default function Account() {
   const [wallet, setWallet] = useState<{ account_number: string; bank_name: string | null; account_name?: string | null } | null | undefined>(undefined);
   const [activity, setActivity] = useState<{ kind: "credit" | "debit"; amountNgn: number; note: string; at: string }[]>([]);
   const [copied, setCopied] = useState(false);
-  const [wf, setWf] = useState({ name: "", phone: "", idType: "bvn" as "bvn" | "nin", id: "" });
+  const [wf, setWf] = useState({ name: "", phone: "", id: "" });
   const [wBusy, setWBusy] = useState(false);
   // Wallet balance (naira) and card top-up.
   const [balance, setBalance] = useState<number | null>(null);
@@ -52,13 +52,13 @@ export default function Account() {
   async function openWallet(e: React.FormEvent) {
     e.preventDefault();
     setWMsg(""); setWBusy(true);
-    const body = { name: wf.name, phone: wf.phone, [wf.idType]: wf.id };
+    const body = { name: wf.name, phone: wf.phone, bvn: wf.id };
     const r = await post("/api/account/wallet", body).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setWBusy(false);
     if (!r || !r.ok) { setWMsg(d.error ?? "We couldn't open your wallet. Try again."); return; }
     setWallet(d.wallet);
-    setWf({ name: "", phone: "", idType: "bvn", id: "" });
+    setWf({ name: "", phone: "", id: "" });
   }
 
   // Family wallet. Accepting an invite happens when a signed-in person opens the link from their email.
@@ -361,19 +361,12 @@ export default function Account() {
             {wallet === undefined && <p className="text-haze mt-2" role="status">Checking your wallet…</p>}
             {wallet === null && (
               <form onSubmit={openWallet} className="mt-3">
-                <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN or NIN, as they appear on your bank account. Flutterwave verifies them and holds them. Nolgic doesn&rsquo;t store them.</p>
-                <label htmlFor="w-name" className="mt-4">Full name, as on your BVN or NIN</label>
+                <p className="text-haze leading-relaxed">Open a wallet to fund bills from a bank transfer. We need your name and BVN, as they appear on your bank account. Our payment partner verifies it. Nolgic doesn&rsquo;t store it.</p>
+                <label htmlFor="w-name" className="mt-4">Full name, as on your BVN</label>
                 <input id="w-name" required minLength={3} maxLength={100} value={wf.name} onChange={(e) => setWf({ ...wf, name: e.target.value })} autoComplete="name" />
                 <label htmlFor="w-phone" className="mt-4">Phone number</label>
                 <input id="w-phone" required inputMode="tel" value={wf.phone} onChange={(e) => setWf({ ...wf, phone: e.target.value })} placeholder="08012345678" autoComplete="tel" />
-                <fieldset className="mt-4">
-                  <legend className="text-sm text-haze">Which number do you have?</legend>
-                  <div className="mt-2 flex gap-4">
-                    <label className="flex items-center gap-2"><input type="radio" name="w-idtype" checked={wf.idType === "bvn"} onChange={() => setWf({ ...wf, idType: "bvn" })} /> BVN</label>
-                    <label className="flex items-center gap-2"><input type="radio" name="w-idtype" checked={wf.idType === "nin"} onChange={() => setWf({ ...wf, idType: "nin" })} /> NIN</label>
-                  </div>
-                </fieldset>
-                <label htmlFor="w-id" className="mt-4">{wf.idType === "bvn" ? "BVN" : "NIN"} (11 digits)</label>
+                <label htmlFor="w-id" className="mt-4">BVN (11 digits)</label>
                 <input id="w-id" required inputMode="numeric" pattern="[0-9]{11}" maxLength={11} value={wf.id} onChange={(e) => setWf({ ...wf, id: e.target.value.replace(/\D/g, "") })} />
                 {wMsg && <p className="text-bad text-sm mt-2" role="alert">{wMsg}</p>}
                 <button type="submit" disabled={wBusy} className={`mt-5 ${btn}`}>{wBusy ? "Opening…" : "Open my wallet"}</button>
