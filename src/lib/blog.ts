@@ -12,6 +12,39 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "how-to-pick-a-data-bundle-online-nigeria",
+    title: "How to pick a data bundle online in Nigeria: size, validity and the plan name",
+    description: "Read a data bundle name before you pay: the size, how long it lasts and any tag. Check the number and network first, because data cannot be reversed once it is sent.",
+    date: "2026-12-06",
+    sections: [
+      {
+        heading: "Pick the network first",
+        paras: [
+          "Data is sold per network. Choose the network the phone number is registered on, such as MTN, Airtel, Glo or 9mobile. A bundle bought on the wrong network is not credited to the number.",
+        ],
+      },
+      {
+        heading: "Read the plan name",
+        paras: [
+          "Each plan shows its size, such as 1GB or 20GB, and how long it lasts, such as 2 days, 30 days or 1 year. Choose the size and the validity you need, and check that they match the bundle you pick.",
+          "Some plans carry a tag in the name, for example SME. The tag tells you the plan type, not a different price. Read the full name before you pay.",
+        ],
+      },
+      {
+        heading: "Check the total",
+        paras: [
+          "The price on the plan is the price you pay, shown before you pay in naira. Nolgic does not add a service fee to data. Card, bank transfer and USSD payments can carry the payment provider's own fee.",
+        ],
+      },
+      {
+        heading: "If the bundle does not arrive",
+        paras: [
+          "Check the number and network you entered. If the payment did not go through, we refund you as described in our refund policy. Read what to do if a bill payment fails for the next steps.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-to-buy-airtime-online-nigeria-all-networks",
     title: "How to buy airtime online in Nigeria on MTN, Airtel, Glo and 9mobile",
     description: "Buy airtime for any Nigerian network online in naira. Check the number and the network before you pay, because delivered airtime cannot be reversed.",
