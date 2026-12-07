@@ -2,6 +2,7 @@
 import UpcomingBoard from "@/components/UpcomingBoard";
 
 import Link from "next/link";
+import { bankFundingOnly } from "@/lib/wallet-only";
 import { useCallback, useEffect, useState } from "react";
 import { readSaved, tail, writeSaved, type Saved } from "@/lib/saved";
 import { track } from "@/lib/track";
@@ -74,6 +75,33 @@ export default function Account() {
     if (!r || !r.ok) { setPinMsg({ ok: false, text: d.error ?? "We couldn't save your PIN. Try again." }); return; }
     setHasPin(true); setPinNew(""); setPinCurrent("");
     setPinMsg({ ok: true, text: "Your wallet PIN is saved. You'll enter it to confirm each wallet payment." });
+  }
+
+  // Forgotten PIN: emailed code, then a new PIN.
+  const [resetSent, setResetSent] = useState(false);
+  const [resetCode, setResetCode] = useState("");
+  const [resetPin, setResetPin] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+
+  async function sendResetCode() {
+    if (!me) return;
+    setResetMsg(""); setResetBusy(true);
+    const r = await post("/api/account/request", { email: me.email, website: "" }).catch(() => null);
+    setResetBusy(false);
+    if (!r || !r.ok) { setResetMsg("We couldn't send a code. Try again shortly."); return; }
+    setResetSent(true); setResetMsg("We've emailed you a 6-digit code.");
+  }
+
+  async function resetPinWithCode(e: React.FormEvent) {
+    e.preventDefault();
+    setResetMsg(""); setResetBusy(true);
+    const r = await post("/api/account/wallet/pin/reset", { code: resetCode, pin: resetPin }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setResetBusy(false);
+    if (!r || !r.ok) { setResetMsg(d.error ?? "We couldn't reset your PIN. Try again."); return; }
+    setHasPin(true); setResetSent(false); setResetCode(""); setResetPin("");
+    setPinMsg({ ok: true, text: "Your PIN is reset. Use the new PIN for wallet payments." });
   }
 
   async function openWallet(e: React.FormEvent) {
@@ -353,6 +381,11 @@ export default function Account() {
                 )}
               </div>
 
+              {bankFundingOnly() ? (
+                <div className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm text-haze">
+                  Fund your wallet by bank transfer to your Nolgic account number above{wallet.bank_name ? ` (${wallet.bank_name})` : ""}. Your balance updates once the transfer is confirmed.
+                </div>
+              ) : (
               <form onSubmit={topUp} className="mt-4">
                 <label htmlFor="top-amt" className="block text-sm text-haze">Amount to add</label>
                 <div className="mt-1 relative max-w-xs">
@@ -379,6 +412,7 @@ export default function Account() {
                   {topBusy ? "Opening payment…" : topOk ? `Top up ${naira(Number(topAmt))} by card` : "Choose an amount"}
                 </button>
               </form>
+              )}
               {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
             </section>
           )}
@@ -433,6 +467,29 @@ export default function Account() {
                   >
                     {pinBusy ? "Saving…" : hasPin ? "Change PIN" : "Save PIN"}
                   </button>
+                </form>
+              )}
+              {hasPin === true && !resetSent && (
+                <button type="button" onClick={sendResetCode} disabled={resetBusy} className="mt-3 text-tungsten text-sm font-semibold underline">
+                  {resetBusy ? "Sending code…" : "Forgot your PIN? Email me a code"}
+                </button>
+              )}
+              {hasPin === true && resetSent && (
+                <form onSubmit={resetPinWithCode} className="mt-4 grid gap-3 max-w-xs">
+                  <div>
+                    <label htmlFor="pin-reset-code" className="block text-sm text-haze">6-digit code from your email</label>
+                    <input id="pin-reset-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                      value={resetCode} onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className="num tracking-[0.3em]" />
+                  </div>
+                  <div>
+                    <label htmlFor="pin-reset-new" className="block text-sm text-haze">New 4-digit PIN</label>
+                    <input id="pin-reset-new" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4}
+                      value={resetPin} onChange={(e) => setResetPin(e.target.value.replace(/\D/g, "").slice(0, 4))} className="num tracking-[0.3em]" />
+                  </div>
+                  <button type="submit" disabled={resetBusy || resetCode.length !== 6 || resetPin.length !== 4} className={`${btn} w-full sm:w-auto`}>
+                    {resetBusy ? "Resetting…" : "Reset PIN"}
+                  </button>
+                  {resetMsg && <p className="text-sm text-bad" role="alert">{resetMsg}</p>}
                 </form>
               )}
               {pinMsg && (
