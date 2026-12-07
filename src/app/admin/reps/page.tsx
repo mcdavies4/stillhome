@@ -70,7 +70,7 @@ export default function AdminReps() {
       )}
 
       {d.reps.map((r) => (
-        <section key={r.code} className={`mt-5 rounded-2xl border border-line p-5 ${r.active ? "" : "opacity-60"}`}>
+        <section key={r.code} className={`mt-5 rounded-[24px] ring-1 ring-line p-5 ${r.active ? "" : "opacity-60"}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display font-bold text-xl">{r.name} <span className="text-haze font-normal text-base">({r.code})</span></h2>
@@ -120,7 +120,7 @@ export default function AdminReps() {
         </section>
       ))}
 
-      <section className="mt-8 rounded-2xl border border-line p-5">
+      <section className="mt-8 rounded-[24px] ring-1 ring-line p-5">
         <h2 className="font-display font-bold text-xl">Add or change a rep</h2>
         <p className="text-haze text-sm mt-1">Use the same code again to change a rep's name or note, or switch their link off.</p>
         <div className="mt-4 grid sm:grid-cols-2 gap-3">

@@ -33,7 +33,7 @@ export default function AdminFeedback() {
         <>
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Emails sent", data.summary.sent], ["Answered", data.summary.answered], ["Came back and paid", data.summary.came_back], ["Opted out", data.summary.opted_out]].map(([k, v]) => (
-              <div key={String(k)} className="rounded-2xl border border-line bg-panel p-4"><div className="text-sm text-haze">{k}</div><div className="font-display font-bold text-2xl mt-1">{v}</div></div>
+              <div key={String(k)} className="rounded-[24px] ring-1 ring-line bg-panel p-4"><div className="text-sm text-haze">{k}</div><div className="font-display font-bold text-2xl mt-1">{v}</div></div>
             ))}
           </div>
           <h2 className="font-display font-bold text-lg mt-8">Why they stopped</h2>
@@ -45,7 +45,7 @@ export default function AdminFeedback() {
             </ul>
           )}
           <h2 className="font-display font-bold text-lg mt-8">Every follow-up (last 90 days)</h2>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-line">
+          <div className="mt-2 overflow-x-auto rounded-[24px] ring-1 ring-line">
             <table className="w-full text-sm min-w-[640px]">
               <thead className="bg-sunk text-left"><tr><th className="p-3">Sent</th><th className="p-3">Customer</th><th className="p-3">Order</th><th className="p-3">What they said</th><th className="p-3">Paid later</th></tr></thead>
               <tbody>

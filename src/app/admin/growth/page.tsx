@@ -49,7 +49,7 @@ export default function AdminGrowth() {
       <a href="/admin" className="text-sm text-haze underline">Back to dashboard</a>
       <h1 className="font-display font-extrabold text-3xl mt-3">Growth</h1>
 
-      <section className="mt-8 rounded-2xl border border-line p-5">
+      <section className="mt-8 rounded-[24px] ring-1 ring-line p-5">
         <h2 className="font-display font-bold text-xl">Site notice</h2>
         <p className="text-haze text-sm mt-1">One short line shown across the top of every public page. Leave it empty for no notice.</p>
         <label htmlFor="st-text" className="mt-4">Message <span className="text-haze font-normal">({text.length}/{d.maxLen})</span></label>
@@ -65,14 +65,14 @@ export default function AdminGrowth() {
         {note && <p className="text-sm mt-3" role="status">{note}</p>}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-line p-5">
+      <section className="mt-6 rounded-[24px] ring-1 ring-line p-5">
         <h2 className="font-display font-bold text-xl">Top-up reminders</h2>
         {!d.reminders.tableReady ? <p className="text-bad text-sm mt-2">Run migration 0022_growth.sql in Supabase first.</p> : (
           <p className="text-haze mt-2">Last 30 days: <b className="text-paper">{d.reminders.sent_30d}</b> sent, <b className="text-paper">{d.reminders.came_back}</b> paid again afterwards, <b className="text-paper">{d.reminders.opted_out}</b> people have asked to stop.</p>
         )}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-line p-5">
+      <section className="mt-6 rounded-[24px] ring-1 ring-line p-5">
         <h2 className="font-display font-bold text-xl">Referrals</h2>
         {!d.referrals.enabled && <p className="text-haze text-sm mt-2">Switched off. Set NEXT_PUBLIC_REFERRALS_ENABLED=1 in Vercel and redeploy to turn it on.</p>}
         {!d.referrals.tableReady ? <p className="text-bad text-sm mt-2">Run migration 0022_growth.sql in Supabase first.</p> : (

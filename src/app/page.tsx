@@ -788,7 +788,7 @@ export default function Home() {
                     )}
                     <div className="mt-4" data-testid="gift-fields">
                       {giftOpen ? (
-                        <div className="rounded-2xl border border-line p-3.5">
+                        <div className="rounded-[24px] ring-1 ring-line p-3.5">
                           <p className="text-sm font-semibold">A message for them <span className="text-haze font-normal">(optional)</span></p>
                           <p className="text-xs text-haze mt-0.5 leading-relaxed">After you pay, it goes into a WhatsApp message with the token or receipt, ready to send. It stays on this device.</p>
                           <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -836,7 +836,7 @@ export default function Home() {
                     : "Add your email above. We email your receipt and token there, and show them on the next page too."}
                 </p>
                 {REPEAT_ON && !walletOnly() && inNgn && billAmount > 0 && (
-                  <div className="mt-4 rounded-2xl border border-line p-3.5 text-sm">
+                  <div className="mt-4 rounded-[24px] ring-1 ring-line p-3.5 text-sm">
                     <label className="flex gap-3 items-start cursor-pointer">
                       <input type="checkbox" className="mt-1" checked={repeatMonthly} onChange={(e) => { setRepeatMonthly(e.target.checked); if (!e.target.checked) setRepeatConsent(false); }} />
                       <span className="font-medium">Repeat this bill every month</span>
@@ -854,7 +854,7 @@ export default function Home() {
                 )}
                 {inNgn && walletBal !== null && billAmount > 0 && walletBal >= ngnTotal && !(REPEAT_ON && repeatMonthly) && (
                   showPin ? (
-                    <div className="mt-3 rounded-2xl border border-line bg-panel p-4" role="group" aria-labelledby="wallet-pin-title">
+                    <div className="mt-3 rounded-[24px] ring-1 ring-line bg-panel p-4" role="group" aria-labelledby="wallet-pin-title">
                       <p id="wallet-pin-title" className="text-sm text-haze">Paying {fmtLocal(ngnTotal)} from your wallet</p>
                       <label htmlFor="wallet-pin" className="mt-1 block text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
                       <input id="wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4}
@@ -947,7 +947,7 @@ export default function Home() {
           <h2 className={`${h2} max-w-2xl`}>Four things that keep a household running.</h2>
           <div className="mt-8 sm:mt-10 grid sm:grid-cols-2 gap-4">
             {CATEGORIES.map((c, n) => (
-              <div key={c.title} className="flex flex-col gap-4 rounded-2xl border border-line bg-night p-5 sm:p-6">
+              <div key={c.title} className="flex flex-col gap-4 rounded-[24px] ring-1 ring-line bg-night p-5 sm:p-6">
                 <div className="flex items-center gap-4">
                   <div className="w-11 h-11 shrink-0 rounded-2xl bg-cta text-oncta flex items-center justify-center">
                     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{c.icon}</svg>
