@@ -81,6 +81,7 @@ function WalletPay({ orderId, total }: { orderId: string; total: number }) {
     try {
       const r = await fetch("/api/orders/pay-wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: orderId, pin }) });
       const d = await r.json().catch(() => ({}));
+      if (r.status === 401) throw new Error("Your sign-in has expired or isn't on this browser. Sign in again below, then enter your PIN.");
       if (!r.ok) throw new Error(d.error || "We couldn't take that payment. Please try again.");
       setPin("");
       // The page keeps checking the order, so it moves to "Payment received" by itself.
@@ -96,6 +97,9 @@ function WalletPay({ orderId, total }: { orderId: string; total: number }) {
         onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
         className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
       {err && <p className="mt-2 text-sm text-bad" role="alert">{err}</p>}
+      {err && err.includes("sign-in") && (
+        <a href={`/account?next=${encodeURIComponent(`/order/${orderId}`)}`} className="mt-2 inline-flex h-10 items-center rounded-xl border border-line px-4 font-display font-bold text-paper hover:brightness-110">Sign in again</a>
+      )}
       <button type="button" onClick={pay} disabled={busy || pin.length !== 4}
         className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 disabled:opacity-40 num">
         {busy ? "Paying from your wallet…" : "Pay from wallet"}
