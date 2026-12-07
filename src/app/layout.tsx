@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Analytics from "@/components/Analytics";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import WalletPill from "@/components/WalletPill";
@@ -20,6 +20,13 @@ import { themeInitScript } from "@/lib/theme-time";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? "https://stillhome-ten.vercel.app";
+
+// Phones must render at their own width. Without this, mobile browsers show the desktop layout scaled down.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
