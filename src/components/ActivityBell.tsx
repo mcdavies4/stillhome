@@ -60,7 +60,7 @@ export default function ActivityBell() {
   }
 
   return (
-    <div ref={wrap} className="relative">
+    <div ref={wrap} className="static sm:relative">
       <button
         type="button"
         onClick={toggle}
@@ -78,7 +78,7 @@ export default function ActivityBell() {
 
       {open && (
         <div role="dialog" aria-label="Your activity"
-          className="absolute right-0 top-12 z-50 w-[min(92vw,360px)] rounded-[24px] bg-panel p-4 ring-1 ring-line shadow-card">
+          className="absolute inset-x-3 top-full z-50 mt-2 rounded-[24px] bg-panel p-4 ring-1 ring-line shadow-card sm:inset-x-auto sm:right-0 sm:top-12 sm:mt-0 sm:w-[360px]">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-bold">Activity</h2>
             <Link href="/account#acct-activity" className="text-sm font-semibold text-cta underline underline-offset-4">See all</Link>
