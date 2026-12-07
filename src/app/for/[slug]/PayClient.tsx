@@ -5,6 +5,7 @@ import { cleanText } from "@/lib/gift";
 import { pfmItemFee, pfmMoney } from "@/lib/payforme-shared";
 import { ngnMaxOrder } from "@/lib/ngn-fee";
 import type { PublicLink } from "@/lib/paylink";
+import { walletOnly } from "@/lib/wallet-only";
 
 const QUICK = [1000, 2000, 5000, 10000];
 const ICON: Record<string, string> = { electricity: "⚡", cable: "📺", airtime: "📱", data: "🌐" };
@@ -43,7 +44,9 @@ export default function PayClient({ link }: { link: PublicLink }) {
     <main id="content" className="max-w-xl mx-auto px-5 pt-12 pb-24">
       <h1 className="font-display font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">Pay {link.ownerName}&rsquo;s bills</h1>
       {link.note && <p className="mt-3 text-lg leading-relaxed text-haze">&ldquo;{link.note}&rdquo;</p>}
-      <p className="mt-3 text-haze leading-relaxed">Choose what you&rsquo;d like to pay for. You pay in naira, by card, bank transfer or USSD, and it&rsquo;s delivered to {link.ownerName} in seconds.</p>
+      {walletOnly()
+        ? <p className="mt-3 text-haze leading-relaxed" role="status">Pay for Me is paused for now. Nolgic is taking payments from Nolgic wallets only, so this link can&rsquo;t take a payment until it is turned back on.</p>
+        : <p className="mt-3 text-haze leading-relaxed">Choose what you&rsquo;d like to pay for. You pay in naira, by card, bank transfer or USSD, and it&rsquo;s delivered to {link.ownerName} in seconds.</p>}
 
       <section className="mt-8" aria-labelledby="what">
         <h2 id="what" className="font-display font-bold text-xl">What would you like to pay?</h2>
@@ -89,7 +92,7 @@ export default function PayClient({ link }: { link: PublicLink }) {
             </dl>
           )}
           {err && <p className="text-bad text-sm mt-3" role="alert">{err}</p>}
-          <button type="button" onClick={pay} disabled={!ready || busy}
+          <button type="button" onClick={pay} disabled={!ready || busy || walletOnly()}
             className="mt-4 w-full h-12 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105 active:brightness-95 disabled:opacity-50">
             {busy ? "Taking you to the payment page…" : bill > 0 && !out ? `Pay ${pfmMoney(bill + fee)}` : "Pay"}
           </button>
