@@ -169,10 +169,10 @@ export default function Account() {
     setMe(d); setStep("in");
   }, []);
 
-  useEffect(() => { load(true).catch(() => setStep("email")); }, [load]);
-
+  // The wallet and activity load alongside the account check, not after it, so the card appears in one round trip.
+  // A signed-out visitor gets a 401 here, which simply leaves the wallet empty.
   useEffect(() => {
-    if (step !== "in") return;
+    load(true).catch(() => setStep("email"));
     fetch("/api/account/wallet", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { setWallet(d?.wallet ?? null); setBalance(typeof d?.balance === "number" ? d.balance : null); })
@@ -181,7 +181,8 @@ export default function Account() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setActivity(Array.isArray(d?.activity) ? d.activity : []))
       .catch(() => setActivity([]));
-  }, [step]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
 
   async function topUp(e: React.FormEvent) {
     e.preventDefault();
@@ -303,6 +304,9 @@ export default function Account() {
             <button type="button" onClick={signOut} className="text-sm text-haze underline underline-offset-4 hover:text-paper">Sign out</button>
           </div>
 
+          {wallet === undefined && (
+            <div aria-hidden="true" className="mt-6 h-56 animate-pulse rounded-[28px] bg-sunk ring-1 ring-line" />
+          )}
           {balance !== null && wallet && (
             <section aria-labelledby="acct-balance" className="relative mt-6 overflow-hidden rounded-[28px] p-6 sm:p-7 text-white bg-[linear-gradient(135deg,#1d2a6b_0%,#121a45_55%,#0b1026_100%)] ring-1 ring-white/10 shadow-[0_24px_60px_-20px_rgba(29,42,107,0.8)]">
               <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cta/25 blur-3xl" />
