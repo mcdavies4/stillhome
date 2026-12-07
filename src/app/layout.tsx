@@ -153,7 +153,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <span className="sm:hidden">Account</span>
                 </Link>
               )}
-              <ThemeToggle />
+              {/* The light/dark switch is hidden on phones so the header and the Pay a bill button fit on screen. */}
+              <div className="hidden sm:block"><ThemeToggle /></div>
               <a
                 href="/#pay"
                 className="ml-1 px-3.5 sm:px-4 h-10 inline-flex items-center whitespace-nowrap rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105 active:brightness-95"
