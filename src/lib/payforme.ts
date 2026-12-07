@@ -30,6 +30,7 @@ import { orderIsTest } from "@/lib/test-mode";
 import { fulfilClaimedOrder, type ClaimedOrder } from "@/lib/fulfil-order";
 import { expectsToken, tryRecoverToken } from "@/lib/fulfilment";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInit, verifyById, verifyByReference, refundTransaction as flwRefund, FlwPayError } from "@/lib/flwpay";
+import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
 import { paystackConfigured, paystackIsTestMode, initializeTransaction as psInit, verifyTransaction as psVerify, refundTransaction as psRefund, PaystackError } from "@/lib/paystack";
 import { paidMatches } from "@/lib/paystack-amount";
 import { GIVEAWAY_MAX_ITEMS, PFM_MAX_ITEMS, PFM_NOTE_MAX, PFM_VALID_DAYS, itemStateOf, maskIdentifier, parsePfmRef, pfmMoney, pfmNoValidate, pfmRef, type PfmItemView, type PfmUiStatus, type PfmView } from "@/lib/payforme-shared";
@@ -121,6 +122,7 @@ async function pool<T, R>(xs: T[], n: number, fn: (x: T, i: number) => Promise<R
 export async function createPayRequest(raw: any, ip: string): Promise<{ ok: true; id: string; key: string; total: number; count: number } | Fail> {
   if (!(await payForMeReady())) return { ok: false, status: 503, error: NOT_READY_MSG };
   const rail = ngnPayProvider();
+  if (walletOnly()) return { ok: false, status: 400, error: WALLET_ONLY_MESSAGE };
   if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) return { ok: false, status: 503, error: "This isn't available yet. Please check back soon." };
 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, status: 400, error: "Invalid request" };
@@ -226,6 +228,7 @@ export async function startPayRequestPayment(id: string, body: any, ip: string):
 
   if (!(await payForMeReady())) return { ok: false, status: 503, error: NOT_READY_MSG };
   const rail = ngnPayProvider();
+  if (walletOnly()) return { ok: false, status: 400, error: WALLET_ONLY_MESSAGE };
   if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) return { ok: false, status: 503, error: "Payments aren't available right now. Please check back soon." };
 
   const { data: r } = await db().from("pay_requests").select("*").eq("id", id).maybeSingle();

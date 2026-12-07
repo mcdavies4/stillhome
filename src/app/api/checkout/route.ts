@@ -153,7 +153,7 @@ export async function POST(req: Request) {
       const rail = transfer ? "flutterwave" : wallet ? "wallet" : ngnPayProvider();
       // Repeat monthly: card on Paystack only, with the customer's explicit consent, and only when switched on.
       const wantsRepeat = raw.repeatMonthly === true;
-      if (wantsRepeat && (transfer || rail !== "paystack" || raw.repeatConsent !== true || !recurringEnabled())) {
+      if (wantsRepeat && (walletOnly() || transfer || rail !== "paystack" || raw.repeatConsent !== true || !recurringEnabled())) {
         return NextResponse.json({ error: "Monthly repeat isn't available for this payment. Please pay once instead." }, { status: 400 });
       }
       if (!wallet && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
