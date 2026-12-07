@@ -149,8 +149,8 @@ export default function BillBot() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identifier]);
 
-  const answer = (text: string) => <p className="ml-auto max-w-[85%] rounded-2xl bg-haze/15 px-4 py-2 text-right">{text}</p>;
-  const bot = (text: React.ReactNode) => <p className="max-w-[90%] rounded-2xl border border-haze/30 px-4 py-2">{text}</p>;
+  const answer = (text: string) => <p className="ml-auto max-w-[85%] rounded-[20px] rounded-br-md bg-cta/90 text-oncta px-4 py-2.5 text-right font-medium shadow-sm">{text}</p>;
+  const bot = (text: React.ReactNode) => <p className="max-w-[90%] rounded-[20px] rounded-bl-md bg-panel ring-1 ring-line px-4 py-2.5 shadow-sm">{text}</p>;
   // Three kinds of control, so people can tell them apart at a glance:
   //   choice    a tappable option in a question ("which one?"). Outlined card, full width.
   //   primary   the one action that moves on (Check, Set, Next, Pay). Solid amber.
