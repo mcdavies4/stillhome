@@ -248,12 +248,13 @@ export default function OrderPage() {
       )}
 
       {order.flw_token && (
-        <div className="mt-8 rounded-3xl bg-[#0B1026] text-[#F5F2E9] p-6 shadow-card">
-          <p className="text-sm text-[#C9CEE5]">Meter token</p>
+        <div className="relative mt-8 overflow-hidden rounded-[28px] text-[#F5F2E9] p-6 sm:p-7 bg-[linear-gradient(135deg,#1d2a6b_0%,#121a45_55%,#0b1026_100%)] ring-1 ring-white/10 shadow-[0_24px_60px_-20px_rgba(29,42,107,0.8)]">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#FFB627]/25 blur-3xl" />
+          <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C9CEE5]/70">Meter token</p>
           <p className="font-mono font-medium text-[1.65rem] sm:text-3xl tracking-[0.08em] leading-snug break-words mt-2 text-[#FFB627] flicker num" aria-label={`Token ${order.flw_token.split("").join(" ")}`}>
             {groupToken(order.flw_token)}
           </p>
-          <div className="flex items-center justify-between gap-4 mt-5">
+          <div className="relative flex items-center justify-between gap-4 mt-5">
             <p className="text-sm text-[#C9CEE5] leading-snug">Enter this on the prepaid meter to load the units.</p>
             <button type="button" onClick={copyToken}
               className="shrink-0 h-11 px-5 rounded-xl bg-[#FFB627] text-[#0B1026] font-display font-bold hover:brightness-105 active:brightness-95">
@@ -273,7 +274,7 @@ export default function OrderPage() {
         </div>
       )}
 
-      <div className="mt-8 rounded-3xl border border-line bg-panel shadow-card">
+      <div className="mt-8 rounded-[28px] ring-1 ring-line bg-panel shadow-card">
         <dl className="p-5 sm:p-6 space-y-3 text-[15px]">
           <Row k="Service" v={order.biller_name.replace(/\s+VTU$/i, "")} />
           <Row k={order.identifier_label} v={order.identifier} num />
