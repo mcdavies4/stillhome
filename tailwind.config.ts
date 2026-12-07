@@ -26,7 +26,7 @@ const config: Config = {
       },
       boxShadow: {
         glow: "0 0 40px rgba(255,182,39,0.25), 0 0 120px rgba(255,122,26,0.12)",
-        card: "0 1px 2px rgb(var(--paper) / 0.05), 0 12px 32px -12px rgb(var(--paper) / 0.18)"
+        card: "0 1px 0 rgb(var(--paper) / 0.04), 0 1px 2px rgb(var(--paper) / 0.06), 0 16px 40px -18px rgb(var(--paper) / 0.28)"
       }
     }
   },
