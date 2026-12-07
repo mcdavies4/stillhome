@@ -33,8 +33,8 @@ const STATUS: Record<Plan["status"], string> = {
   paused: "Paused after failed payments",
 };
 
-const NAVY = "#0B1026";
-const AMBER = "#FFB627";
+const FIELD = "h-12 w-full rounded-xl bg-sunk border border-line px-4 text-paper placeholder:text-haze focus:outline-none focus:ring-2 focus:ring-cta/60";
+const NOTE = "mt-4 rounded-2xl bg-ok/10 ring-1 ring-ok/40 px-4 py-3 font-semibold leading-relaxed text-ok";
 
 export default function PlansPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -114,8 +114,9 @@ export default function PlansPage() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <main style={{ maxWidth: 640, margin: "0 auto", padding: "48px 20px" }}>
-      <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 8px" }}>Monthly payments</h1>
+    <main className="mx-auto max-w-xl px-5 pt-10 pb-28 sm:pt-16">
+      <p className="text-sm font-semibold text-haze">Nolgic</p>
+      <h1 className="mt-1 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Monthly payments</h1>
       {children}
     </main>
   );
@@ -126,77 +127,78 @@ export default function PlansPage() {
   if (!token) {
     return shell(
       <>
-        <p style={{ lineHeight: 1.6 }}>Enter the email you used at checkout. We'll send a link to see, pause or cancel your monthly payments.</p>
-        <form onSubmit={requestLink} noValidate style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
+        <p className="mt-4 text-lg leading-relaxed text-haze">Enter the email you used at checkout. We&rsquo;ll send a link to see, pause or cancel your monthly payments.</p>
+        <form onSubmit={requestLink} noValidate className="mt-6 grid gap-3 sm:flex">
           <input
             type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com" aria-label="Email"
-            style={{ flex: "1 1 260px", padding: "12px 14px", borderRadius: 10, border: "1px solid #cfd3de", fontSize: 16 }}
+            className={`${FIELD} sm:flex-1`}
           />
-          <button type="button" onClick={() => requestLink()} disabled={busy} style={{ background: AMBER, color: NAVY, fontWeight: 800, padding: "12px 18px", borderRadius: 10, border: 0, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>
+          <button type="button" onClick={() => requestLink()} disabled={busy}
+            className="h-12 rounded-xl bg-cta px-6 font-display font-bold text-oncta disabled:opacity-50">
             {busy ? "Sending…" : "Send me a link"}
           </button>
         </form>
         {notice && (
-          <div ref={noticeRef} role="status" style={{ marginTop: 16, padding: "14px 16px", borderRadius: 12, background: "#E7F6EC", border: "1px solid #7CC79A", color: "#14532d", fontWeight: 600, lineHeight: 1.5 }}>
-            ✓ {notice}
-          </div>
+          <div ref={noticeRef} role="status" className={NOTE}>✓ {notice}</div>
         )}
-        {error && <p role="alert" style={{ marginTop: 16, color: "#b42318" }}>{error}</p>}
+        {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
       </>
     );
   }
 
   // Link opened: show plans.
   if (plans === null) {
-    return shell(error ? <p role="alert" style={{ color: "#b42318" }}>{error} <a href="/plans" style={{ color: NAVY, fontWeight: 700 }}>Request a new link</a></p> : <p>Loading…</p>);
+    return shell(error
+      ? <p role="alert" className="mt-6 text-bad">{error} <a href="/plans" className="font-bold text-cta underline underline-offset-4">Request a new link</a></p>
+      : <p className="mt-6 text-haze">Loading…</p>);
   }
 
   const live = plans.filter((p) => p.status !== "paused");
 
   return shell(
     <>
-      <p style={{ lineHeight: 1.6 }}>Signed in as <b>{owner}</b>. Pausing skips the next charge. You can restart any time.</p>
-      {done && <div role="status" style={{ marginTop: 16, padding: "14px 16px", borderRadius: 12, background: "#E7F6EC", border: "1px solid #7CC79A", color: "#14532d", fontWeight: 600, lineHeight: 1.5 }}>✓ {done}</div>}
-      {plans.length === 0 && <p style={{ marginTop: 24 }}>You have no monthly payments set up.</p>}
-      <ul style={{ listStyle: "none", padding: 0, margin: "24px 0 0", display: "grid", gap: 14 }}>
+      <p className="mt-4 leading-relaxed text-haze">Signed in as <b className="text-paper">{owner}</b>. Pausing skips the next charge. You can restart any time.</p>
+      {done && <div role="status" className={NOTE}>✓ {done}</div>}
+      {plans.length === 0 && <p className="mt-8 text-haze">You have no monthly payments set up.</p>}
+      <ul className="mt-6 grid list-none gap-4 p-0">
         {plans.map((p) => (
-          <li key={p.id} style={{ border: "1px solid #e3e6ee", borderRadius: 14, padding: 18, background: "#fff", color: NAVY }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+          <li key={p.id} className="rounded-[28px] bg-panel p-5 ring-1 ring-line shadow-card sm:p-6">
+            <div className="flex flex-wrap justify-between gap-3">
               <div>
-                <div style={{ fontWeight: 800, fontSize: 18 }}>{p.biller_name}</div>
-                <div style={{ color: "#4b5266", marginTop: 4 }}>{p.identifier_label} {p.identifier}{p.customer_name ? ` · ${p.customer_name}` : ""}</div>
+                <div className="font-display text-lg font-bold">{p.biller_name}</div>
+                <div className="mt-1 text-haze">{p.identifier_label} <span className="num">{p.identifier}</span>{p.customer_name ? ` · ${p.customer_name}` : ""}</div>
               </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontWeight: 800 }}>{NAIRA(p.amount_ngn)} a month</div>
-                <div style={{ fontSize: 14, color: p.status === "needs_action" ? "#b42318" : "#4b5266", marginTop: 4 }}>{STATUS[p.status]}</div>
+              <div className="text-right">
+                <div className="num font-bold">{NAIRA(p.amount_ngn)} a month</div>
+                <div className={`mt-1 text-sm ${p.status === "needs_action" ? "text-bad" : "text-haze"}`}>{STATUS[p.status]}</div>
               </div>
             </div>
-            <div style={{ marginTop: 12, fontSize: 14, color: "#4b5266" }}>
+            <div className="mt-3 text-sm text-haze">
               {p.status === "active" && p.next_run_on && <>Next charge: {DATE(p.next_run_on)}</>}
               {p.status === "on_hold" && <>No charges until you resume.</>}
-              {p.status === "needs_action" && p.pending_amount_ngn && <>The price changed from {NAIRA(p.amount_ngn)} to <b>{NAIRA(p.pending_amount_ngn)}</b>. Approve it to keep this payment going. Nothing is charged at the new price until you do.</>}
+              {p.status === "needs_action" && p.pending_amount_ngn && <>The price changed from {NAIRA(p.amount_ngn)} to <b className="text-paper">{NAIRA(p.pending_amount_ngn)}</b>. Approve it to keep this payment going. Nothing is charged at the new price until you do.</>}
               {p.status === "needs_action" && !p.pending_amount_ngn && <>We need you to check your email from Nolgic before the next charge.</>}
               {p.status === "paused" && <>Paused after {p.failures} failed payments. Resume to try again.</>}
               {p.card_last4 && <> · Card ending {p.card_last4}</>}
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+            <div className="mt-4 flex flex-wrap gap-2">
               {p.status === "needs_action" && p.pending_amount_ngn && <Btn onClick={() => act(p, "approve_price")} disabled={busy}>Approve {NAIRA(p.pending_amount_ngn)}</Btn>}
               {p.status === "active" && <Btn onClick={() => act(p, "pause")} disabled={busy}>Pause</Btn>}
               {(p.status === "on_hold" || p.status === "paused") && <Btn onClick={() => act(p, "resume")} disabled={busy}>Resume</Btn>}
               <Btn onClick={() => act(p, "cancel")} disabled={busy} danger>Cancel</Btn>
             </div>
-              <p style={{ marginTop: 12, fontSize: 13, color: "#4b5266" }}>
-                Changed card? <a href="/#pay" style={{ color: NAVY, fontWeight: 700 }}>Pay this bill once with your new card</a> and tick "Repeat monthly". Your old plan for this bill is replaced automatically.
-              </p>
+            <p className="mt-3 text-sm text-haze">
+              Changed card? <a href="/#pay" className="font-bold text-paper underline underline-offset-4">Pay this bill once with your new card</a> and tick &ldquo;Repeat monthly&rdquo;. Your old plan for this bill is replaced automatically.
+            </p>
             {p.history.length > 0 && (
-              <div style={{ marginTop: 14, borderTop: "1px solid #e3e6ee", paddingTop: 10 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Past charges</div>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4, fontSize: 14 }}>
+              <div className="mt-4 border-t border-line pt-3">
+                <div className="mb-2 text-sm font-bold">Past charges</div>
+                <ul className="grid list-none gap-1 p-0 text-sm">
                   {p.history.map((h, i) => (
-                    <li key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <li key={i} className="flex justify-between gap-2">
                       <span>{new Date(h.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" })}{h.amount_ngn ? ` · ${NAIRA(h.amount_ngn + (h.fee_ngn ?? 0))}` : ""}</span>
-                      {h.order_id && <a href={`/order/${h.order_id}`} style={{ color: NAVY, fontWeight: 700 }}>Receipt</a>}
+                      {h.order_id && <a href={`/order/${h.order_id}`} className="font-bold text-cta underline underline-offset-4">Receipt</a>}
                     </li>
                   ))}
                 </ul>
@@ -205,13 +207,13 @@ export default function PlansPage() {
           </li>
         ))}
       </ul>
-      {error && <p role="alert" style={{ marginTop: 16, color: "#b42318" }}>{error}</p>}
+      {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
       <UpcomingBoard plans={plans} />
 
-      <p style={{ marginTop: 20, fontSize: 14 }}>
-        <a href="/#pay" style={{ color: NAVY, fontWeight: 700 }}>Add another monthly bill</a> · pay with card and tick "Repeat monthly".
+      <p className="mt-6 text-sm text-haze">
+        <a href="/#pay" className="font-bold text-paper underline underline-offset-4">Add another monthly bill</a> · pay with card and tick &ldquo;Repeat monthly&rdquo;.
       </p>
-      {live.length > 0 && <p style={{ marginTop: 24, fontSize: 14, color: "#4b5266" }}>We'll email you a day before each charge.</p>}
+      {live.length > 0 && <p className="mt-6 text-sm text-haze">We&rsquo;ll email you a day before each charge.</p>}
     </>
   );
 }
@@ -220,11 +222,7 @@ function Btn({ children, onClick, disabled, danger }: { children: React.ReactNod
   return (
     <button
       type="button" onClick={onClick} disabled={disabled}
-      style={{
-        padding: "9px 14px", borderRadius: 10, cursor: "pointer", fontWeight: 700, fontSize: 14,
-        border: danger ? "1px solid #b42318" : `1px solid ${NAVY}`,
-        background: "#fff", color: danger ? "#b42318" : NAVY,
-      }}
+      className={`h-10 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${danger ? "border border-bad text-bad hover:bg-bad/10" : "border border-line text-paper hover:bg-sunk"}`}
     >
       {children}
     </button>

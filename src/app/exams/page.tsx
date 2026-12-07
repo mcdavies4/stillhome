@@ -77,14 +77,14 @@ export default function ExamsPage() {
         Pay in naira and get the PIN on screen and by email. If we can&rsquo;t deliver it, you&rsquo;re refunded in full.
       </p>
 
-      {!cfg && <div className="mt-8 h-40 rounded-3xl bg-sunk" aria-busy="true"><span className="sr-only">Loading PINs…</span></div>}
+      {!cfg && <div className="mt-8 h-40 rounded-[28px] bg-sunk" aria-busy="true"><span className="sr-only">Loading PINs…</span></div>}
       {cfg && !cfg.groups.length && (
         <p className="mt-8 text-haze" role="status">No PINs are available right now. Please try again in a few minutes.</p>
       )}
 
       {cfg && cfg.groups.length > 0 && (
         <>
-          <section className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-6">
+          <section className="mt-8 rounded-[28px] bg-panel p-5 ring-1 ring-line shadow-card sm:p-6">
             <div role="radiogroup" aria-labelledby="which-pin">
               <h2 id="which-pin" className="font-display font-bold text-lg">Which PIN?</h2>
               <div className="mt-3 grid gap-2">
@@ -132,7 +132,7 @@ export default function ExamsPage() {
               <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 className="mt-2 w-full h-12 rounded-xl bg-sunk border border-line px-4 focus:outline-none focus:ring-2 focus:ring-cta/60" />
 
-              <div className="tear bg-sunk rounded-3xl p-5 mt-6 space-y-2 text-[15px]">
+              <div className="tear bg-sunk rounded-[28px] p-5 mt-6 space-y-2 text-[15px]">
                 <div className="flex justify-between gap-4"><span className="text-haze">{item.name}</span><span className="num">{naira(item.price)}</span></div>
                 <div className="flex justify-between"><span className="text-haze">Service fee</span><span className="num">{naira(fee)}</span></div>
                 <div className="flex justify-between items-baseline pt-2 border-t border-line">
