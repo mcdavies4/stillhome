@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { walletOnly } from "@/lib/wallet-only";
 export const metadata = { title: "Terms, Refunds & Privacy", alternates: { canonical: "/legal" } };
 
 const h2 = "font-display font-bold text-xl mb-3";
@@ -54,8 +55,10 @@ export default function Legal() {
 
       <h2 className={h2}>Payments</h2>
       <p className={p}>
-        All payments are in naira, taken by Paystack or Flutterwave, by card, bank transfer or USSD. Your card and bank
-        details are entered on the payment processor&rsquo;s own page and never reach Nolgic&rsquo;s servers.
+        {walletOnly()
+          ? <>All payments are in naira. Bills are paid from a Nolgic wallet, which you fund by bank transfer to your Nolgic account number. Your wallet PIN is checked before every payment, and your card and bank details are never entered on Nolgic.</>
+          : <>All payments are in naira, taken by Paystack or Flutterwave, by card, bank transfer or USSD. Your card and bank
+        details are entered on the payment processor&rsquo;s own page and never reach Nolgic&rsquo;s servers.</>}
       </p>
 
       <h2 className={h2}>Privacy: what we collect and why</h2>
