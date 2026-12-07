@@ -144,14 +144,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link
                   href="/account"
                   aria-label="My account"
-                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-tungsten/60 bg-tungsten/10 px-3 font-display font-semibold text-paper hover:bg-tungsten/20"
+                  className="inline-flex h-10 w-10 sm:w-auto items-center justify-center sm:justify-start gap-2 whitespace-nowrap rounded-xl border border-tungsten/60 bg-tungsten/10 sm:px-3 font-display font-semibold text-paper hover:bg-tungsten/20"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0 text-tungsten">
                     <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
                     <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                   <span className="hidden sm:inline">My account</span>
-                  <span className="sm:hidden">Account</span>
                 </Link>
               )}
               {/* The light/dark switch is hidden on phones so the header and the Pay a bill button fit on screen. */}
