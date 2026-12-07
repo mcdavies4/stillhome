@@ -46,7 +46,7 @@ function BulkWalletPay({ bulkId, total }: { bulkId: string; total: number }) {
   }
 
   return (
-    <div className="mt-8 rounded-3xl border border-line bg-panel p-5 shadow-card">
+    <div className="mt-8 rounded-[28px] ring-1 ring-line bg-panel p-5 shadow-card">
       <p className="font-display font-bold">Pay from your Nolgic wallet</p>
       <p className="mt-1 text-sm text-haze">Pay {naira(total)} with your 4-digit wallet PIN. You need to be signed in.</p>
       <label htmlFor="bulk-wallet-pin" className="mt-3 block text-sm font-semibold text-paper">Wallet PIN</label>
@@ -139,7 +139,7 @@ export default function BulkStatusPage() {
         <BulkWalletPay bulkId={id} total={v.amount_total + v.service_fee} />
       )}
 
-      <div className="mt-8 rounded-3xl border border-line bg-panel shadow-card">
+      <div className="mt-8 rounded-[28px] ring-1 ring-line bg-panel shadow-card">
         <ul className="divide-y divide-line">
           {v.recipients.map((r) => (
             <li key={r.row} className="px-5 py-3 flex items-center justify-between gap-3 text-[15px]">

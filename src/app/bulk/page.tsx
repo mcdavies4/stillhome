@@ -86,7 +86,7 @@ export default function BulkPage() {
         Top up many phones with one payment. Any number that fails is refunded automatically, and you see the result for every number.
       </p>
 
-      <section className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-6">
+      <section className="mt-8 rounded-[28px] ring-1 ring-line bg-panel p-5 sm:p-6">
         <h2 className="font-display font-bold text-lg">Add numbers</h2>
         <p className="text-haze text-sm mt-1 leading-relaxed">
           One per line, with the amount after the number, like <span className="num text-paper">08031234567 500</span>. Add a network at the end
@@ -116,7 +116,7 @@ export default function BulkPage() {
       </section>
 
       {rows.length > 0 && (
-        <section className="mt-6 rounded-3xl border border-line bg-panel shadow-card">
+        <section className="mt-6 rounded-[28px] ring-1 ring-line bg-panel shadow-card">
           <div className="p-5 sm:p-6 flex items-baseline justify-between gap-4">
             <h2 className="font-display font-bold text-lg">Your list <span className="text-haze font-normal">({rows.length})</span></h2>
             <button type="button" onClick={() => setRows([])} className="text-sm text-haze hover:text-paper underline underline-offset-4">Clear all</button>
