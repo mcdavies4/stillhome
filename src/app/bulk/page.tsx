@@ -59,7 +59,9 @@ export default function BulkPage() {
         body: JSON.stringify({ email: email.trim(), recipients: checked.rows }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.url) { setError(d.error ?? "Something went wrong. Please try again."); setBusy(false); return; }
+      if (!r.ok || (!d.url && !d.wallet)) { setError(d.error ?? "Something went wrong. Please try again."); setBusy(false); return; }
+      // Wallet-only: the batch is paid on its own page, with the wallet PIN.
+      if (d.wallet) { window.location.href = `/bulk/${d.bulkId}`; return; }
       window.location.href = d.url;
     } catch {
       setError("Couldn't reach Nolgic. Check your connection and try again.");

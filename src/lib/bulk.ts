@@ -27,6 +27,24 @@ import { paidMatches } from "@/lib/paystack-amount";
 import { sendBulkReceiptEmail } from "@/lib/bulk-email";
 import { tgNotifyBulk } from "@/lib/tg/notify";
 import { maskPhone, type BulkView, type Network } from "@/lib/bulk-shared";
+import { creditWallet, debitWallet } from "@/lib/wallet-ledger";
+
+/** Wallet-paid batch: debit the wallet once (the reference makes a retry safe), then hand the batch to Paybeta. */
+export async function payBulkFromWallet(bulkId: string, email: string, totalNgn: number): Promise<{ outcome: string }> {
+  const db = supabaseAdmin();
+  // Throws WalletError before anything is bought, so an unfunded batch never reaches Paybeta.
+  await debitWallet(email, totalNgn, `pay-bulk-${bulkId}`, "bulk airtime");
+  const { data: claimed } = await db
+    .from("bulk_orders")
+    .update({ status: "paid", payment_provider: "wallet", flw_pay_ref: `wallet-${bulkId}`, paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", bulkId)
+    .eq("status", "pending_payment")
+    .select("*")
+    .maybeSingle();
+  if (!claimed) return { outcome: "already" };
+  await submitBatch(claimed as Row);
+  return { outcome: "processing" };
+}
 
 export const bulkEnabled = () => process.env.BULK_ENABLED === "1";
 
@@ -220,7 +238,10 @@ async function doRefundAndFinish(b: Row, refundNgn: number, delivered: number, f
     try {
       // Full refund when nothing was delivered (omit the amount), partial otherwise.
       const full = Math.abs(refundNgn - (Number(b.amount_total) + Number(b.service_fee ?? 0))) < 0.005;
-      if (b.payment_provider === "paystack") await psRefund(bulkPsRef(b.id), full ? undefined : refundNgn);
+      if (b.payment_provider === "wallet") {
+        // Paid from the customer's Nolgic wallet: refund back into the wallet, never through a card provider.
+        await creditWallet(b.email, refundNgn, `refund-bulk-${b.id}`, "refund for bulk airtime that wasn't delivered");
+      } else if (b.payment_provider === "paystack") await psRefund(bulkPsRef(b.id), full ? undefined : refundNgn);
       else {
         if (!b.flw_pay_id) throw new Error("no Flutterwave transaction id on file");
         await refundTransaction(b.flw_pay_id, full ? undefined : refundNgn);

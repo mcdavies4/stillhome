@@ -7,7 +7,7 @@ import { alertFounder } from "@/lib/alerts";
 import { normaliseEmail } from "@/lib/security";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInitialize } from "@/lib/flwpay";
 import { paystackConfigured, paystackIsTestMode, initializeTransaction as psInitialize } from "@/lib/paystack";
-import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
+import { walletOnly } from "@/lib/wallet-only";
 import { paybetaConfigured } from "@/lib/paybeta";
 import { activeProvider, billsTestMode } from "@/lib/bills";
 import { bulkEnabled, bulkTxRef, bulkPsRef, bulkPbReference } from "@/lib/bulk";
@@ -37,8 +37,8 @@ export async function POST(req: Request) {
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
 
   const rail = ngnPayProvider();
-  if (walletOnly()) return NextResponse.json({ error: WALLET_ONLY_MESSAGE }, { status: 400 });
-  if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) {
+  // Wallet-only: no card provider is needed. The batch is paid from the wallet on the bulk page (PIN).
+  if (!walletOnly() && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
     return NextResponse.json({ error: "Bulk airtime isn't available right now — please check back soon." }, { status: 503 });
   }
   if (activeProvider() !== "paybeta" || !paybetaConfigured()) {
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     .from("bulk_orders")
     .insert({
       email, ip, status: "pending_payment", recipients_count: checked.rows.length, amount_total: total, service_fee: fee,
-      payment_provider: rail, is_test: billsTestMode() || (rail === "flutterwave" ? flwPayIsTestMode() : paystackIsTestMode()),
+      payment_provider: walletOnly() ? "wallet" : rail, is_test: billsTestMode() || (rail === "flutterwave" ? flwPayIsTestMode() : paystackIsTestMode()),
     })
     .select("id")
     .single();
@@ -88,6 +88,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
   await db.from("bulk_orders").update({ pb_reference: ref }).eq("id", bulk.id);
+
+  // Wallet-only: nothing to charge here. The bulk page asks for the wallet PIN and pays from the wallet.
+  if (walletOnly()) return NextResponse.json({ bulkId: bulk.id, total: total + fee, wallet: true });
 
   try {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL!;

@@ -5,6 +5,7 @@
 
 import { parseBulkText, checkRows, bulkFee, maskPhone, NETWORKS, BULK_MAX_RECIPIENTS, BULK_MIN_EACH, BULK_MAX_EACH, type DraftRow } from "@/lib/bulk-shared";
 import { esc, type Keyboard } from "./api";
+import { walletOnly } from "@/lib/wallet-only";
 import { naira, rows, CANCEL, reply, say, save, parseAmount, askEmailFor, type Ctx } from "./kit";
 import type { Draft } from "./engine";
 
@@ -105,7 +106,8 @@ async function pay(c: Ctx, dr: Draft) {
   const r = await c.d.createBulk({ chatId: c.chatId, email: c.user.email, rows: bk.rows });
   if (!r.ok) return say(c, `${esc(r.error)}`, [[{ text: "✅ Try again", data: "bk:ok" }, CANCEL[0]]]);
   await save(c, "bk_waiting", { bk: { ...bk, order: { id: r.bulkId, url: r.url, total: r.total } } });
-  return say(c, `Tap below to pay <b>${naira(r.total)}</b> securely with card, bank transfer or USSD.\n\nOnce the payment is confirmed I'll send all ${bk.rows.length} top-ups and tell you here how many arrived.`, [
+  const how = walletOnly() ? "Tap below to open the batch and pay from your Nolgic wallet. You'll sign in and enter your wallet PIN there." : "Tap below to pay <b>" + naira(r.total) + "</b> securely with card, bank transfer or USSD.";
+  return say(c, `${how}\n\nOnce the payment is confirmed I'll send all ${bk.rows.length} top-ups and tell you here how many arrived.`, [
     [{ text: `💳 Pay ${naira(r.total)}`, url: r.url }],
     [{ text: "✅ I've paid", data: `bk:chk:${r.bulkId}` }, CANCEL[0]],
   ]);

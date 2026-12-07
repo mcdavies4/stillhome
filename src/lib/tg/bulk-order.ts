@@ -14,21 +14,19 @@ import { paybetaConfigured } from "@/lib/paybeta";
 import { activeProvider, billsTestMode } from "@/lib/bills";
 import { bulkEnabled, bulkTxRef, bulkPsRef, bulkPbReference } from "@/lib/bulk";
 import { checkRows, bulkFee, BULK_FIRST_CAP, type DraftRow } from "@/lib/bulk-shared";
-import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
+import { walletOnly } from "@/lib/wallet-only";
 import type { BulkResult, BulkRow } from "./engine";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 
 export async function createTelegramBulk(i: { chatId: number; email: string; rows: BulkRow[] }): Promise<BulkResult> {
-  // Wallet-only: the bot cannot create a card or bank payment link for bulk airtime.
-  if (walletOnly()) return { ok: false, error: WALLET_ONLY_MESSAGE };
   try {
     if (!bulkEnabled()) return { ok: false, error: "Bulk airtime isn't open yet." };
     const checked = checkRows(i.rows.slice(0, 2000).map((r): DraftRow => ({ phone: String(r.phone), amount: Number(r.amount), network: r.network as any })));
     if (!checked.ok) return { ok: false, error: checked.error };
 
     const rail = ngnPayProvider();
-    if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) return { ok: false, error: "Bulk airtime isn't available right now. Please check back soon." };
+    if (!walletOnly() && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) return { ok: false, error: "Bulk airtime isn't available right now. Please check back soon." };
     if (activeProvider() !== "paybeta" || !paybetaConfigured()) return { ok: false, error: "Bulk airtime isn't available right now. Please check back soon." };
 
     const cover = await walletCovers(checked.total, { context: `bulk airtime, ${checked.rows.length} numbers` });
@@ -56,7 +54,7 @@ export async function createTelegramBulk(i: { chatId: number; email: string; row
       .from("bulk_orders")
       .insert({
         email, ip: `telegram:${i.chatId}`, status: "pending_payment", recipients_count: checked.rows.length, amount_total: total, service_fee: fee,
-        payment_provider: rail, is_test: billsTestMode() || (rail === "flutterwave" ? flwPayIsTestMode() : paystackIsTestMode()),
+        payment_provider: walletOnly() ? "wallet" : rail, is_test: billsTestMode() || (rail === "flutterwave" ? flwPayIsTestMode() : paystackIsTestMode()),
       })
       .select("id")
       .single();
@@ -72,6 +70,8 @@ export async function createTelegramBulk(i: { chatId: number; email: string; row
     await db.from("bulk_orders").update({ pb_reference: bulkPbReference(bulk.id) }).eq("id", bulk.id);
     await db.from("tg_bulk").insert({ bulk_id: bulk.id, chat_id: i.chatId });
 
+    // Wallet-only: the customer pays this batch from their wallet on the bulk page, with the PIN. No card link is created.
+    if (walletOnly()) return { ok: true, url: `${process.env.NEXT_PUBLIC_APP_URL}/bulk/${bulk.id}`, bulkId: bulk.id, total: total + fee };
     try {
       const app = process.env.NEXT_PUBLIC_APP_URL!;
       if (rail === "paystack") {

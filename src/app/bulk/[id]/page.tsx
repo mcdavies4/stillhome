@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import type { BulkView } from "@/lib/bulk-shared";
+import { walletOnly } from "@/lib/wallet-only";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 const NET: Record<string, string> = { mtn: "MTN", glo: "Glo", airtel: "Airtel", "9mobile": "9mobile" };
@@ -25,6 +26,43 @@ function headline(v: BulkView): { title: string; body: string; tone: Tone } {
   }
 }
 const RING: Record<Tone, string> = { wait: "bg-sunk text-haze", work: "bg-cta/20 text-tungsten", ok: "bg-ok/15 text-ok", bad: "bg-bad/15 text-bad", check: "bg-cta/20 text-tungsten" };
+
+// Pays this batch from the signed-in customer's wallet. The server checks the session, the PIN and that the batch is theirs.
+function BulkWalletPay({ bulkId, total }: { bulkId: string; total: number }) {
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function pay() {
+    if (busy || pin.length !== 4) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/bulk/pay-wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: bulkId, pin }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "We couldn't take that payment. Please try again.");
+      setPin("");
+      // The page keeps checking the batch, so it moves on to sending by itself.
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mt-8 rounded-3xl border border-line bg-panel p-5 shadow-card">
+      <p className="font-display font-bold">Pay from your Nolgic wallet</p>
+      <p className="mt-1 text-sm text-haze">Pay {naira(total)} with your 4-digit wallet PIN. You need to be signed in.</p>
+      <label htmlFor="bulk-wallet-pin" className="mt-3 block text-sm font-semibold text-paper">Wallet PIN</label>
+      <input id="bulk-wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4} value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+        className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
+      {err && <p className="mt-2 text-sm text-bad" role="alert">{err}</p>}
+      <button type="button" onClick={pay} disabled={busy || pin.length !== 4}
+        className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 disabled:opacity-40 num">
+        {busy ? "Paying from your wallet…" : "Pay from wallet"}
+      </button>
+      <p className="mt-3 text-sm text-haze">Not signed in? <a href={`/account?next=${encodeURIComponent(`/bulk/${bulkId}`)}`} className="text-tungsten font-semibold underline">Sign in first</a>.</p>
+      <p className="mt-2 text-sm text-haze">Forgot your PIN? <a href="/account#wallet-pin" className="text-tungsten font-semibold underline">Reset it</a>.</p>
+    </div>
+  );
+}
 
 export default function BulkStatusPage() {
   const { id } = useParams<{ id: string }>();
@@ -95,6 +133,10 @@ export default function BulkStatusPage() {
           <div className="h-2 rounded-full bg-sunk overflow-hidden"><div className="h-full bg-cta transition-all duration-500" style={{ width: `${pct}%` }} /></div>
           <p className="text-sm text-haze mt-2 num">{done} of {v.count} finished{v.failed > 0 ? ` · ${v.failed} failed` : ""}</p>
         </div>
+      )}
+
+      {walletOnly() && v.status === "pending_payment" && (
+        <BulkWalletPay bulkId={id} total={v.amount_total + v.service_fee} />
       )}
 
       <div className="mt-8 rounded-3xl border border-line bg-panel shadow-card">
