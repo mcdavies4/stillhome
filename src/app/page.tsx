@@ -824,7 +824,7 @@ export default function Home() {
                       {item?.name} {fmtLocal(billAmount)} · includes {fmtLocal(ngnFee)} service fee
                     </p>
                     {ngnFee > 0 && (
-                      <p className="text-xs text-haze mt-1 break-words">Service fee: covers Paystack&rsquo;s card processing charges and keeps Nolgic running.</p>
+                      <p className="text-xs text-haze mt-1 break-words">{walletOnly() ? "Service fee: keeps Nolgic running." : "Service fee: covers Paystack’s card processing charges and keeps Nolgic running."}</p>
                     )}
                   </div>
                 )}
@@ -833,7 +833,7 @@ export default function Home() {
                     ? <>Your receipt and token will be emailed to <span className="text-paper font-medium break-all">{email}</span> and shown on the next page. Check it&rsquo;s right.</>
                     : "Add your email above. We email your receipt and token there, and show them on the next page too."}
                 </p>
-                {REPEAT_ON && inNgn && billAmount > 0 && (
+                {REPEAT_ON && !walletOnly() && inNgn && billAmount > 0 && (
                   <div className="mt-4 rounded-2xl border border-line p-3.5 text-sm">
                     <label className="flex gap-3 items-start cursor-pointer">
                       <input type="checkbox" className="mt-1" checked={repeatMonthly} onChange={(e) => { setRepeatMonthly(e.target.checked); if (!e.target.checked) setRepeatConsent(false); }} />
@@ -890,7 +890,7 @@ export default function Home() {
                 )}
                 <p className="text-haze text-xs mt-3 text-center leading-relaxed">
                   {inNgn
-                    ? (tab === "electricity" ? "Your token appears on this page and is emailed to you. " : "") + "Pay by card, bank transfer or USSD. If delivery fails, you’re refunded automatically."
+                    ? (tab === "electricity" ? "Your token appears on this page and is emailed to you. " : "") + (walletOnly() ? "Paid from your Nolgic wallet. If delivery fails, you’re refunded automatically." : "Pay by card, bank transfer or USSD. If delivery fails, you’re refunded automatically.")
                     : "Card payment handled by Paystack. If delivery fails, you’re refunded automatically — you can never lose money."}
                 </p>
               </div>
