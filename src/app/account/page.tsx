@@ -304,27 +304,46 @@ export default function Account() {
           </div>
 
           {balance !== null && wallet && (
-            <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl bg-cta text-oncta p-6 shadow-lg">
-              <p className="text-sm font-semibold opacity-80">Your wallet balance</p>
-              <p id="acct-balance" className="font-display font-extrabold text-4xl sm:text-5xl mt-1 num">{naira(balance)}</p>
-              {balance < 1000 && (
-                <p className="mt-3 rounded-xl bg-black/15 p-3 text-sm">Your balance is low. <a href="#topup" className="font-semibold underline">Top up</a> to keep paying in one tap.</p>
-              )}
-              <div className="mt-5 rounded-2xl bg-black/15 p-4">
-                <p className="text-xs font-semibold opacity-80">Fund by bank transfer to</p>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-display font-extrabold text-xl tracking-[0.1em] num">{wallet.account_number}</p>
-                  <button type="button" onClick={() => { navigator.clipboard?.writeText(wallet.account_number); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-                    className="h-9 px-4 rounded-lg bg-oncta/15 font-semibold text-sm hover:bg-oncta/25">{copied ? "Copied" : "Copy"}</button>
+            <section aria-labelledby="acct-balance" className="relative mt-6 overflow-hidden rounded-[28px] p-6 sm:p-7 text-paper bg-[linear-gradient(135deg,#1d2a6b_0%,#121a45_55%,#0b1026_100%)] ring-1 ring-white/10 shadow-[0_24px_60px_-20px_rgba(29,42,107,0.8)]">
+              <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cta/25 blur-3xl" />
+              <span aria-hidden="true" className="pointer-events-none absolute -left-10 -bottom-24 h-48 w-48 rounded-full bg-tungsten/30 blur-3xl" />
+              <div className="relative flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-paper/60">Nolgic wallet</p>
+                  <p id="acct-balance" className="mt-2 font-display font-extrabold text-[2.6rem] leading-none sm:text-5xl num">{naira(balance)}</p>
                 </div>
-                {wallet.bank_name && <p className="text-sm opacity-80 mt-1">{wallet.bank_name}</p>}
+                <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cta text-oncta font-display font-extrabold">₦</span>
               </div>
-              <div className="mt-5 flex flex-wrap gap-3">
-                {!bankFundingOnly() && (
-                  <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-oncta text-cta font-display font-bold hover:brightness-110">Top up</a>
+              {balance < 1000 && (
+                <p className="relative mt-4 rounded-xl bg-cta/15 px-3 py-2 text-sm text-cta">Low balance. <a href="#topup" className="font-semibold underline">Top up</a> to keep paying in one tap.</p>
+              )}
+              <div className="relative mt-6 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/60">Fund by bank transfer</p>
+                  {wallet.bank_name && <p className="text-xs text-paper/70">{wallet.bank_name}</p>}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <p className="font-display font-bold text-xl tracking-[0.12em] num">{wallet.account_number}</p>
+                  <button type="button" onClick={() => { navigator.clipboard?.writeText(wallet.account_number); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                    className="h-9 shrink-0 rounded-full bg-cta px-4 text-sm font-semibold text-oncta hover:brightness-110">{copied ? "Copied" : "Copy"}</button>
+                </div>
+              </div>
+              <div className="relative mt-6 grid grid-cols-3 gap-3">
+                {!bankFundingOnly() ? (
+                  <a href="#topup" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
+                    <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-cta text-oncta text-lg font-bold">+</span>Top up
+                  </a>
+                ) : (
+                  <span className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.04] py-3 text-xs font-semibold text-paper/50">
+                    <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">+</span>Bank only
+                  </span>
                 )}
-                <Link href="/" className="h-11 inline-flex items-center px-5 rounded-xl border border-oncta/40 font-semibold hover:bg-oncta/10">Pay a bill</Link>
-                <a href="#acct-activity" className="h-11 inline-flex items-center px-5 rounded-xl border border-oncta/40 font-semibold hover:bg-oncta/10">Activity</a>
+                <Link href="/" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
+                  <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">₦</span>Pay a bill
+                </Link>
+                <a href="#acct-activity" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
+                  <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">≡</span>Activity
+                </a>
               </div>
             </section>
           )}
@@ -339,19 +358,28 @@ export default function Account() {
 
           {activity.length > 0 && (
             <section className="mt-8" aria-labelledby="acct-activity">
-              <h2 id="acct-activity" className="font-display font-bold text-xl">Wallet activity</h2>
-              <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-panel">
-                {activity.map((a, i) => (
-                  <li key={i} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">{a.note || (a.kind === "credit" ? "Money in" : "Bill paid")}</p>
-                      <p className="text-haze text-xs">{day(a.at)}</p>
-                    </div>
-                    <p className={`font-display font-bold num shrink-0 ${a.kind === "credit" ? "text-ok" : "text-paper"}`}>
-                      {a.kind === "credit" ? "+" : "−"}{naira(a.amountNgn)}
-                    </p>
-                  </li>
-                ))}
+              <div className="flex items-end justify-between">
+                <h2 id="acct-activity" className="font-display font-bold text-xl">Activity</h2>
+                <p className="text-xs text-haze">Latest {activity.length}</p>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {activity.map((a, i) => {
+                  const credit = a.kind === "credit";
+                  return (
+                    <li key={i} className="flex items-center gap-3 rounded-2xl bg-panel px-4 py-3 ring-1 ring-line">
+                      <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-display font-bold ${credit ? "bg-ok/15 text-ok" : "bg-paper/10 text-paper"}`}>
+                        {credit ? "↓" : "↑"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{a.note || (credit ? "Money in" : "Bill paid")}</p>
+                        <p className="text-haze text-xs">{day(a.at)}</p>
+                      </div>
+                      <p className={`shrink-0 font-display font-bold num ${credit ? "text-ok" : "text-paper"}`}>
+                        {credit ? "+" : "−"}{naira(a.amountNgn)}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}

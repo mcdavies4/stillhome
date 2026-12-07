@@ -18,6 +18,7 @@ import { Suspense } from "react";
 import { playUrl, telegramUrl } from "@/lib/app-links";
 import { themeInitScript } from "@/lib/theme-time";
 import MobileTabBar from "@/components/MobileTabBar";
+import PwaRegister from "@/components/PwaRegister";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? "https://stillhome-ten.vercel.app";
@@ -169,6 +170,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SupportChat />
         <PayBillLauncher />
         <MobileTabBar />
+        <PwaRegister />
         <Analytics />
         <VercelAnalytics />
       </body>
