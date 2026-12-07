@@ -87,7 +87,7 @@ export default function Inbox() {
         <a href="/admin" className="text-sm text-haze underline">Back to admin</a>
       </div>
       <div className="mt-6 grid md:grid-cols-[18rem_1fr] gap-5">
-        <ul className="rounded-2xl border border-line bg-panel divide-y divide-line self-start max-h-[70vh] overflow-y-auto">
+        <ul className="rounded-[24px] ring-1 ring-line bg-panel divide-y divide-line self-start max-h-[70vh] overflow-y-auto">
           {threads.length === 0 && <li className="p-4 text-haze text-sm">No messages yet.</li>}
           {threads.map((t) => (
             <li key={t.id}>
@@ -103,7 +103,7 @@ export default function Inbox() {
           ))}
         </ul>
 
-        <section className="rounded-2xl border border-line bg-panel p-5 min-h-[16rem]">
+        <section className="rounded-[24px] ring-1 ring-line bg-panel p-5 min-h-[16rem]">
           {!sel || !thread ? <p className="text-haze">Pick a conversation.</p> : (
             <>
               <div className="flex items-start justify-between gap-3">

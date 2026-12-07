@@ -27,7 +27,7 @@ const n = (x: number) => x.toLocaleString("en-GB");
 
 function Card({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-panel p-4">
+    <div className="rounded-[24px] ring-1 ring-line bg-panel p-4">
       <div className="text-sm text-haze">{label}</div>
       <div className="font-display font-extrabold text-3xl mt-1">{value}</div>
       {sub ? <div className="text-xs text-haze mt-1">{sub}</div> : null}
@@ -37,7 +37,7 @@ function Card({ label, value, sub }: { label: string; value: string; sub?: strin
 
 function Table({ title, head, rows, empty = "Nothing yet." }: { title: string; head: string[]; rows: (string | number)[][]; empty?: string }) {
   return (
-    <section className="rounded-2xl border border-line p-4 overflow-x-auto">
+    <section className="rounded-[24px] ring-1 ring-line p-4 overflow-x-auto">
       <h2 className="font-display font-bold text-lg">{title}</h2>
       {rows.length === 0 ? <p className="text-haze text-sm mt-2">{empty}</p> : (
         <table className="w-full text-sm mt-2">
@@ -107,10 +107,10 @@ export default function AdminAnalytics() {
       </div>
 
       {!d.tableReady ? (
-        <div className="mt-6 rounded-2xl border border-line bg-panel p-5"><p className="font-semibold">Visit counting isn&apos;t set up yet.</p><p className="text-haze mt-1">{d.hint}</p></div>
+        <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel p-5"><p className="font-semibold">Visit counting isn&apos;t set up yet.</p><p className="text-haze mt-1">{d.hint}</p></div>
       ) : (
         <>
-          {empty ? <p className="mt-6 rounded-2xl border border-line bg-panel p-4 text-haze">No visits counted yet in this period. They show up here within a few seconds of someone opening the site. Your own visits are counted too unless you switch that off at the bottom of this page.</p> : null}
+          {empty ? <p className="mt-6 rounded-[24px] ring-1 ring-line bg-panel p-4 text-haze">No visits counted yet in this period. They show up here within a few seconds of someone opening the site. Your own visits are counted too unless you switch that off at the bottom of this page.</p> : null}
           <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
             <Card label="Visitors" value={n(d.totals.visitors)} sub="Different people per day, added up" />
             <Card label="Page views" value={n(d.totals.views)} sub={d.totals.pagesPerVisit ? `${d.totals.pagesPerVisit} pages per visit` : undefined} />
@@ -118,7 +118,7 @@ export default function AdminAnalytics() {
             <Card label="Paid orders" value={n(d.totals.paid)} sub={d.totals.conversion != null ? `${d.totals.conversion}% of visitors` : undefined} />
           </div>
 
-          <section className="mt-6 rounded-2xl border border-line p-4">
+          <section className="mt-6 rounded-[24px] ring-1 ring-line p-4">
             <h2 className="font-display font-bold text-lg">Visitors per day</h2>
             <div className="mt-4 flex items-end gap-1.5 h-40" role="img" aria-label={"Visitors per day: " + d.byDay.map((x) => `${x.day} ${x.visitors}`).join(", ")}>
               {d.byDay.map((x) => (
@@ -131,7 +131,7 @@ export default function AdminAnalytics() {
             <div className="mt-1 flex gap-1.5">{d.byDay.map((x) => <span key={x.day} className="flex-1 min-w-0 text-center text-[10px] text-haze">{x.day.slice(8)}</span>)}</div>
           </section>
 
-          <section className="mt-6 rounded-2xl border border-line p-4">
+          <section className="mt-6 rounded-[24px] ring-1 ring-line p-4">
             <h2 className="font-display font-bold text-lg">From visit to paid order</h2>
             <p className="text-sm text-haze mt-1">Each step counts different people. &ldquo;Paid orders&rdquo; counts every paid order in the period, including people who came back directly.</p>
             <ul className="mt-3 space-y-3">
@@ -156,7 +156,7 @@ export default function AdminAnalytics() {
         </>
       )}
 
-      <section className="mt-8 rounded-2xl border border-line p-4">
+      <section className="mt-8 rounded-[24px] ring-1 ring-line p-4">
         <h2 className="font-display font-bold text-lg">Link builder</h2>
         <p className="text-sm text-haze mt-1">Use a tagged link when you post, so this page can tell you which post brought people. Without a tag, most social apps show up as &ldquo;direct&rdquo;.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -172,7 +172,7 @@ export default function AdminAnalytics() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-line p-4">
+      <section className="mt-4 rounded-[24px] ring-1 ring-line p-4">
         <h2 className="font-display font-bold text-lg">Your own visits</h2>
         <label className="mt-2 flex items-center gap-3 font-normal"><input type="checkbox" checked={off} onChange={toggleOff} style={{ width: 22, height: 22, flex: "none" }} /> Don&apos;t count visits from this browser</label>
         <p className="text-sm text-haze mt-1">Tick this on your own phone and laptop so testing doesn&apos;t inflate the numbers. The admin pages are never counted.</p>

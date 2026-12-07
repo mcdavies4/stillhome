@@ -38,7 +38,7 @@ export default function AdminPlans() {
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {counts.length === 0 && <p className="text-haze col-span-full">No plans yet.</p>}
             {counts.map(([k, v]) => (
-              <div key={k} className="rounded-2xl border border-line bg-panel p-4">
+              <div key={k} className="rounded-[24px] ring-1 ring-line bg-panel p-4">
                 <div className="text-sm text-haze">{LABEL[k] ?? k}</div>
                 <div className="font-display font-bold text-2xl mt-1">{v}</div>
               </div>
@@ -46,7 +46,7 @@ export default function AdminPlans() {
           </div>
 
           <h2 className="font-display font-bold text-lg mt-8">Needs attention</h2>
-          <div className="mt-2 overflow-x-auto rounded-2xl border border-line">
+          <div className="mt-2 overflow-x-auto rounded-[24px] ring-1 ring-line">
             <table className="w-full text-sm min-w-[720px]">
               <thead className="bg-sunk text-left"><tr><th className="p-3">Customer</th><th className="p-3">Bill</th><th className="p-3">Status</th><th className="p-3">Failures</th><th className="p-3">Next charge</th><th className="p-3">Latest event</th></tr></thead>
               <tbody>

@@ -45,7 +45,7 @@ function presets() {
   } as Record<string, { from: string; to: string }>;
 }
 
-const card = "rounded-2xl border border-line bg-panel p-4";
+const card = "rounded-[24px] ring-1 ring-line bg-panel p-4";
 const input = "h-11 w-full rounded-xl border border-line bg-sunk px-3 text-sm";
 const btn = "h-11 px-4 rounded-xl border border-line text-sm font-medium hover:border-tungsten disabled:opacity-40";
 
@@ -179,7 +179,7 @@ export default function FinancePage() {
         )}
 
         <h2 className="font-display font-bold text-lg mt-8">By product</h2>
-        <div className="mt-3 overflow-x-auto rounded-2xl border border-line">
+        <div className="mt-3 overflow-x-auto rounded-[24px] ring-1 ring-line">
           <table className="w-full text-sm">
             <thead className="bg-sunk text-haze text-left"><tr>{["Product", "Orders", "Our fees", "Commission", "Card fees", "Gross profit"].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
             <tbody>
@@ -253,7 +253,7 @@ function ExpensesTab({ r, api, reload }: { r: Report; api: (p: string, i?: Reque
       </div>
 
       <h2 className="font-display font-bold text-lg mt-8">This period ({r.expenses.length})</h2>
-      <div className="mt-3 overflow-x-auto rounded-2xl border border-line">
+      <div className="mt-3 overflow-x-auto rounded-[24px] ring-1 ring-line">
         <table className="w-full text-sm">
           <thead className="bg-sunk text-haze text-left"><tr><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 font-medium">Category</th><th className="px-3 py-2 font-medium">Paid to</th><th className="px-3 py-2 font-medium text-right">Amount</th><th className="px-3 py-2 font-medium text-right">VAT</th><th /></tr></thead>
           <tbody>
