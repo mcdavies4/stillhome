@@ -8,7 +8,7 @@ import { track } from "@/lib/track";
 import Logo from "@/components/Logo";
 import { useEffect, useMemo, useState } from "react";
 import { allCountries, getCountry, type CountryCode } from "@/lib/countries";
-import { ngnFeeRange, ngnServiceFee, ngnMaxOrder, feeKindOf } from "@/lib/ngn-fee";
+import { ngnFeeRange, serviceFeeFrom, ngnMaxOrder, feeKindOf, type FeeKind, type FeeSettings } from "@/lib/ngn-fee";
 import GetOnPlay from "@/components/GetOnPlay";
 import GetOnTelegram from "@/components/GetOnTelegram";
 import SavedList from "@/components/SavedList";
@@ -233,6 +233,16 @@ export default function Home() {
   const [busy, setBusy] = useState<"validate" | "pay" | null>(null);
   // Nolgic wallet balance for a signed-in customer (null = not signed in, or no wallet balance to show).
   const [walletBal, setWalletBal] = useState<number | null>(null);
+  // Naira service-fee settings from the admin rules (via /api/config), so the fee shown is the fee charged.
+  const [feeSettings, setFeeSettings] = useState<Partial<Record<FeeKind, FeeSettings>> | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (live && j?.fees) setFeeSettings(j.fees); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   const [showPin, setShowPin] = useState(false);
   const [pinInput, setPinInput] = useState("");
   useEffect(() => {
@@ -342,7 +352,7 @@ export default function Home() {
   // FLW returns some countries' fixed prices in minor units (GH: pesewas).
   const fixedLocal = item && item.amount > 0 ? item.amount / cfg.fixedAmountDivisor : 0;
   const billAmount = fixedAmount ? fixedLocal : Number(amountLocal || 0);
-  const ngnFee = billAmount > 0 ? ngnServiceFee(billAmount, feeKindOf(item)) : 0;
+  const ngnFee = billAmount > 0 ? serviceFeeFrom(billAmount, feeKindOf(item), feeSettings) : 0;
   const ngnTotal = billAmount + ngnFee;
   const isNoValidate = (i: BillerItem | null) =>
     !!i && (i.is_airtime || /VTU|AIRTIME|DATA|BROADBAND|SURFLINE|POSTPAID PAYMENT/i.test(i.biller_name + " " + i.name));
