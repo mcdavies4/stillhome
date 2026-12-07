@@ -108,7 +108,7 @@ export default function FeatureShowcase() {
         {/* ── tickets: one-off request, giveaway, gift ── */}
         <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {PFM && (
-            <article className="rounded-3xl border border-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-ask">
+            <article className="rounded-[28px] ring-1 ring-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-ask">
               <div className="p-5 sm:p-6 pb-7 flex-1">
                 <div className="flex items-center gap-3"><Chip icon={I.send} /><h3 className="font-display font-bold text-2xl leading-tight">Ask someone to pay</h3></div>
                 <p className="text-haze leading-relaxed mt-3">Light about to go? List what you need, send one link on WhatsApp, and a friend or relative pays it in naira. Your tokens arrive in seconds.</p>
@@ -129,7 +129,7 @@ export default function FeatureShowcase() {
           )}
 
           {PFM && (
-            <article className="rounded-3xl border border-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-give">
+            <article className="rounded-[28px] ring-1 ring-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-give">
               <div className="p-5 sm:p-6 pb-7 flex-1">
                 <div className="flex items-center gap-3"><Chip icon={I.people} /><h3 className="font-display font-bold text-2xl leading-tight">Run a giveaway</h3></div>
                 <p className="text-haze leading-relaxed mt-3">Pay once for many people. Share one link and each person picks their own bill, or add their numbers yourself. Everyone is delivered separately.</p>
@@ -151,7 +151,7 @@ export default function FeatureShowcase() {
             </article>
           )}
 
-          <article className="rounded-3xl border border-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-gift">
+          <article className="rounded-[28px] ring-1 ring-line bg-panel shadow-card overflow-hidden flex flex-col" data-testid="feature-gift">
             <div className="p-5 sm:p-6 pb-7 flex-1">
               <div className="flex items-center gap-3"><Chip icon={I.gift} /><h3 className="font-display font-bold text-2xl leading-tight">Send a gift</h3></div>
               <p className="text-haze leading-relaxed mt-3">Pay someone&rsquo;s light, airtime, data or TV before they ask, with your own message.</p>

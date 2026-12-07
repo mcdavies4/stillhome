@@ -20,7 +20,7 @@ export default function GiftAsk() {
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-panel shadow-card p-5 sm:p-6" data-testid="gift-ask">
+    <div className="rounded-[28px] ring-1 ring-line bg-panel shadow-card p-5 sm:p-6" data-testid="gift-ask">
       <p className="font-display font-bold text-xl">Don&rsquo;t have their details yet?</p>
       <p className="text-haze mt-1.5 leading-relaxed">Ask in one tap. It opens your WhatsApp with the message written; you choose who gets it.</p>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="What are you sending?">

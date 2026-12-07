@@ -35,7 +35,7 @@ export default function GiftPage() {
 
       <div className="mt-9 grid gap-3 sm:grid-cols-2">
         {ORDER.map((k) => (
-          <Link key={k} href={`/?gift=${k}#pay`} className="group flex gap-3.5 items-start rounded-2xl border border-line bg-panel shadow-card p-4 sm:p-5 hover:border-paper/40" data-testid={`gift-${k}`}>
+          <Link key={k} href={`/?gift=${k}#pay`} className="group flex gap-3.5 items-start rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4 sm:p-5 hover:border-paper/40" data-testid={`gift-${k}`}>
             <span className="shrink-0 w-11 h-11 rounded-2xl bg-cta text-oncta flex items-center justify-center">
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{ICONS[k]}</svg>
             </span>
@@ -61,7 +61,7 @@ export default function GiftPage() {
       </ol>
 
       {process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" && (
-        <Link href="/giveaway" className="mt-3 flex gap-3.5 items-start rounded-2xl border border-line bg-panel shadow-card p-4 sm:p-5 hover:border-paper/40" data-testid="gift-giveaway">
+        <Link href="/giveaway" className="mt-3 flex gap-3.5 items-start rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4 sm:p-5 hover:border-paper/40" data-testid="gift-giveaway">
           <span className="shrink-0 w-11 h-11 rounded-2xl bg-cta text-oncta flex items-center justify-center">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="17" cy="9.5" r="2.4" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M15.5 14.3c3 0 5 1.6 5 4.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </span>
