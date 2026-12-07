@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import Link from "next/link";
 import GiftAsk from "./GiftAsk";
 import { GIFTS, type GiftKey } from "@/lib/gift";
+import { walletOnly } from "@/lib/wallet-only";
 
 export const metadata = {
   title: "Send light, airtime, data or TV as a gift",
@@ -20,7 +21,7 @@ const ICONS: Record<GiftKey, JSX.Element> = {
 
 const STEPS = [
   { title: "Get their meter or number", text: "Ask them, or tap the button below and we write the message for you. A bill from last month has the meter number on it too." },
-  { title: "Check the name, then pay", text: "We look the meter or decoder up and show who it belongs to before any money moves. Pay by card, bank transfer or USSD." },
+  { title: "Check the name, then pay", text: "We look the meter or decoder up and show who it belongs to before any money moves. " + (walletOnly() ? "Pay from a Nolgic wallet." : "Pay by card, bank transfer or USSD.") },
   { title: "Send it on WhatsApp", text: "Add a line of your own. The token and your message are ready to send in one tap, from your own WhatsApp." },
 ];
 
