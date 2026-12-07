@@ -881,7 +881,7 @@ export default function Home() {
                 </button>
                 </>)}
                 {walletOnly() && inNgn && billAmount > 0 && walletBal === null && (
-                  <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">Sign in and open your Nolgic wallet to pay this bill. <a href="/account" className="text-tungsten font-semibold underline">Open wallet</a></p>
+                  <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">Sign in to pay this bill from your Nolgic wallet. <a href="/account?next=%2F" className="text-tungsten font-semibold underline">Sign in and open your wallet</a></p>
                 )}
                 <p className="text-haze text-xs mt-3 text-center leading-relaxed">
                   {inNgn
