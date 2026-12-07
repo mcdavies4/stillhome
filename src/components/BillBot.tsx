@@ -6,6 +6,7 @@ import { readRef } from "@/lib/referral-client";
 import ExamFlow from "@/components/bot/ExamFlow";
 import BulkFlow from "@/components/bot/BulkFlow";
 import { readRep } from "@/lib/rep-client";
+import { walletOnly } from "@/lib/wallet-only";
 
 // Guided bill payment on the website. No free-text AI: every answer is a button or a short field.
 // It calls the same endpoints as the pay page (/api/billers, /api/validate, /api/checkout), so the
@@ -312,7 +313,7 @@ export default function BillBot() {
               <span className="block text-sm text-haze">Service fee {naira(fee)}. Total <strong>{naira(total)}</strong>.</span>
             </>
           )}
-          <p className="text-sm text-haze">Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically.</p>
+          <p className="text-sm text-haze">{walletOnly() ? "Paid from your Nolgic wallet. If delivery fails, you’re refunded automatically." : "Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically."}</p>
           {PAY_ON ? (
             <button type="button" className={primary} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(total)}`}</button>
           ) : (

@@ -25,6 +25,7 @@ import * as social from "./social";
 import * as v3 from "./v3";
 import * as billslink from "./billslink";
 import { T } from "./i18n";
+import { walletOnly } from "@/lib/wallet-only";
 
 export type Cat = "el" | "tv" | "ai" | "da" | "ex";
 export type Item = PfmBiller;
@@ -364,7 +365,7 @@ async function help(c: Ctx) {
   const lines = [
     "<b>How it works</b>",
     "1. Pick what you want and send the meter, smartcard or phone number.",
-    "2. I check the name, then give you a secure payment link (card, bank transfer or USSD).",
+    walletOnly() ? "2. I check the name, then you pay from your Nolgic wallet." : "2. I check the name, then give you a secure payment link (card, bank transfer or USSD).",
     "3. Once the payment is confirmed, your token or top-up arrives here.",
     "",
     "If a delivery fails you are refunded in full, automatically.",

@@ -1,6 +1,7 @@
 "use client";
 
 import { track } from "@/lib/track";
+import { walletOnly } from "@/lib/wallet-only";
 import { useEffect, useMemo, useState } from "react";
 import { ngnMaxOrder } from "@/lib/ngn-fee";
 import { examIdOk, examService } from "@/lib/exams-shared";
@@ -186,7 +187,7 @@ export default function AskClient({ mode = "ask" }: { mode?: "ask" | "giveaway" 
     return (
       <main id="content" className="max-w-xl mx-auto px-5 pt-12 pb-24">
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">Your link is ready</h1>
-        <p className="mt-3 text-haze text-lg leading-relaxed">Send it to the person who will pay. They see exactly what it is and pay in naira, by card, bank transfer or USSD. Nothing is charged until they do.</p>
+        <p className="mt-3 text-haze text-lg leading-relaxed">Send it to the person who will pay. They see exactly what it is and pay in naira {walletOnly() ? "from a Nolgic wallet" : "by card, bank transfer or USSD"}. Nothing is charged until they do.</p>
         <div className="mt-6 rounded-2xl border border-line p-5" data-testid="share">
           <p className="font-display font-bold">{pfmMoney(done.total)} for {done.count} {done.count === 1 ? "thing" : "things"}</p>
           <pre className="mt-3 whitespace-pre-wrap text-sm text-haze font-sans leading-relaxed">{text}</pre>
