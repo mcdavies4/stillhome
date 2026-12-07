@@ -21,12 +21,15 @@ import { BACK_SOON_MESSAGE } from "@/lib/back-soon";
 import { pfmNoValidate, pfmIsExam } from "@/lib/payforme-shared";
 import { checkExamItem } from "@/lib/payforme";
 import { tagRep } from "@/lib/rep";
+import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
 import type { CreateResult, Item } from "./engine";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 const MAX_OPEN_UNPAID = 4;
 
 export async function createTelegramOrder(i: { chatId: number; email: string; item: Item; identifier: string; amount: number; gift?: { note: string; from: string }; rep?: string | null }): Promise<CreateResult> {
+  // Wallet-only: the bot cannot create a card or bank payment link. Nothing is created here.
+  if (walletOnly()) return { ok: false, error: WALLET_ONLY_MESSAGE };
   try {
     const country = getCountry("NG");
     const rail = ngnPayProvider();

@@ -14,11 +14,14 @@ import { paybetaConfigured } from "@/lib/paybeta";
 import { activeProvider, billsTestMode } from "@/lib/bills";
 import { bulkEnabled, bulkTxRef, bulkPsRef, bulkPbReference } from "@/lib/bulk";
 import { checkRows, bulkFee, BULK_FIRST_CAP, type DraftRow } from "@/lib/bulk-shared";
+import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
 import type { BulkResult, BulkRow } from "./engine";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 
 export async function createTelegramBulk(i: { chatId: number; email: string; rows: BulkRow[] }): Promise<BulkResult> {
+  // Wallet-only: the bot cannot create a card or bank payment link for bulk airtime.
+  if (walletOnly()) return { ok: false, error: WALLET_ONLY_MESSAGE };
   try {
     if (!bulkEnabled()) return { ok: false, error: "Bulk airtime isn't open yet." };
     const checked = checkRows(i.rows.slice(0, 2000).map((r): DraftRow => ({ phone: String(r.phone), amount: Number(r.amount), network: r.network as any })));
