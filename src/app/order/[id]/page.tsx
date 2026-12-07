@@ -9,6 +9,7 @@ import ShareReceipt from "@/components/ShareReceipt";
 import ReferCard from "@/components/ReferCard";
 import PayByTransfer from "@/components/PayByTransfer";
 import { supportLink } from "@/lib/support-contact";
+import { walletOnly } from "@/lib/wallet-only";
 
 type Order = {
   id: string;
@@ -67,6 +68,43 @@ const groupToken = (t: string) => (/^\d{16,24}$/.test(t) ? t.replace(/(\d{4})(?=
 
 const expectsToken = (o: Order) =>
   /(ELECTRIC|DISCO|PREPAID|METER|TOPUP|TOP UP)/i.test(`${o.biller_name} ${o.identifier_label}`);
+
+// Pays this order from the signed-in customer's wallet. The server checks the session, the PIN and that the order is theirs.
+function WalletPay({ orderId, total }: { orderId: string; total: number }) {
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function pay() {
+    if (busy || pin.length !== 4) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/orders/pay-wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: orderId, pin }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "We couldn't take that payment. Please try again.");
+      setPin("");
+      // The page keeps checking the order, so it moves to "Payment received" by itself.
+    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mt-6 rounded-2xl border border-line p-5">
+      <p className="font-display font-bold">Pay from your Nolgic wallet</p>
+      <p className="mt-1 text-sm text-haze">Pay ₦{Math.round(total).toLocaleString("en-NG")} with your 4-digit wallet PIN. You need to be signed in.</p>
+      <label htmlFor="order-wallet-pin" className="mt-3 block text-sm font-semibold text-paper">Wallet PIN</label>
+      <input id="order-wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4} value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+        className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
+      {err && <p className="mt-2 text-sm text-bad" role="alert">{err}</p>}
+      <button type="button" onClick={pay} disabled={busy || pin.length !== 4}
+        className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 disabled:opacity-40 num">
+        {busy ? "Paying from your wallet…" : "Pay from wallet"}
+      </button>
+      <p className="mt-3 text-sm text-haze">Not signed in? <a href={`/account?next=${encodeURIComponent(`/order/${orderId}`)}`} className="text-tungsten font-semibold underline">Sign in first</a>.</p>
+      <p className="mt-2 text-sm text-haze">Forgot your PIN? <a href="/account#wallet-pin" className="text-tungsten font-semibold underline">Reset it</a>.</p>
+    </div>
+  );
+}
 
 export default function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -249,7 +287,11 @@ export default function OrderPage() {
         </div>
       </div>
 
-      {order.status === "pending_payment" && order.payment_provider === "flutterwave" && (order.currency ?? "NGN") === "NGN" && (
+      {walletOnly() && order.status === "pending_payment" && (order.currency ?? "NGN") === "NGN" && (
+        <WalletPay orderId={order.id} total={Number(order.amount_ngn) + Number(order.service_fee_local ?? 0)} />
+      )}
+
+      {!walletOnly() && order.status === "pending_payment" && order.payment_provider === "flutterwave" && (order.currency ?? "NGN") === "NGN" && (
         <PayByTransfer orderId={order.id} autoStart={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pay") === "transfer"} />
       )}
 

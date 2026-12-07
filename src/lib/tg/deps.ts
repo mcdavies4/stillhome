@@ -21,6 +21,7 @@ import { tgTrackLink } from "./links";
 import { realV3 } from "./store";
 import { walletBalance as ledgerBalance, WalletError } from "@/lib/wallet-ledger";
 import { payOrderFromWallet } from "@/lib/wallet-pay";
+import { walletOnly } from "@/lib/wallet-only";
 import type { Deps, Item, RecentOrder, TgUser } from "./engine";
 
 // The catalogue is cached by the bills provider for an hour; keep one copy per warm instance for a minute on top.
@@ -84,6 +85,10 @@ export function realDeps(): Deps {
     },
 
     async payFromWallet(orderId, chatId, email) {
+      // Wallet-only: the wallet PIN is needed. The bot can't take it safely, so the customer pays on the order page.
+      if (walletOnly()) {
+        return { ok: false, error: `To pay from your wallet, open ${process.env.NEXT_PUBLIC_APP_URL}/order/${orderId} and enter your wallet PIN.` };
+      }
       // Only the chat that placed the order can pay it, and only with the wallet of the email on that order.
       const { data: link } = await db.from("tg_orders").select("order_id").eq("order_id", orderId).eq("chat_id", chatId).maybeSingle();
       if (!link) return { ok: false, error: "I can't find that order. Tap 🧾 My orders to see yours." };
