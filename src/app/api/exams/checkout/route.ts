@@ -8,6 +8,7 @@ import { billsTestMode } from "@/lib/bills";
 import { paybetaConfigured, pbExamLookup } from "@/lib/paybeta";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInitialize } from "@/lib/flwpay";
 import { initializeTransaction, paystackConfigured, paystackIsTestMode } from "@/lib/paystack";
+import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
 import { examFee, examIdOk, examMaxOrder, examService } from "@/lib/exams-shared";
 import { walletCovers } from "@/lib/capacity";
 import { BACK_SOON_MESSAGE } from "@/lib/back-soon";
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Exam PINs aren't available right now. Please check back soon." }, { status: 503 });
   }
   const rail = ngnPayProvider();
+  if (walletOnly()) return NextResponse.json({ error: WALLET_ONLY_MESSAGE }, { status: 400 });
   if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) {
     return NextResponse.json({ error: "Naira payments aren't available yet. Please check back soon." }, { status: 503 });
   }

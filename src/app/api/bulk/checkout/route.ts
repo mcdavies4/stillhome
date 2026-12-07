@@ -7,6 +7,7 @@ import { alertFounder } from "@/lib/alerts";
 import { normaliseEmail } from "@/lib/security";
 import { ngnPayProvider, flwPayConfigured, flwPayIsTestMode, initializePayment as flwInitialize } from "@/lib/flwpay";
 import { paystackConfigured, paystackIsTestMode, initializeTransaction as psInitialize } from "@/lib/paystack";
+import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
 import { paybetaConfigured } from "@/lib/paybeta";
 import { activeProvider, billsTestMode } from "@/lib/bills";
 import { bulkEnabled, bulkTxRef, bulkPsRef, bulkPbReference } from "@/lib/bulk";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
 
   const rail = ngnPayProvider();
+  if (walletOnly()) return NextResponse.json({ error: WALLET_ONLY_MESSAGE }, { status: 400 });
   if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) {
     return NextResponse.json({ error: "Bulk airtime isn't available right now — please check back soon." }, { status: 503 });
   }
