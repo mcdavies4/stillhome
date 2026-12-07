@@ -3,7 +3,7 @@
 // Motion is CSS only, and globals.css turns it off for people who ask for reduced motion.
 export default function VerifyDemo() {
   return (
-    <div className="vd relative w-full max-w-[30rem] rounded-2xl border border-line bg-panel shadow-card p-5 sm:p-6" aria-hidden="true">
+    <div className="vd relative w-full max-w-[30rem] rounded-[28px] ring-1 ring-line bg-panel shadow-card p-5 sm:p-6" aria-hidden="true">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-haze">Example</span>
         <span className="text-xs text-haze font-mono">IKEDC prepaid</span>
