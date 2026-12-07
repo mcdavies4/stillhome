@@ -1,6 +1,7 @@
 "use client";
 
 import type { JSX } from "react";
+import { walletOnly } from "@/lib/wallet-only";
 
 import Link from "next/link";
 import { track } from "@/lib/track";
@@ -870,13 +871,18 @@ export default function Home() {
                 )}
                 {inNgn && walletBal !== null && billAmount > 0 && walletBal < ngnTotal && (
                   <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">
-                    Your wallet has {fmtLocal(walletBal)}, which isn&rsquo;t enough for this bill. <a href="/account#topup" className="text-tungsten font-semibold underline">Top up</a> to pay from your balance next time, or pay by card now.
+                    Your wallet has {fmtLocal(walletBal)}, which isn&rsquo;t enough for this bill. <a href="/account#topup" className="text-tungsten font-semibold underline">Top up</a> {walletOnly() ? "to pay from your balance." : "to pay from your balance next time, or pay by card now."}
                   </p>
                 )}
+                {!(walletOnly() && inNgn) && (<>
                 <button onClick={() => pay("card")} disabled={payDisabled || (REPEAT_ON && repeatMonthly && !repeatConsent)}
                   className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 num">
                   {busy === "pay" ? "Opening secure checkout…" : inNgn && billAmount > 0 ? `Pay ${fmtLocal(ngnTotal)}` : "Continue to payment"}
                 </button>
+                </>)}
+                {walletOnly() && inNgn && billAmount > 0 && walletBal === null && (
+                  <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">Sign in to pay this bill from your Nolgic wallet. <a href="/account?next=%2F" className="text-tungsten font-semibold underline">Sign in and open your wallet</a></p>
+                )}
                 <p className="text-haze text-xs mt-3 text-center leading-relaxed">
                   {inNgn
                     ? (tab === "electricity" ? "Your token appears on this page and is emailed to you. " : "") + "Pay by card, bank transfer or USSD. If delivery fails, you’re refunded automatically."

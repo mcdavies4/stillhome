@@ -156,7 +156,11 @@ export default function Account() {
       const r = await post("/api/account/verify", { email, code });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setError(d.error ?? "That code isn't right."); return; }
-      track("account_signin"); await load(true);
+      track("account_signin");
+      // Return to the page the customer came from (only same-site paths, e.g. /?next).
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      if (next.startsWith("/") && !next.startsWith("//")) { window.location.href = next; return; }
+      await load(true);
     } catch { setError("Can't reach Nolgic. Check your connection and try again."); } finally { setBusy(false); }
   }
 
