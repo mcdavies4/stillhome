@@ -356,70 +356,6 @@ export default function Account() {
             </section>
           )}
 
-          {balance !== null && wallet && (
-            <section className="mt-8" id="topup" aria-labelledby="acct-topup">
-              <h2 id="acct-topup" className="font-display font-bold text-xl">Top up your wallet</h2>
-              <p className="text-haze text-sm mt-1">Pay by card or bank app. Your balance updates as soon as the payment is confirmed.</p>
-
-              <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
-                {[1000, 2000, 5000, 10000, 20000].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={topAmt === String(v)}
-                    onClick={() => setTopAmt(String(v))}
-                    className={`h-10 px-4 rounded-xl border font-display font-semibold num ${topAmt === String(v) ? "bg-cta text-oncta border-cta" : "border-line bg-panel text-paper hover:brightness-110"}`}
-                  >
-                    {naira(v)}
-                  </button>
-                ))}
-                {balance < 5000 && (
-                  <button
-                    type="button"
-                    onClick={() => setTopAmt(String(Math.min(500000, 5000 - Math.floor(balance))))}
-                    className="h-10 px-4 rounded-xl border border-tungsten/60 text-tungsten font-display font-semibold hover:bg-tungsten/10"
-                  >
-                    Top up to ₦5,000
-                  </button>
-                )}
-              </div>
-
-              {bankFundingOnly() ? (
-                <div className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm text-haze">
-                  Fund your wallet by bank transfer to your Nolgic account number above{wallet.bank_name ? ` (${wallet.bank_name})` : ""}. Your balance updates once the transfer is confirmed.
-                </div>
-              ) : (
-              <form onSubmit={topUp} className="mt-4">
-                <label htmlFor="top-amt" className="block text-sm text-haze">Amount to add</label>
-                <div className="mt-1 relative max-w-xs">
-                  <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-haze">₦</span>
-                  <input
-                    id="top-amt"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={topAmt ? Number(topAmt).toLocaleString("en-NG") : ""}
-                    onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""))}
-                    placeholder="0"
-                    aria-invalid={topAmt !== "" && !topOk}
-                    aria-describedby="top-hint"
-                    className="pl-9 num"
-                  />
-                </div>
-                <p id="top-hint" className={`text-sm mt-2 ${topAmt !== "" && !topOk ? "text-bad" : "text-haze"}`}>
-                  {topAmt === "" && "Enter between ₦500 and ₦500,000."}
-                  {topAmt !== "" && Number(topAmt) < 500 && "The minimum top-up is ₦500."}
-                  {topAmt !== "" && Number(topAmt) > 500000 && "The maximum top-up is ₦500,000."}
-                  {topOk && `Your balance will be ${naira(balance + Number(topAmt))} once paid.`}
-                </p>
-                <button type="submit" disabled={topBusy || !topOk} className={`${btn} mt-4 w-full sm:w-auto`}>
-                  {topBusy ? "Opening payment…" : topOk ? `Top up ${naira(Number(topAmt))} by card` : "Choose an amount"}
-                </button>
-              </form>
-              )}
-              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
-            </section>
-          )}
-
           {wallet && (
             <section className="mt-8" id="wallet-pin" aria-labelledby="acct-pin">
               <h2 id="acct-pin" className="font-display font-bold text-xl">Wallet PIN</h2>
@@ -498,6 +434,70 @@ export default function Account() {
               {pinMsg && (
                 <p className={`text-sm mt-2 ${pinMsg.ok ? "text-ok" : "text-bad"}`} role={pinMsg.ok ? "status" : "alert"}>{pinMsg.text}</p>
               )}
+            </section>
+          )}
+
+          {balance !== null && wallet && (
+            <section className="mt-8" id="topup" aria-labelledby="acct-topup">
+              <h2 id="acct-topup" className="font-display font-bold text-xl">Top up your wallet</h2>
+              <p className="text-haze text-sm mt-1">Pay by card or bank app. Your balance updates as soon as the payment is confirmed.</p>
+
+              <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
+                {[1000, 2000, 5000, 10000, 20000].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={topAmt === String(v)}
+                    onClick={() => setTopAmt(String(v))}
+                    className={`h-10 px-4 rounded-xl border font-display font-semibold num ${topAmt === String(v) ? "bg-cta text-oncta border-cta" : "border-line bg-panel text-paper hover:brightness-110"}`}
+                  >
+                    {naira(v)}
+                  </button>
+                ))}
+                {balance < 5000 && (
+                  <button
+                    type="button"
+                    onClick={() => setTopAmt(String(Math.min(500000, 5000 - Math.floor(balance))))}
+                    className="h-10 px-4 rounded-xl border border-tungsten/60 text-tungsten font-display font-semibold hover:bg-tungsten/10"
+                  >
+                    Top up to ₦5,000
+                  </button>
+                )}
+              </div>
+
+              {bankFundingOnly() ? (
+                <div className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm text-haze">
+                  Fund your wallet by bank transfer to your Nolgic account number above{wallet.bank_name ? ` (${wallet.bank_name})` : ""}. Your balance updates once the transfer is confirmed.
+                </div>
+              ) : (
+              <form onSubmit={topUp} className="mt-4">
+                <label htmlFor="top-amt" className="block text-sm text-haze">Amount to add</label>
+                <div className="mt-1 relative max-w-xs">
+                  <span aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 font-display font-bold text-haze">₦</span>
+                  <input
+                    id="top-amt"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={topAmt ? Number(topAmt).toLocaleString("en-NG") : ""}
+                    onChange={(e) => setTopAmt(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, ""))}
+                    placeholder="0"
+                    aria-invalid={topAmt !== "" && !topOk}
+                    aria-describedby="top-hint"
+                    className="pl-9 num"
+                  />
+                </div>
+                <p id="top-hint" className={`text-sm mt-2 ${topAmt !== "" && !topOk ? "text-bad" : "text-haze"}`}>
+                  {topAmt === "" && "Enter between ₦500 and ₦500,000."}
+                  {topAmt !== "" && Number(topAmt) < 500 && "The minimum top-up is ₦500."}
+                  {topAmt !== "" && Number(topAmt) > 500000 && "The maximum top-up is ₦500,000."}
+                  {topOk && `Your balance will be ${naira(balance + Number(topAmt))} once paid.`}
+                </p>
+                <button type="submit" disabled={topBusy || !topOk} className={`${btn} mt-4 w-full sm:w-auto`}>
+                  {topBusy ? "Opening payment…" : topOk ? `Top up ${naira(Number(topAmt))} by card` : "Choose an amount"}
+                </button>
+              </form>
+              )}
+              {topMsg && <p className="text-bad text-sm mt-2" role="alert">{topMsg}</p>}
             </section>
           )}
 
