@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import WalletPill from "@/components/WalletPill";
+import ActivityBell from "@/components/ActivityBell";
 import MoreMenu from "@/components/MoreMenu";
 import Logo from "@/components/Logo";
 import RecentToast from "@/components/RecentToast";
@@ -141,6 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 { href: "/legal", label: "Terms, refunds & privacy" },
               ]} />
               <WalletPill />
+              <ActivityBell />
               {process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "1" && (
                 <Link
                   href="/account"
