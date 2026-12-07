@@ -188,7 +188,7 @@ export default function AskClient({ mode = "ask" }: { mode?: "ask" | "giveaway" 
       <main id="content" className="max-w-xl mx-auto px-5 pt-12 pb-24">
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">Your link is ready</h1>
         <p className="mt-3 text-haze text-lg leading-relaxed">Send it to the person who will pay. They see exactly what it is and pay in naira {walletOnly() ? "from a Nolgic wallet" : "by card, bank transfer or USSD"}. Nothing is charged until they do.</p>
-        <div className="mt-6 rounded-2xl border border-line p-5" data-testid="share">
+        <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5" data-testid="share">
           <p className="font-display font-bold">{pfmMoney(done.total)} for {done.count} {done.count === 1 ? "thing" : "things"}</p>
           <pre className="mt-3 whitespace-pre-wrap text-sm text-haze font-sans leading-relaxed">{text}</pre>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -217,7 +217,7 @@ export default function AskClient({ mode = "ask" }: { mode?: "ask" | "giveaway" 
       {give && <p className="mt-2 text-sm text-haze">Don&rsquo;t have everyone&rsquo;s numbers? <a href="/giveaway/link" className="text-tungsten underline underline-offset-2" data-testid="to-link">Send one link and let them choose</a>.</p>}
 
       {saved.filter((x) => !!x.give === give).length > 0 && (
-        <div className="mt-6 rounded-2xl border border-line p-4">
+        <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4">
           <p className="font-semibold text-sm">{give ? "Your earlier giveaways" : "Your earlier requests"}</p>
           <ul className="mt-2 space-y-1.5">
             {saved.filter((x) => !!x.give === give).slice(0, 4).map((s) => (
@@ -273,7 +273,7 @@ export default function AskClient({ mode = "ask" }: { mode?: "ask" | "giveaway" 
         )}
 
         {list.length < MAX ? (
-          <div className="mt-4 rounded-2xl border border-line p-4" role="group" aria-label="Add something to the list">
+          <div className="mt-4 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4" role="group" aria-label="Add something to the list">
             <div className={`grid gap-2 ${tabs.length > 4 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-4"}`}>
               {tabs.map((t) => (
                 <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => pickTab(t.key)}
@@ -342,7 +342,7 @@ export default function AskClient({ mode = "ask" }: { mode?: "ask" | "giveaway" 
       </section>
 
       {list.length > 0 && (
-        <section className="mt-10 rounded-2xl border border-line p-5" aria-labelledby="sum">
+        <section className="mt-10 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5" aria-labelledby="sum">
           <h2 id="sum" className="font-display font-bold text-xl">{give ? "What you will pay" : "What they will pay"}</h2>
           <dl className="mt-3 text-sm space-y-1.5">
             <div className="flex justify-between"><dt className="text-haze">Bills</dt><dd className="num">{pfmMoney(listAmount)}</dd></div>

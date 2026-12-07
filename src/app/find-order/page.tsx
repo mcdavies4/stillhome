@@ -56,7 +56,7 @@ export default function FindOrder() {
         </form>
       )}
 
-      <div className="mt-10 rounded-2xl border border-line p-5">
+      <div className="mt-10 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
         <p className="font-display font-bold">Still stuck?</p>
         <p className="text-haze text-sm leading-relaxed mt-1.5">
           Email <a className="text-tungsten underline underline-offset-2" href="mailto:nolgichq@gmail.com">nolgichq@gmail.com</a> with the meter, card or phone number you paid for.

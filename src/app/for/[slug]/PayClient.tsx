@@ -85,7 +85,7 @@ export default function PayClient({ link }: { link: PublicLink }) {
             <input id="pl-email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" autoComplete="email" />
           </div>
           {bill > 0 && !out && (
-            <dl className="mt-5 rounded-2xl border border-line p-4 text-sm space-y-1.5">
+            <dl className="mt-5 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4 text-sm space-y-1.5">
               <div className="flex justify-between"><dt className="text-haze">{item.label}</dt><dd className="num">{pfmMoney(bill)}</dd></div>
               <div className="flex justify-between"><dt className="text-haze">Service fee</dt><dd className="num">{pfmMoney(fee)}</dd></div>
               <div className="flex justify-between font-semibold text-base pt-1.5 border-t border-line"><dt>You pay</dt><dd className="num" data-testid="total">{pfmMoney(bill + fee)}</dd></div>

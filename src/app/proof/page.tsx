@@ -42,7 +42,7 @@ export default async function ProofPage() {
           ["Bills delivered, last 30 days", fmt(delivered30)],
           ["Failed payments refunded automatically", fmt(refunded)],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-line bg-panel p-5">
+          <div key={k} className="rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
             <div className="text-sm text-haze">{k}</div>
             <div className="font-display font-bold text-3xl mt-2">{v}</div>
           </div>

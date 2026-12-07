@@ -113,7 +113,7 @@ export default function NewLink() {
       <main id="content" className="max-w-xl mx-auto px-5 pt-12 pb-24">
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">Your link is ready</h1>
         <p className="mt-3 text-haze text-lg leading-relaxed">Send it to anyone who looks out for you. They choose what to pay and how much. It arrives like any other payment.</p>
-        <div className="mt-6 rounded-2xl border border-line p-5" data-testid="share">
+        <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5" data-testid="share">
           <p className="font-display font-bold break-all">{done.url}</p>
           <pre className="mt-3 whitespace-pre-wrap text-sm text-haze font-sans leading-relaxed">{text}</pre>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -173,7 +173,7 @@ export default function NewLink() {
         )}
 
         {list.length < MAX ? (
-          <div className="mt-4 rounded-2xl border border-line p-4" role="group" aria-label="Add something">
+          <div className="mt-4 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4" role="group" aria-label="Add something">
             <div className="grid grid-cols-4 gap-2">
               {tabs.map((t) => (
                 <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => pickTab(t.key)}
@@ -231,7 +231,7 @@ export default function NewLink() {
       </section>
 
       {list.length > 0 && (
-        <section className="mt-10 rounded-2xl border border-line p-5">
+        <section className="mt-10 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
           {err && !item && <p className="text-bad text-sm mb-3" role="alert">{err}</p>}
           <button type="button" onClick={create} disabled={busy !== null || name.trim().length < 2}
             className="w-full h-12 rounded-xl bg-cta text-oncta font-display font-bold hover:brightness-105 active:brightness-95 disabled:opacity-50">
