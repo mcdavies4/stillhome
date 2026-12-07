@@ -30,14 +30,14 @@ export default async function Page() {
           ["Share your link", "Send it on WhatsApp or anywhere. Anyone can pay, with no account and nothing to download."],
           ["It arrives", "Your token or top-up is delivered in seconds. You get told who paid. If anything fails, the person who paid is refunded automatically."],
         ].map(([t, d]) => (
-          <li key={t} className="rounded-2xl border border-line p-4">
+          <li key={t} className="rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4">
             <p className="font-display font-bold">{t}</p>
             <p className="text-haze text-sm leading-relaxed mt-1">{d}</p>
           </li>
         ))}
       </ol>
 
-      <div className="mt-8 rounded-2xl border border-line p-5">
+      <div className="mt-8 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
         <p className="font-display font-bold">Your privacy</p>
         <p className="text-haze text-sm leading-relaxed mt-1.5">People see only the name you choose and the last four digits of your meter or number. Never the full number, and never the name on the account. You can pause or delete your link at any time.</p>
       </div>

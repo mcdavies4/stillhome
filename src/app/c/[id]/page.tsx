@@ -104,7 +104,7 @@ export default function CollectPage({ params }: { params: Promise<{ id: string }
           ? <Mine v={v} onReset={() => { forgetJoined(id); setEntryKey(null); load(null, null); }} />
           : <Join v={v} onJoined={(e) => { rememberJoined(id, e); setEntryKey(e); load(null, e); }} />}
 
-      <div className="mt-10 rounded-2xl border border-line p-5">
+      <div className="mt-10 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
         <p className="font-display font-bold">Need help?</p>
         <p className="text-haze text-sm leading-relaxed mt-1.5">Email <a className="text-tungsten underline underline-offset-2" href="mailto:nolgichq@gmail.com">nolgichq@gmail.com</a>{wa ? " or message us on WhatsApp" : ""}.</p>
         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-11 px-5 items-center rounded-xl border border-paper/25 font-semibold hover:bg-sunk">Message us on WhatsApp</a>}
@@ -270,7 +270,7 @@ function Join({ v, onJoined }: { v: PfcView; onJoined: (entryKey: string) => voi
       <p className="mt-3 text-haze leading-relaxed">Choose what you want and enter your number. Nothing for you to pay. {v.makerName} pays for everyone once the list is ready.</p>
       <p className="mt-1 text-sm text-haze">{v.count} of {v.maxPeople} places taken.</p>
 
-      <div className="mt-6 rounded-2xl border border-line p-4" role="group" aria-label="Choose yours">
+      <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-4" role="group" aria-label="Choose yours">
         {tabs.length > 1 && (
           <div className={`grid gap-2 ${tabs.length >= 5 ? "grid-cols-3 sm:grid-cols-5" : tabs.length === 4 ? "grid-cols-4" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
             {tabs.map((t) => (
@@ -411,7 +411,7 @@ function Owner({ v, ownerKey, reload }: { v: PfcView; ownerKey: string; reload: 
       </p>
 
       {listOpen && (
-        <div className="mt-6 rounded-2xl border border-line p-5">
+        <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
           <p className="font-display font-bold">Share your link</p>
           <p className="text-sm text-haze break-all mt-1">{link}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -447,7 +447,7 @@ function Owner({ v, ownerKey, reload }: { v: PfcView; ownerKey: string; reload: 
       ) : listOpen ? <p className="mt-7 text-haze" role="status">Nobody has joined yet. This page updates by itself.</p> : null}
 
       {listOpen && entries.length > 0 && (
-        <section className="mt-6 rounded-2xl border border-line p-5" aria-labelledby="sum">
+        <section className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5" aria-labelledby="sum">
           <h2 id="sum" className="font-display font-bold text-xl">What you&rsquo;ll pay</h2>
           <dl className="mt-3 text-sm space-y-1.5">
             <div className="flex justify-between"><dt className="text-haze">Bills</dt><dd className="num">{pfmMoney(v.amount ?? 0)}</dd></div>

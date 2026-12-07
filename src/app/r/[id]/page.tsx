@@ -201,7 +201,7 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
           </div>
           )}
           {v.owner && !give ? (
-            <div className="mt-6 rounded-2xl border border-line p-5">
+            <div className="mt-6 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
               <p className="font-display font-bold">This is your request</p>
               <p className="text-haze text-sm leading-relaxed mt-1.5">Nobody has paid yet. Send the link to the person who will pay. Your tokens appear on this page once they do.</p>
               {v.canCancel && <button type="button" onClick={cancel} className="mt-3 h-11 px-5 rounded-xl border border-paper/25 font-semibold hover:bg-sunk">Cancel this request</button>}
@@ -230,7 +230,7 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
       {showTokens && v.status === "done" && <p className="mt-6 text-sm text-haze">Save this page. It is the only place your tokens live, along with the email we sent if you gave one.</p>}
       {v.owner && !payable && err && <p className="text-bad text-sm mt-4" role="alert">{err}</p>}
 
-      <div className="mt-10 rounded-2xl border border-line p-5">
+      <div className="mt-10 rounded-[24px] ring-1 ring-line bg-panel shadow-card p-5">
         <p className="font-display font-bold">Need help?</p>
         <p className="text-haze text-sm leading-relaxed mt-1.5">Email <a className="text-tungsten underline underline-offset-2" href="mailto:nolgichq@gmail.com">nolgichq@gmail.com</a>{wa ? " or message us on WhatsApp" : ""}.</p>
         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-11 px-5 items-center rounded-xl border border-paper/25 font-semibold hover:bg-sunk">Message us on WhatsApp</a>}
