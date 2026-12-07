@@ -91,7 +91,7 @@ export default function ExamOrderPage() {
       {pins.length > 0 && (
         <div className="mt-6 space-y-3">
           {pins.map((p, i) => (
-            <div key={i} className="rounded-3xl border border-line bg-panel p-5">
+            <div key={i} className="rounded-[28px] bg-panel p-5 ring-1 ring-line shadow-card">
               <p className="text-sm text-haze">{p.label}</p>
               <p className="font-mono font-medium text-2xl sm:text-3xl tracking-[0.06em] break-all mt-2 text-tungsten num">{p.value}</p>
               <button type="button" onClick={() => copy(`${p.label}${i}`, p.value)}
@@ -103,7 +103,7 @@ export default function ExamOrderPage() {
         </div>
       )}
 
-      <dl className="mt-8 rounded-3xl bg-sunk p-5 space-y-2 text-[15px]">
+      <dl className="mt-8 rounded-[28px] bg-panel p-5 ring-1 ring-line shadow-card space-y-2 text-[15px]">
         <div className="flex justify-between gap-4"><dt className="text-haze">Order</dt><dd className="num">{order.id.slice(0, 8)}</dd></div>
         <div className="flex justify-between gap-4"><dt className="text-haze">Item</dt><dd className="text-right">{order.biller_name}</dd></div>
         <div className="flex justify-between gap-4"><dt className="text-haze">{order.identifier_label}</dt><dd className="num">{order.identifier}</dd></div>
