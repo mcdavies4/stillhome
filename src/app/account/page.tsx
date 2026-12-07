@@ -304,12 +304,12 @@ export default function Account() {
           </div>
 
           {balance !== null && wallet && (
-            <section aria-labelledby="acct-balance" className="relative mt-6 overflow-hidden rounded-[28px] p-6 sm:p-7 text-paper bg-[linear-gradient(135deg,#1d2a6b_0%,#121a45_55%,#0b1026_100%)] ring-1 ring-white/10 shadow-[0_24px_60px_-20px_rgba(29,42,107,0.8)]">
+            <section aria-labelledby="acct-balance" className="relative mt-6 overflow-hidden rounded-[28px] p-6 sm:p-7 text-white bg-[linear-gradient(135deg,#1d2a6b_0%,#121a45_55%,#0b1026_100%)] ring-1 ring-white/10 shadow-[0_24px_60px_-20px_rgba(29,42,107,0.8)]">
               <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-cta/25 blur-3xl" />
               <span aria-hidden="true" className="pointer-events-none absolute -left-10 -bottom-24 h-48 w-48 rounded-full bg-tungsten/30 blur-3xl" />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-paper/60">Nolgic wallet</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">Nolgic wallet</p>
                   <p id="acct-balance" className="mt-2 font-display font-extrabold text-[2.6rem] leading-none sm:text-5xl num">{naira(balance)}</p>
                 </div>
                 <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cta text-oncta font-display font-extrabold">₦</span>
@@ -319,8 +319,8 @@ export default function Account() {
               )}
               <div className="relative mt-6 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-paper/60">Fund by bank transfer</p>
-                  {wallet.bank_name && <p className="text-xs text-paper/70">{wallet.bank_name}</p>}
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">Fund by bank transfer</p>
+                  {wallet.bank_name && <p className="text-xs text-white/80">{wallet.bank_name}</p>}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <p className="font-display font-bold text-xl tracking-[0.12em] num">{wallet.account_number}</p>
@@ -334,7 +334,7 @@ export default function Account() {
                     <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-cta text-oncta text-lg font-bold">+</span>Top up
                   </a>
                 ) : (
-                  <span className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.04] py-3 text-xs font-semibold text-paper/50">
+                  <span className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.04] py-3 text-xs font-semibold text-white/60">
                     <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">+</span>Bank only
                   </span>
                 )}
