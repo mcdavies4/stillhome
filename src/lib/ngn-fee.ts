@@ -87,7 +87,15 @@ export function promoPct(now: number = Date.now()): number {
 }
 
 export function ngnServiceFee(amountNgn: number, kind: FeeKind = "electricity"): number {
-  const { pct, min, max } = feeSettingsFor(kind);
+  return serviceFeeFrom(amountNgn, kind);
+}
+
+/**
+ * Same fee as ngnServiceFee, but from settings the caller already has (the home page gets them from
+ * /api/config, which reads the admin rules). Falls back to this server's own settings when none are given.
+ */
+export function serviceFeeFrom(amountNgn: number, kind: FeeKind = "electricity", fees?: Partial<Record<FeeKind, FeeSettings>>): number {
+  const { pct, min, max } = fees?.[kind] ?? feeSettingsFor(kind);
   const raw = Math.round((Number(amountNgn) * pct) / 100);
   const service = Math.min(max, Math.max(min, raw));
   const off = promoPct();
