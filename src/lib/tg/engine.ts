@@ -638,11 +638,14 @@ async function pay(c: Ctx) {
 
 async function sendPayLink(c: Ctx, o: { id: string; url: string; total: number }, first = false) {
   const text = first
-    ? `Tap below to pay <b>${naira(o.total)}</b> securely with card, bank transfer or USSD.\n\nThe moment your payment is confirmed I'll send your order here. You don't need to do anything else.`
+    ? (walletOnly()
+      ? `Tap below to open your order and pay <b>${naira(o.total)}</b> from your Nolgic wallet. You'll sign in and enter your wallet PIN there.\n\nThe moment your payment is confirmed I'll send your order here. You don't need to do anything else.`
+      : `Tap below to pay <b>${naira(o.total)}</b> securely with card, bank transfer or USSD.\n\nThe moment your payment is confirmed I'll send your order here. You don't need to do anything else.`)
     : `Here is your payment link again for <b>${naira(o.total)}</b>.`;
   // Offer the wallet only when the balance already covers this order, so nobody is sent to a payment they can't make from it.
   const bal = c.d.flags.wallet && c.user.email ? await c.d.walletBalance(c.user.email).catch(() => 0) : 0;
-  const walletRow: Keyboard = bal >= o.total ? [[{ text: `👛 Pay ${naira(o.total)} from wallet`, data: `wpay:${o.id}` }]] : [];
+  // Wallet-only: the wallet is paid on the order page (PIN), so the in-chat wallet button is not offered.
+  const walletRow: Keyboard = !walletOnly() && bal >= o.total ? [[{ text: `👛 Pay ${naira(o.total)} from wallet`, data: `wpay:${o.id}` }]] : [];
   await say(c, text, [
     [{ text: `💳 Pay ${naira(o.total)}`, url: o.url }],
     ...walletRow,

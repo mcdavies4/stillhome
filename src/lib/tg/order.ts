@@ -21,19 +21,18 @@ import { BACK_SOON_MESSAGE } from "@/lib/back-soon";
 import { pfmNoValidate, pfmIsExam } from "@/lib/payforme-shared";
 import { checkExamItem } from "@/lib/payforme";
 import { tagRep } from "@/lib/rep";
-import { walletOnly, WALLET_ONLY_MESSAGE } from "@/lib/wallet-only";
+import { walletOnly } from "@/lib/wallet-only";
 import type { CreateResult, Item } from "./engine";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 const MAX_OPEN_UNPAID = 4;
 
 export async function createTelegramOrder(i: { chatId: number; email: string; item: Item; identifier: string; amount: number; gift?: { note: string; from: string }; rep?: string | null }): Promise<CreateResult> {
-  // Wallet-only: the bot cannot create a card or bank payment link. Nothing is created here.
-  if (walletOnly()) return { ok: false, error: WALLET_ONLY_MESSAGE };
   try {
     const country = getCountry("NG");
     const rail = ngnPayProvider();
-    if (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured()) {
+    // Wallet-only: no card provider is needed. The customer pays from the order page on the web.
+    if (!walletOnly() && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
       return { ok: false, error: "Payments aren't available yet. Please check back soon." };
     }
     const amount = Math.round(Number(i.amount));
@@ -144,6 +143,8 @@ export async function createTelegramOrder(i: { chatId: number; email: string; it
     if (i.rep) await tagRep(order.id, i.rep);
 
     const app = process.env.NEXT_PUBLIC_APP_URL!;
+    // Wallet-only: the order page takes the wallet PIN and pays from the wallet. No card link is created.
+    if (walletOnly()) return { ok: true, url: `${app}/order/${order.id}`, orderId: order.id, total };
     if (rail === "flutterwave") {
       const fw = await flwInitialize({
         email: i.email, name, amountNgn: total, orderId: order.id,
