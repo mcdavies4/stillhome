@@ -41,7 +41,7 @@ export default function WalletPill() {
     <Link
       href="/account#topup"
       aria-label={`Wallet balance ${amount}. Top up`}
-      className={`inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-3 font-display font-semibold text-paper hover:brightness-110 ${low ? "border-amber-500/70 bg-amber-500/10" : "border-tungsten/60 bg-tungsten/10"}`}
+      className={`hidden sm:inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-3 font-display font-semibold text-paper hover:brightness-110 ${low ? "border-amber-500/70 bg-amber-500/10" : "border-tungsten/60 bg-tungsten/10"}`}
     >
       <span className="hidden sm:inline text-haze text-xs">{low ? "Low balance" : "Wallet"}</span>
       <span className="num">{amount}</span>
