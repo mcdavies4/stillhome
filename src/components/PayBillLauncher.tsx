@@ -11,7 +11,7 @@ export default function PayBillLauncher() {
     <Link
       href="/bot"
       aria-label="Pay a bill: electricity, TV, airtime or data"
-      className="fixed left-4 bottom-4 sm:bottom-5 z-50 h-14 w-14 sm:w-auto sm:pl-4 sm:pr-5 rounded-full bg-panel border-2 border-cta text-paper font-display font-bold shadow-card flex items-center justify-center sm:justify-start gap-2 hover:brightness-110 active:brightness-95"
+      className="fixed left-4 bottom-4 sm:bottom-5 z-50 h-14 w-14 sm:w-auto sm:pl-4 sm:pr-5 rounded-full bg-panel border-2 border-cta text-paper font-display font-bold shadow-card hidden sm:flex items-center justify-center sm:justify-start gap-2 hover:brightness-110 active:brightness-95"
     >
       <span aria-hidden="true" className="text-cta text-lg leading-none">₦</span>
       <span className="hidden sm:inline">Pay a bill</span>
