@@ -37,7 +37,13 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-night text-paper font-body antialiased; font-feature-settings: "ss01", "kern"; }
+body {
+  @apply bg-night text-paper font-body antialiased;
+  font-feature-settings: "ss01", "kern";
+  /* Soft amber light from the top of every page, so the app reads as one surface */
+  background-image: radial-gradient(900px 480px at 50% -160px, rgb(var(--cta) / 0.14), transparent 70%);
+  background-repeat: no-repeat;
+}
 
 /* Visible keyboard focus everywhere */
 :focus-visible { outline: 2px solid rgb(var(--tungsten)); outline-offset: 2px; border-radius: 6px; }
