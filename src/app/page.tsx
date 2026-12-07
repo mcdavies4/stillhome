@@ -45,6 +45,8 @@ const NGN_ENABLED = process.env.NEXT_PUBLIC_NGN_PAY_ENABLED === "1";
 // shows UK / Ghana as "coming soon".
 const UK_ENABLED = process.env.NEXT_PUBLIC_UK_PAY_ENABLED === "1";
 const GH_ENABLED = process.env.NEXT_PUBLIC_GH_ENABLED === "1";
+// How naira bills are paid, in words. Wallet-only mode pays from the Nolgic wallet; otherwise the card and bank options apply.
+const NGN_HOW = walletOnly() ? "from your Nolgic wallet" : "by card, bank transfer or USSD";
 const ANY_PAY = NGN_ENABLED || UK_ENABLED;
 const DOMESTIC = !UK_ENABLED;
 const FEE_RANGE = ngnFeeRange();
@@ -132,7 +134,7 @@ const FAQS_DIASPORA = [
   { q: "Can I pay for DSTV or GOTV from abroad?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay by card. The decoder is credited within seconds — no one in Nigeria needs to queue or do anything." },
   { q: "How do I buy MTN, Airtel or Glo airtime from the UK?", a: "Select the network, enter the phone number and amount, and pay in pounds. The airtime lands on the phone instantly. Data bundles work the same way." },
   ...(NGN_ENABLED ? [
-    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay by card, bank transfer or USSD. The token or top-up is delivered in seconds, with the same name-check and automatic refund if delivery fails." },
+    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay " + NGN_HOW + ". The token or top-up is delivered in seconds, with the same name-check and automatic refund if delivery fails." },
   ] : []),
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
   { q: "What happens if delivery fails?", a: "You're refunded automatically and in full. You can never pay for something that wasn't delivered." },
@@ -141,7 +143,7 @@ const FAQS_DIASPORA = [
 
 const FAQS_DOMESTIC = [
   { q: "Where does Nolgic work?", a: "Nigeria. Pay in naira for electricity, TV, airtime and data on any Nigerian meter, decoder or phone number." },
-  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay by card, bank transfer or USSD and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
+  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay " + NGN_HOW + " and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
   { q: "Can I pay for DSTV or GOTV?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay. The decoder is credited within seconds." },
   { q: "How do I buy MTN, Airtel or Glo airtime and data?", a: "Select the network, enter the phone number and the amount, and pay. The airtime or data lands on the phone instantly." },
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
@@ -157,7 +159,7 @@ const BILLS_ON = PFM_ON && process.env.NEXT_PUBLIC_BILLSLINK_ENABLED === "1";
 // Questions about the features beyond one bill, so people who search for them find them.
 const FAQS_MORE = [
   ...(PFM_ON ? [
-    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira by card, bank transfer or USSD. Your tokens and top-ups arrive in seconds." },
+    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira " + NGN_HOW + ". Your tokens and top-ups arrive in seconds." },
     ...(BILLS_ON ? [{ q: "What is a bills link?", a: "One permanent link for your light, TV, airtime and data. You add your meter, smartcard or number once and share the link with family and friends. Whenever they want to help, they open it, choose what to pay and how much, and pay in naira. It is delivered to you in seconds. They see only your name and the last four digits, never the full number, and you can pause or delete the link at any time." }] : []),
     { q: "How do I run a giveaway for many people?", a: "If you have everyone's numbers, add them on the giveaway page and pay once. If you don't, make a giveaway link: share it, each person picks their own light, airtime, data or TV and enters their own number, then you check the list, remove anyone you don't know, and pay once. Each person is delivered separately and sees their own token. You choose how long the link stays open: 7, 14 or 30 days. Nothing is charged until you close the list and pay." },
   ] : []),
@@ -442,7 +444,7 @@ export default function Home() {
   }
 
   const heroSub = DOMESTIC
-    ? "Pay in naira by card, bank transfer or USSD. You see the name on the meter or smartcard before any money moves."
+    ? "Pay in naira " + NGN_HOW + ". You see the name on the meter or smartcard before any money moves."
     : null;
   const payLine = NGN_ENABLED
     ? "Pay in pounds from the UK, or in naira from inside Nigeria. You see who you’re paying before any money moves."
@@ -456,7 +458,7 @@ export default function Home() {
       code: "NG", name: "Nigeria",
       text: "Electricity from every major DisCo, DStv, GOtv and StarTimes, plus airtime and data on every network.",
       status: NGN_ENABLED && UK_ENABLED ? "Pay in £ from abroad, or in ₦ from inside Nigeria"
-        : NGN_ENABLED ? "Pay in ₦ by card, bank transfer or USSD"
+        : NGN_ENABLED ? "Pay in ₦ " + NGN_HOW
         : UK_ENABLED ? "Pay in £ from abroad"
         : "Opening soon",
       live: ANY_PAY,
