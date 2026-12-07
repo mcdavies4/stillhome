@@ -852,8 +852,9 @@ export default function Home() {
                 )}
                 {inNgn && walletBal !== null && billAmount > 0 && walletBal >= ngnTotal && !(REPEAT_ON && repeatMonthly) && (
                   showPin ? (
-                    <div className="mt-3 rounded-2xl border border-line bg-panel p-4">
-                      <label htmlFor="wallet-pin" className="block text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
+                    <div className="mt-3 rounded-2xl border border-line bg-panel p-4" role="group" aria-labelledby="wallet-pin-title">
+                      <p id="wallet-pin-title" className="text-sm text-haze">Paying {fmtLocal(ngnTotal)} from your wallet</p>
+                      <label htmlFor="wallet-pin" className="mt-1 block text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
                       <input id="wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4}
                         value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
                         className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
@@ -861,6 +862,10 @@ export default function Home() {
                         className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 num">
                         {busy === "pay" ? "Paying from your wallet…" : `Confirm ${fmtLocal(ngnTotal)} payment`}
                       </button>
+                      <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+                        <button type="button" onClick={() => { setShowPin(false); setPinInput(""); }} disabled={busy === "pay"} className="text-haze underline disabled:opacity-40">Cancel</button>
+                        <a href="/account#wallet-pin" className="text-tungsten font-semibold underline">Forgot your PIN?</a>
+                      </div>
                     </div>
                   ) : (
                     <button onClick={() => { setPinInput(""); setShowPin(true); }} disabled={payDisabled}
