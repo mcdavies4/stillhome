@@ -342,7 +342,7 @@ export default function Account() {
                     <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">+</span>Bank only
                   </span>
                 )}
-                <Link href="/" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
+                <Link href="/#pay" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
                   <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-lg">₦</span>Pay a bill
                 </Link>
                 <a href="#acct-activity" className="flex flex-col items-center gap-2 rounded-2xl bg-white/[0.06] py-3 text-xs font-semibold hover:bg-white/10">
