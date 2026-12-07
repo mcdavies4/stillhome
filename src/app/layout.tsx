@@ -17,6 +17,7 @@ import GuidedTour from "@/components/GuidedTour";
 import { Suspense } from "react";
 import { playUrl, telegramUrl } from "@/lib/app-links";
 import { themeInitScript } from "@/lib/theme-time";
+import MobileTabBar from "@/components/MobileTabBar";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? "https://stillhome-ten.vercel.app";
@@ -95,7 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap"
         />
       </head>
-      <body>
+      <body className="pb-[calc(4.25rem+env(safe-area-inset-bottom))] sm:pb-0">
         <a
           href="#content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-cta focus:text-oncta font-semibold"
@@ -168,6 +169,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RecentToast />
         <SupportChat />
         <PayBillLauncher />
+        <MobileTabBar />
         <Analytics />
         <VercelAnalytics />
       </body>
