@@ -305,7 +305,7 @@ export default function Account() {
 
           {balance !== null && wallet && (
             <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl bg-cta text-oncta p-6 shadow-lg">
-              <p className="text-sm font-semibold opacity-80">Nolgic wallet balance</p>
+              <p className="text-sm font-semibold opacity-80">Your wallet balance</p>
               <p id="acct-balance" className="font-display font-extrabold text-4xl sm:text-5xl mt-1 num">{naira(balance)}</p>
               {balance < 1000 && (
                 <p className="mt-3 rounded-xl bg-black/15 p-3 text-sm">Your balance is low. <a href="#topup" className="font-semibold underline">Top up</a> to keep paying in one tap.</p>
@@ -320,8 +320,11 @@ export default function Account() {
                 {wallet.bank_name && <p className="text-sm opacity-80 mt-1">{wallet.bank_name}</p>}
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-oncta text-cta font-display font-bold hover:brightness-110">Top up</a>
+                {!bankFundingOnly() && (
+                  <a href="#topup" className="h-11 inline-flex items-center px-5 rounded-xl bg-oncta text-cta font-display font-bold hover:brightness-110">Top up</a>
+                )}
                 <Link href="/" className="h-11 inline-flex items-center px-5 rounded-xl border border-oncta/40 font-semibold hover:bg-oncta/10">Pay a bill</Link>
+                <a href="#acct-activity" className="h-11 inline-flex items-center px-5 rounded-xl border border-oncta/40 font-semibold hover:bg-oncta/10">Activity</a>
               </div>
             </section>
           )}
