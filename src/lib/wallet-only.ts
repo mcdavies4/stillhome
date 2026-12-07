@@ -3,3 +3,8 @@
 // card and bank-transfer checkouts are refused by the server and hidden on the bill page.
 // Existing orders, refunds and webhooks are not affected.
 export const walletOnly = () => process.env.NEXT_PUBLIC_WALLET_ONLY === "1";
+
+// Bank-transfer-only funding. Off unless NEXT_PUBLIC_BANK_FUNDING_ONLY=1.
+// When on, the wallet is funded only by bank transfer to the customer's own account number (BIA):
+// card top-ups are refused by the server and hidden on the account page.
+export const bankFundingOnly = () => process.env.NEXT_PUBLIC_BANK_FUNDING_ONLY === "1";

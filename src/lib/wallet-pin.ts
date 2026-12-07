@@ -62,3 +62,15 @@ export async function verifyWalletPin(email: string, pin: string): Promise<"ok" 
   if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) return "locked";
   return (await checkPinRow(row, pin, email)) ? "ok" : "wrong";
 }
+
+// Reset a forgotten PIN. Only call after the customer has proved they own the email (emailed code).
+export async function resetWalletPin(email: string, pin: string): Promise<"set"> {
+  if (!isValidPin(pin)) throw new Error("PIN must be 4 digits");
+  const salt = randomBytes(16).toString("hex");
+  const pin_hash = await hashPin(pin, salt);
+  const { error } = await supabaseAdmin().from("wallet_pins").upsert({
+    email, pin_hash, pin_salt: salt, wrong_tries: 0, locked_until: null, updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(`Could not save PIN: ${error.message}`);
+  return "set";
+}

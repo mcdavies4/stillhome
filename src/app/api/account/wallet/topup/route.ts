@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { accountsEnabled, sessionEmail, sameOrigin } from "@/lib/account";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { rateLimit } from "@/lib/ratelimit";
+import { bankFundingOnly } from "@/lib/wallet-only";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   if (!paystackConfigured()) return NextResponse.json({ error: "Card top-ups aren't available yet." }, { status: 503 });
+  if (bankFundingOnly()) return NextResponse.json({ error: "Fund your wallet by bank transfer to your Nolgic account number." }, { status: 400 });
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
