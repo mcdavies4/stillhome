@@ -366,7 +366,7 @@ export default function Account() {
                 {activity.map((a, i) => {
                   const credit = a.kind === "credit";
                   return (
-                    <li key={i} className="flex items-center gap-3 rounded-2xl bg-panel px-4 py-3 ring-1 ring-line">
+                    <li key={i} className="flex items-center gap-3 rounded-2xl bg-panel py-3 pl-4 pr-20 ring-1 ring-line sm:pr-4">
                       <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-display font-bold ${credit ? "bg-ok/15 text-ok" : "bg-paper/10 text-paper"}`}>
                         {credit ? "↓" : "↑"}
                       </span>
