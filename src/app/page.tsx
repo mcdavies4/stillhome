@@ -522,7 +522,7 @@ export default function Home() {
 
         {/* The real payment form */}
         <div id="pay" className="scroll-mt-24 w-full lg:sticky lg:top-24">
-          <div className="bg-panel border border-line rounded-3xl shadow-card">
+          <div className="bg-panel ring-1 ring-line rounded-[28px] shadow-card">
             <div className="p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display font-bold text-xl">Pay a bill</h2>
@@ -927,7 +927,7 @@ export default function Home() {
             )}
           </div>
 
-          <div className="rounded-3xl border border-line bg-panel p-7 sm:p-8 shadow-sm rotate-[-1.5deg]">
+          <div className="rounded-[28px] ring-1 ring-line bg-panel p-7 sm:p-8 shadow-card rotate-[-1.5deg]">
             <p className="font-display font-bold text-xl">Payment receipt</p>
             <p className="text-haze text-sm mt-1">Nolgic · naira</p>
             <dl className="mt-6 divide-y divide-line text-[15px]">
