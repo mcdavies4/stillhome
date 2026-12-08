@@ -17,7 +17,7 @@ import { BACK_SOON_MESSAGE } from "@/lib/back-soon";
 import { planFeeWaiver, commitFeeWaiver, cleanRef } from "@/lib/referral";
 import { cleanRep, tagRep } from "@/lib/rep";
 import { createPendingPlan, recurringEnabled } from "@/lib/recurring";
-import { readSession } from "@/lib/account";
+import { sessionEmail } from "@/lib/account";
 import { payOrderFromWallet } from "@/lib/wallet-pay";
 import { walletOnly } from "@/lib/wallet-only";
 import { verifyWalletPin } from "@/lib/wallet-pin";
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
       if (walletOnly() && !wallet) {
         return NextResponse.json({ error: "Pay from your Nolgic wallet. Card and bank payments are paused." }, { status: 400 });
       }
-      if (wallet && readSession(req.headers.get("cookie")) !== b.email) {
+      if (wallet && sessionEmail(req) !== b.email) {
         return NextResponse.json({ error: "Sign in to pay from your wallet." }, { status: 401 });
       }
       // Wallet payments need the customer's 4-digit wallet PIN. Checked before any order is created.
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
         email: b.email,
         identifier,
         amountNgn: totalNgn,
-        signedInEmail: readSession(req.headers.get("cookie")),
+        signedInEmail: sessionEmail(req),
       });
       if (!controlsN.ok) {
         if (controlsN.alert) {
