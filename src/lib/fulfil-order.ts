@@ -203,6 +203,23 @@ export async function fulfilClaimedOrder(order: ClaimedOrder, hooks: FulfilHooks
       }
     }
 
+    // Electricity bought but no token came back: the provider has no status check to fetch it later, so
+    // don't mark it fulfilled. Send it to review with the reference. Do not refund: the meter was charged.
+    const isElectricity = order.item_code === "prepaid" || order.item_code === "postpaid";
+    if (!token && isElectricity) {
+      await db.from("orders").update({
+        status: "needs_review",
+        flw_token: null,
+        error: `Purchase went through but no token was returned. Reference ${reference}. Get the token from the provider and enter it on the order.`,
+      }).eq("id", order.id);
+      alertFounder(
+        "Electricity bought, token missing",
+        `Order ${order.id} (${order.biller_name}, meter ${order.identifier}) was charged, but no token came back. Reference ${reference}. Get the token from the provider.`
+      );
+      await deliver(null);
+      return { outcome: "fulfilled" };
+    }
+
     await db.from("orders").update({ status: "fulfilled", flw_token: token }).eq("id", order.id);
     await deliver(token);
     return { outcome: "fulfilled" };
