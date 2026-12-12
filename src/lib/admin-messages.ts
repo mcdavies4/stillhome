@@ -1,0 +1,74 @@
+// Admin messaging: pick recipients (everyone who has ordered, past buyers, or emails you type),
+// drop anyone who opted out, and build the email. Every message carries a one-click unsubscribe link.
+import { supabaseAdmin } from "@/lib/supabase";
+import { buyerEmails } from "@/lib/buyers";
+import { removeOptedOut, optoutUrl } from "@/lib/plan-manage";
+import { shell, esc } from "@/lib/mailer";
+import { THANK_YOU_FROM } from "@/lib/thank-you-email";
+
+export type Audience = "everyone" | "buyers" | "chosen";
+export const AUDIENCES: Audience[] = ["everyone", "buyers", "chosen"];
+export const MAX_RECIPIENTS = 2000;
+
+const PAGE = 1000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Every email that has ever placed a non-test order (same list as the "all" customer export). */
+async function everyCustomerEmail(): Promise<string[]> {
+  const db = supabaseAdmin();
+  const set = new Set<string>();
+  let withTest = true;
+  for (let from = 0; ; from += PAGE) {
+    const cols = withTest ? "email,is_test" : "email";
+    const { data, error } = await db.from("orders").select(cols as any).order("created_at", { ascending: true }).range(from, from + PAGE - 1);
+    if (error && withTest && /is_test/.test(error.message ?? "")) { withTest = false; from -= PAGE; continue; }
+    if (error) throw new Error("orders query failed");
+    const rows = ((data ?? []) as unknown) as { email: string | null; is_test?: boolean }[];
+    for (const r of rows) {
+      if (r.is_test) continue;
+      const e = (r.email ?? "").trim().toLowerCase();
+      if (EMAIL_RE.test(e) && !e.endsWith("@example.com")) set.add(e);
+    }
+    if (rows.length < PAGE) break;
+  }
+  return Array.from(set);
+}
+
+/** Splits the typed list on spaces, commas, semicolons or new lines. Returns the valid addresses and the rest. */
+export function parseChosen(text: string): { valid: string[]; invalid: string[] } {
+  const parts = text.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const valid = Array.from(new Set(parts.filter((p) => EMAIL_RE.test(p))));
+  const invalid = parts.filter((p) => !EMAIL_RE.test(p));
+  return { valid, invalid };
+}
+
+/** The recipient list for an audience, with opted-out addresses removed. */
+export async function recipientsFor(audience: Audience, chosenText: string): Promise<{ emails: string[]; invalid: string[]; optedOut: number }> {
+  let base: string[] = [];
+  let invalid: string[] = [];
+  if (audience === "everyone") base = await everyCustomerEmail();
+  else if (audience === "buyers") base = await buyerEmails(null, null);
+  else {
+    const p = parseChosen(chosenText);
+    base = p.valid;
+    invalid = p.invalid;
+  }
+  const kept = await removeOptedOut(base);
+  return { emails: kept, invalid, optedOut: base.length - kept.length };
+}
+
+/** The email for one recipient: their own unsubscribe link, the same sender as the other customer emails. */
+export function messageFor(to: string, subject: string, body: string) {
+  const unsub = optoutUrl(to);
+  const paras = body.trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const footer = `<a href="${unsub}" style="color:#999">Unsubscribe</a>`;
+  return {
+    from: THANK_YOU_FROM,
+    reply_to: process.env.CAMPAIGN_REPLY_TO ?? process.env.SUPPORT_EMAIL ?? "nolgichq@gmail.com",
+    to,
+    subject,
+    html: shell({ title: subject, bodyHtml: paras, footerHtml: footer }),
+    text: `${body.trim()}\n\n—\nUnsubscribe: ${unsub}`,
+    headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
+}
