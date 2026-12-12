@@ -5,6 +5,7 @@
 // Auth: ADMIN_PASSWORD, kept in sessionStorage for the tab session only.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Messages from "./messages-tab";
 
 type Win = {
   orders: number; delivered_ngn: number; fee_ngn: number; collected_ngn: number;
@@ -114,7 +115,7 @@ export default function Admin() {
       setErr("Couldn't export customers. Check the dates and try again.");
     }
   }
-  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "pricing" | "health">("overview");
+  const [tab, setTab] = useState<"overview" | "orders" | "wallets" | "pricing" | "health" | "messages">("overview");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -217,6 +218,7 @@ export default function Admin() {
         {tabBtn("wallets", "Wallets")}
         {tabBtn("pricing", "Pricing")}
         {tabBtn("health", "Health")}
+        {tabBtn("messages", "Messages")}
       </div>
 
 
@@ -227,6 +229,7 @@ export default function Admin() {
       {tab === "wallets" && <Wallets api={api} />}
       {tab === "pricing" && <><Pricing api={api} /><ProductPrices api={api} /></>}
       {tab === "health" && <Health stats={stats} />}
+      {tab === "messages" && <Messages api={api} />}
     </main>
   );
 }
