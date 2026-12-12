@@ -3,6 +3,9 @@ import { ngnFeeSettings, feeSettingsFor, ngnMaxOrder } from "@/lib/ngn-fee";
 import { getCountry } from "@/lib/countries";
 import { loadPricingRules } from "@/lib/pricing-settings";
 import { christmasOn } from "@/lib/seasonal";
+import { cardSurchargeOn } from "@/lib/paystack-fee";
+import { walletOnly } from "@/lib/wallet-only";
+import { ngnPayProvider } from "@/lib/flwpay";
 
 // Public, non-secret checkout settings. The Nolgic mobile app and the home page read this so the fee and the
 // min/max they show always match what the server charges. Loads the saved admin rules first, so the
@@ -13,6 +16,10 @@ export async function GET() {
   return NextResponse.json({
     ngnEnabled: process.env.NEXT_PUBLIC_NGN_PAY_ENABLED === "1",
     christmas: christmasOn(),
+    // Card and bank checkout is offered only when it is switched on and Paystack is the card rail.
+    cardPay: !walletOnly() && ngnPayProvider() === "paystack",
+    // When true, card totals include Paystack's charge (see src/lib/paystack-fee.ts).
+    cardSurcharge: cardSurchargeOn(),
     fee: ngnFeeSettings(),
     fees: { airtime_data: feeSettingsFor("airtime_data"), tv: feeSettingsFor("tv"), electricity: feeSettingsFor("electricity") },
     minNgn: ng.minDomestic ?? ng.minLocal,

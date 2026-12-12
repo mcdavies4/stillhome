@@ -10,6 +10,7 @@ export function paystackCardFee(amountNgn: number): number {
   return Math.round(Math.min(2000, amountNgn * 0.015 + flat));
 }
 
+// NEXT_PUBLIC_ so the website and the app read the same switch (both show the same card total).
 export function cardSurchargeOn(): boolean {
-  return (process.env.PAYSTACK_CARD_SURCHARGE ?? "").trim() === "1";
+  return (process.env.NEXT_PUBLIC_PAYSTACK_CARD_SURCHARGE ?? "").trim() === "1";
 }

@@ -178,7 +178,7 @@ export async function POST(req: Request) {
       // A friend’s invite or an earned credit can waive the service fee (only when referrals are switched on; otherwise this changes nothing).
       const waiver = await planFeeWaiver({ email: b.email, ref: b.ref, feeNgn: ngnServiceFee(amountNgn, feeKind) });
       const feeNgn = waiver.fee;
-      // Card and bank payers cover Paystack's charge (wallet and transfer do not). Off unless PAYSTACK_CARD_SURCHARGE=1.
+      // Card and bank payers cover Paystack's charge (wallet and transfer do not). Off unless NEXT_PUBLIC_PAYSTACK_CARD_SURCHARGE=1.
       const cardSurchargeNgn = !wallet && !transfer && rail === "paystack" && cardSurchargeOn() ? paystackCardFee(amountNgn + feeNgn) : 0;
       const totalNgn = amountNgn + feeNgn + cardSurchargeNgn;
 
