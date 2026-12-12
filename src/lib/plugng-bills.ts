@@ -59,7 +59,10 @@ async function plugFetch(path: string, init: RequestInit = {}): Promise<{ http: 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
-    const res = await fetch(`${base()}${path}`, {
+    // Plug's documented endpoints live under /api/v1 (e.g. /api/v1/wallet-balance). Add it unless PLUGNG_BASE already has it.
+    const root = base();
+    const api = /\/api\/v1$/.test(root) ? root : `${root}/api/v1`;
+    const res = await fetch(`${api}${path}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${apiKey()}`,
