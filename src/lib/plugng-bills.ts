@@ -1,0 +1,193 @@
+// Plug.ng Business API: electricity (DISCO) client. Validates a meter, buys tokens, and recovers
+// the token through Transaction Status. Routed only when BILLS_PROVIDER_ELECTRICITY=plugng.
+//
+// Documented endpoints used here (Plug Business API, Postman collection):
+//   POST {base}/buy-electricity      body: { service_provider, recipient, amount, reference }
+//                                    reply: token, units, recipient_name, address, processing_fee, status
+//   GET  {base}/transaction-status?reference=&business_reference=
+//                                    status 2 = Successful; is_successful, is_pending, is_failed,
+//                                    bill_details.token
+//   GET  {base}/wallet-balance       balance, locked_balance
+//   Auth: Authorization: Bearer <token>. Bill purchases do NOT need the RSA request signature
+//         (signing is only for payouts, eSIMs, top-ups and gift cards).
+//
+// Safety rules (same as Legitdataway): only a clean 4xx rejection is "not vended" (safe to refund).
+// Timeouts, 5xx and unclear answers go to review. Only a reply that clearly says the vend succeeded
+// with a token counts as delivered. Nothing here refunds on silence.
+//
+// Config (Vercel, set by the owner): PLUGNG_API_KEY (Bearer token), PLUGNG_BASE (optional;
+// defaults to live, set https://business-api-sandbox.plug.ng to test).
+//
+// OPEN ITEMS (from the docs supplied so far):
+//   - PLUGNG_DISCO_CODES: only ekedc, ikedc and aedc are confirmed by the examples. Add the others
+//     from Plug's DISCO list before routing them. Unmapped DISCOs stay on the active provider.
+//   - Minimum and maximum amount per DISCO are not known yet, so no min/max check is applied here.
+//   - Meter validation (validate-recipient) body/response shape is not in the docs supplied yet,
+//     so validation only checks the meter's format. The name comes back from the vend reply.
+
+import { FlwError, type BillerItem, type BillPaymentResult, type ValidateResult } from "@/lib/flutterwave";
+
+const base = () => (process.env.PLUGNG_BASE ?? "https://business-api.plug.ng").trim().replace(/\/+$/, "");
+const apiKey = () => (process.env.PLUGNG_API_KEY ?? "").trim();
+
+/** Our DISCO codes (the codes autosync.ts uses) mapped to Plug's service_provider codes. Confirmed codes only. */
+export const PLUGNG_DISCO_CODES: Record<string, string> = {
+  eko: "ekedc",
+  ikeja: "ikedc",
+  abuja: "aedc",
+  // TODO(plugng): add the rest from Plug's DISCO list (kano, port, ibadan, benin, enugu, jos, kaduna, yola, aba).
+};
+
+export const plugngSupports = (billerCode: string): boolean => billerCode in PLUGNG_DISCO_CODES;
+export const plugngConfigured = (): boolean => !!apiKey();
+
+function notVended(message: string, raw?: unknown): FlwError {
+  const e = new FlwError(message, raw);
+  e.notVended = true;
+  return e;
+}
+
+async function plugFetch(path: string, init: RequestInit = {}): Promise<{ http: number; body: any }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(`${base()}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${apiKey()}`,
+        Accept: "application/json",
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+      },
+      signal: ctrl.signal,
+      cache: "no-store",
+    });
+    const body = await res.json().catch(() => null);
+    return { http: res.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Meter check. Format only for now (see OPEN ITEMS). */
+export async function plugngValidateElectricity(identifier: string, billerCode: string): Promise<ValidateResult> {
+  const ok = plugngSupports(billerCode) && /^\d{11}$/.test(identifier.trim());
+  return {
+    response_code: ok ? "00" : "01",
+    response_message: ok ? "Successful" : "Meter number must be 11 digits and the distributor must be available",
+    name: null,
+    customer: identifier,
+    minimum: 0,
+    maximum: 0,
+    fee: 0,
+  };
+}
+
+/**
+ * Buy electricity. Throws notVended only on a clean rejection or when nothing was sent.
+ * A reply that is not clearly successful with a token goes to review (plain error), never a refund.
+ */
+export async function plugngVendElectricity(params: {
+  billerCode: string;
+  identifier: string;
+  amountLocal: number;
+  reference: string;
+}): Promise<BillPaymentResult> {
+  if (!apiKey()) throw notVended("Plug.ng isn't configured, so nothing was bought.");
+  const service_provider = PLUGNG_DISCO_CODES[params.billerCode];
+  if (!service_provider) throw notVended("This distributor is not available on Plug.ng, so nothing was bought.");
+
+  let r: { http: number; body: any };
+  try {
+    r = await plugFetch("/buy-electricity", {
+      method: "POST",
+      body: JSON.stringify({
+        service_provider,
+        recipient: params.identifier,
+        amount: Math.round(params.amountLocal),
+        reference: params.reference,
+      }),
+    });
+  } catch {
+    throw new FlwError("Plug.ng did not answer in time; the outcome is unknown", null);
+  }
+
+  const b = r.body ?? {};
+  const token = b?.token ?? b?.data?.token ?? null;
+  const okHttp = r.http >= 200 && r.http < 300;
+  const succeeded = okHttp && b?.status !== false && b?.status !== "failed" && !!token;
+
+  if (succeeded) {
+    return {
+      amount: params.amountLocal,
+      flw_ref: params.reference,
+      tx_ref: params.reference,
+      reference: params.reference,
+      extra: `token:${token}`,
+    };
+  }
+  const clearlyRejected = (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429) || b?.status === false;
+  if (clearlyRejected) {
+    const msg = String(b?.message ?? "");
+    throw notVended(`Plug.ng rejected the electricity purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, b);
+  }
+  throw new FlwError(`Plug.ng electricity outcome unclear (HTTP ${r.http})`, b);
+}
+
+/** Catalogue: each mapped DISCO, prepaid or postpaid. Mirrors legitElectricityCatalogue. */
+export function plugngElectricityCatalogue(names: Record<string, { id: number; name: string }>): BillerItem[] {
+  const out: BillerItem[] = [];
+  for (const code of Object.keys(PLUGNG_DISCO_CODES)) {
+    const d = names[code];
+    if (!d) continue;
+    for (const [type, n] of [["prepaid", 1], ["postpaid", 2]] as const) {
+      out.push({
+        id: 900000 + (names[code].id * 10) + n,
+        biller_code: code,
+        item_code: type,
+        name: `${d.name} (${type})`,
+        biller_name: d.name,
+        short_name: code.toUpperCase(),
+        amount: 0,
+        fee: 0,
+        country: "NG",
+        is_airtime: false,
+        label_name: "Meter number",
+      });
+    }
+  }
+  return out;
+}
+
+/** Transaction Status: the only way to recover a token whose reply was lost. */
+export async function plugngStatus(reference: string): Promise<{
+  found: boolean;
+  state: "success" | "failed" | "pending" | "not_found";
+  token: string | null;
+  detail: string;
+}> {
+  const r = await plugFetch(
+    `/transaction-status?reference=${encodeURIComponent(reference)}&business_reference=${encodeURIComponent(reference)}`,
+  );
+  if (r.http === 404) return { found: false, state: "not_found", token: null, detail: "not found" };
+  if (r.http < 200 || r.http >= 300) throw new FlwError(`Plug.ng status unavailable (HTTP ${r.http})`, r.body);
+  const d = r.body?.data ?? r.body ?? {};
+  const token = d?.bill_details?.token ?? null;
+  if (d?.status === 2 || d?.is_successful === true) {
+    return { found: true, state: "success", token: token ? String(token) : null, detail: "successful" };
+  }
+  if (d?.is_failed === true) return { found: true, state: "failed", token: null, detail: "failed" };
+  return { found: true, state: "pending", token: null, detail: "pending" };
+}
+
+/** Wallet balance (NGN). Used for the provider's balance check. */
+export async function plugngBalance(): Promise<number> {
+  const r = await plugFetch("/wallet-balance");
+  if (r.http < 200 || r.http >= 300) throw new FlwError(`Plug.ng balance unavailable (HTTP ${r.http})`, r.body);
+  const n = Number(r.body?.data?.balance ?? r.body?.balance);
+  if (!Number.isFinite(n)) throw new FlwError("Plug.ng balance reply was unreadable", r.body);
+  return n;
+}
+
+/** Reference for an electricity vend. "PLG" keeps it apart from every other provider. */
+export const plugngReference = (orderId: string): string => `PLG${orderId.replace(/-/g, "").toLowerCase()}`;
+export const isPlugngReference = (ref: string): boolean => /^PLG[0-9a-f]{32}$/i.test(ref);
