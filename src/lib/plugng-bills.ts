@@ -196,6 +196,30 @@ export async function plugngBalance(): Promise<number> {
   return n;
 }
 
+/**
+ * Balance for the admin wallet card. Tries the live read first and saves it. If Plug.ng cannot answer,
+ * it shows the last balance that was read live, marked as not live, so the card still shows a number.
+ * Purchase decisions keep using plugngBalance() (live only).
+ */
+export async function plugngBalanceReport(): Promise<{ balance: number; live: boolean; updatedAt: string | null }> {
+  try {
+    const balance = await plugngBalance();
+    const now = new Date().toISOString();
+    try {
+      const { supabaseAdmin } = await import("@/lib/supabase");
+      await supabaseAdmin().from("provider_balances").upsert({ provider: "plugng", balance, currency: "NGN", source: "live", updated_at: now });
+    } catch (e) {
+      console.error("[plugng] could not save balance", (e as any)?.message ?? e);
+    }
+    return { balance, live: true, updatedAt: now };
+  } catch (liveErr) {
+    const { supabaseAdmin } = await import("@/lib/supabase");
+    const { data } = await supabaseAdmin().from("provider_balances").select("balance,updated_at").eq("provider", "plugng").maybeSingle();
+    if (!data) throw liveErr;
+    return { balance: Number(data.balance), live: false, updatedAt: String(data.updated_at) };
+  }
+}
+
 /** Reference for an electricity vend. "PLG" keeps it apart from every other provider. */
 export const plugngReference = (orderId: string): string => `PLG${orderId.replace(/-/g, "").toLowerCase()}`;
 export const isPlugngReference = (ref: string): boolean => /^PLG[0-9a-f]{32}$/i.test(ref);

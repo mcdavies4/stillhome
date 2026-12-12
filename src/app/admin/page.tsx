@@ -24,7 +24,7 @@ type Stats = {
   topBillers: { name: string; orders: number; ngn: number }[];
   attention: Brief[];
   recentFailures: Brief[];
-  wallets: { provider?: string; currency: string; balance: number | null; low: number; ok: boolean; error: string | null }[];
+  wallets: { provider?: string; currency: string; balance: number | null; low: number; ok: boolean; error: string | null; note?: string | null }[];
   health: {
     bills_provider: string; bills: string; vtpass_phone: boolean;
     flutterwave: string; paystack: string; stripe: string; resend: string;
@@ -254,6 +254,7 @@ function Overview({ stats, api, reload }: { stats: Stats; api: Api; reload: () =
             {w.balance === null
               ? <p className="text-bad text-sm">Couldn’t read balance{w.error ? `: ${w.error}` : ""}</p>
               : <p className="font-display font-extrabold text-3xl">{w.currency === "NGN" ? ngn(w.balance) : `${w.balance.toLocaleString()} ${w.currency}`}</p>}
+            {w.note && <p className="text-xs text-haze mt-1">{w.note}</p>}
             <p className={`text-sm mt-1 ${w.ok ? "text-haze" : "text-bad font-semibold"}`}>
               {w.ok ? `Alert level ${w.currency === "NGN" ? ngn(w.low) : w.low.toLocaleString()}` : w.balance !== null ? "Below alert level — top up" : ""}
             </p>
