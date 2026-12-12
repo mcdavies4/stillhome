@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { TABS, type TabBiller } from "@/lib/bill-tabs";
 import { feeKindOf, ngnServiceFee } from "@/lib/ngn-fee";
+import { paystackCardFee, cardSurchargeOn } from "@/lib/paystack-fee";
 import { readRef } from "@/lib/referral-client";
 import ExamFlow from "@/components/bot/ExamFlow";
 import BulkFlow from "@/components/bot/BulkFlow";
@@ -66,6 +67,10 @@ export default function BillBot() {
   const finalAmount = fixed ? item!.amount : amount ?? 0;
   const fee = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
   const total = finalAmount + fee;
+  // The bot always pays by card, so it shows the card total: the Paystack fee is added when the card surcharge is on.
+  // This matches the server (/api/checkout adds the same fee), so the price shown is the price charged.
+  const cardFee = cardSurchargeOn() && total > 0 ? paystackCardFee(total) : 0;
+  const cardTotal = total + cardFee;
 
   // Which question is on screen now.
   const step: "tab" | "provider" | "plan" | "identifier" | "confirm" | "amount" | "email" | "summary" =
@@ -310,12 +315,19 @@ export default function BillBot() {
           {bot(
             <>
               <span className="block">{item!.name}: {naira(finalAmount)}</span>
-              <span className="block text-sm text-haze">Service fee {naira(fee)}. Total <strong>{naira(total)}</strong>.</span>
+              {cardFee > 0 ? (
+                <>
+                  <span className="block text-sm text-haze">Service fee {naira(fee)}. Card processing fee {naira(cardFee)}. Card total <strong>{naira(cardTotal)}</strong>.</span>
+                  <span className="block text-sm text-haze">Paying from your Nolgic wallet costs {naira(total)}, with no card fee.</span>
+                </>
+              ) : (
+                <span className="block text-sm text-haze">Service fee {naira(fee)}. Total <strong>{naira(total)}</strong>.</span>
+              )}
             </>
           )}
           <p className="text-sm text-haze">{walletOnly() ? "Paid from your Nolgic wallet. If delivery fails, you’re refunded automatically." : "Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically."}</p>
           {PAY_ON ? (
-            <button type="button" className={primary} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(total)}`}</button>
+            <button type="button" className={primary} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(cardTotal)}`}</button>
           ) : (
             <p className="text-haze">Payments open very shortly.</p>
           )}
