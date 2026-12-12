@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 import { walletOnly } from "@/lib/wallet-only";
+import { paystackCardFee, cardSurchargeOn } from "@/lib/paystack-fee";
 
 import Link from "next/link";
 import { track } from "@/lib/track";
@@ -355,6 +356,9 @@ export default function Home() {
   const billAmount = fixedAmount ? fixedLocal : Number(amountLocal || 0);
   const ngnFee = billAmount > 0 ? serviceFeeFrom(billAmount, feeKindOf(item), feeSettings) : 0;
   const ngnTotal = billAmount + ngnFee;
+  // Wallet pays ngnTotal. Card, bank transfer and USSD go through Paystack and add its fee when the surcharge is on (same rule as /api/checkout).
+  const cardFee = inNgn && billAmount > 0 && !walletOnly() && cardSurchargeOn() ? paystackCardFee(ngnTotal) : 0;
+  const cardTotal = ngnTotal + cardFee;
   const isNoValidate = (i: BillerItem | null) =>
     !!i && (i.is_airtime || /VTU|AIRTIME|DATA|BROADBAND|SURFLINE|POSTPAID PAYMENT/i.test(i.biller_name + " " + i.name));
 
@@ -832,7 +836,7 @@ export default function Home() {
                 {inNgn && billAmount > 0 && (
                   // All-in price first: the total you pay is the headline, and the fee is shown in small print beneath it.
                   <div className="num">
-                    <p className="text-sm text-haze">You pay</p>
+                    <p className="text-sm text-haze">{cardFee > 0 ? "From your wallet" : "You pay"}</p>
                     <p className="font-display font-bold text-3xl">{fmtLocal(ngnTotal)}</p>
                     <p className="text-xs text-haze mt-1.5 break-words">
                       {item?.name} {fmtLocal(billAmount)} · includes {fmtLocal(ngnFee)} service fee
@@ -847,6 +851,17 @@ export default function Home() {
                     ? <>Your receipt and token will be emailed to <span className="text-paper font-medium break-all">{email}</span> and shown on the next page. Check it&rsquo;s right.</>
                     : "Add your email above. We email your receipt and token there, and show them on the next page too."}
                 </p>
+                {cardFee > 0 && (
+                  <div className="mt-4 rounded-[24px] ring-1 ring-line p-3.5 text-sm" role="note">
+                    <p className="font-medium">Two ways to pay</p>
+                    <p className="text-haze mt-1.5">
+                      <span className="text-paper font-medium">From your Nolgic wallet: {fmtLocal(ngnTotal)}</span>, with no card fee.{walletBal === null ? " Sign in to use your wallet." : ""}
+                    </p>
+                    <p className="text-haze mt-1.5">
+                      <span className="text-paper font-medium">By card, bank transfer or USSD: {fmtLocal(cardTotal)}</span>, which includes a {fmtLocal(cardFee)} Paystack fee.
+                    </p>
+                  </div>
+                )}
                 {REPEAT_ON && !walletOnly() && inNgn && billAmount > 0 && (
                   <div className="mt-4 rounded-[24px] ring-1 ring-line p-3.5 text-sm">
                     <label className="flex gap-3 items-start cursor-pointer">
@@ -896,7 +911,7 @@ export default function Home() {
                 {!(walletOnly() && inNgn) && (<>
                 <button onClick={() => pay("card")} disabled={payDisabled || (REPEAT_ON && repeatMonthly && !repeatConsent)}
                   className="mt-3 w-full h-14 rounded-2xl bg-cta text-oncta font-display font-bold text-lg hover:brightness-105 active:brightness-95 disabled:opacity-40 disabled:hover:brightness-100 num">
-                  {busy === "pay" ? "Opening secure checkout…" : inNgn && billAmount > 0 ? `Pay ${fmtLocal(ngnTotal)}` : "Continue to payment"}
+                  {busy === "pay" ? "Opening secure checkout…" : inNgn && billAmount > 0 ? `Pay ${fmtLocal(cardTotal)}` : "Continue to payment"}
                 </button>
                 </>)}
                 {walletOnly() && inNgn && billAmount > 0 && walletBal === null && (
