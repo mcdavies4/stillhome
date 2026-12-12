@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { adminGate } from "@/lib/admin-auth";
 import { balanceOf, activeProvider, billsConfigured, billsTestMode, providerLabel, type BillsProviderName } from "@/lib/bills";
+import { plugngBalanceReport } from "@/lib/plugng-bills";
 import { ngnFeeSettings } from "@/lib/ngn-fee";
 import { paystackIsTestMode } from "@/lib/paystack";
 import { ngnPayProvider } from "@/lib/flwpay";
@@ -140,10 +141,15 @@ export async function GET(req: Request) {
     const wallet = async (p: BillsProviderName, cur: string, low: number) => {
       const walletProvider = providerLabel(p);
       try {
+        if (p === "plugng" && cur === "NGN") {
+          const rep = await plugngBalanceReport();
+          const note = rep.live ? null : `Last known balance from ${new Date(rep.updatedAt ?? 0).toLocaleString("en-GB", { timeZone: "Europe/London" })}. Live read failed.`;
+          return { provider: walletProvider, currency: cur, balance: rep.balance, low, ok: rep.balance >= low, error: null as string | null, note };
+        }
         const balance = await balanceOf(p, cur);
-        return { provider: walletProvider, currency: cur, balance, low, ok: balance >= low, error: null as string | null };
+        return { provider: walletProvider, currency: cur, balance, low, ok: balance >= low, error: null as string | null, note: null as string | null };
       } catch (e: any) {
-        return { provider: walletProvider, currency: cur, balance: null as number | null, low, ok: false, error: String(e?.message ?? e).slice(0, 120) };
+        return { provider: walletProvider, currency: cur, balance: null as number | null, low, ok: false, error: String(e?.message ?? e).slice(0, 120), note: null as string | null };
       }
     };
     const defaultLow = Number(process.env.LOW_BALANCE_NGN ?? "100000");
