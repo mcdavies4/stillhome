@@ -19,8 +19,7 @@
 // defaults to live, set https://business-api-sandbox.plug.ng to test).
 //
 // OPEN ITEMS (from the docs supplied so far):
-//   - PLUGNG_DISCO_CODES: only ekedc, ikedc and aedc are confirmed by the examples. Add the others
-//     from Plug's DISCO list before routing them. Unmapped DISCOs stay on the active provider.
+//   - Kano maps to Plug's "kedc" (inferred; confirm on the first purchase). Yola is not on Plug.
 //   - Minimum and maximum amount per DISCO are not known yet, so no min/max check is applied here.
 //   - Meter validation (validate-recipient) body/response shape is not in the docs supplied yet,
 //     so validation only checks the meter's format. The name comes back from the vend reply.
@@ -31,11 +30,20 @@ const base = () => (process.env.PLUGNG_BASE ?? "https://business-api.plug.ng").t
 const apiKey = () => (process.env.PLUGNG_API_KEY ?? "").trim();
 
 /** Our DISCO codes (the codes autosync.ts uses) mapped to Plug's service_provider codes. Confirmed codes only. */
+// From Plug's GET /api/v1/services (service code "electricity"). Yola has no Plug.ng code and stays on the active provider.
+// Kano: Plug lists "kedc"; confirm it is Kano (KEDCO) on the first purchase.
 export const PLUGNG_DISCO_CODES: Record<string, string> = {
-  eko: "ekedc",
-  ikeja: "ikedc",
+  aba: "aba-electric",
   abuja: "aedc",
-  // TODO(plugng): add the rest from Plug's DISCO list (kano, port, ibadan, benin, enugu, jos, kaduna, yola, aba).
+  benin: "bedc",
+  eko: "ekedc",
+  enugu: "enugu-disco",
+  ibadan: "ibedc",
+  ikeja: "ikedc",
+  jos: "jedc",
+  kaduna: "kaedco",
+  kano: "kedc",
+  port: "phedc",
 };
 
 export const plugngSupports = (billerCode: string): boolean => billerCode in PLUGNG_DISCO_CODES;
