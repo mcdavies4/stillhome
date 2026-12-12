@@ -148,9 +148,9 @@ export async function GET(req: Request) {
     };
     const defaultLow = Number(process.env.LOW_BALANCE_NGN ?? "100000");
     const providers: BillsProviderName[] = [activeProvider()];
-    for (const extra of ["smeplug", "autosync", "paybeta", "quicklysim", "legitdataway"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
+    for (const extra of ["smeplug", "autosync", "paybeta", "quicklysim", "legitdataway", "plugng"] as BillsProviderName[]) if (!providers.includes(extra)) providers.push(extra);
     const lowFor = (p: BillsProviderName) => {
-      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : p === "paybeta" ? process.env.LOW_BALANCE_PAYBETA_NGN : p === "quicklysim" ? process.env.LOW_BALANCE_QUICKLYSIM_NGN : undefined;
+      const own = p === "smeplug" ? process.env.LOW_BALANCE_SMEPLUG_NGN : p === "autosync" ? process.env.LOW_BALANCE_AUTOSYNC_NGN : p === "paybeta" ? process.env.LOW_BALANCE_PAYBETA_NGN : p === "quicklysim" ? process.env.LOW_BALANCE_QUICKLYSIM_NGN : p === "plugng" ? process.env.LOW_BALANCE_PLUGNG_NGN : undefined;
       return Number(own ?? defaultLow);
     };
     const wallets: Awaited<ReturnType<typeof wallet>>[] = [];
@@ -180,6 +180,13 @@ export async function GET(req: Request) {
       uk_pay_enabled: process.env.NEXT_PUBLIC_UK_PAY_ENABLED === "1",
       gh_enabled: process.env.NEXT_PUBLIC_GH_ENABLED === "1",
       fee: ngnFeeSettings(), // electricity settings; airtime and TV have their own
+      // Which provider each product is routed to (names only). Blank means the default provider.
+      bills_routing: {
+        airtime: (process.env.BILLS_PROVIDER_AIRTIME ?? "").trim().toLowerCase() || `default (${provider})`,
+        electricity: (process.env.BILLS_PROVIDER_ELECTRICITY ?? "").trim().toLowerCase() || `default (${provider})`,
+        tv: (process.env.BILLS_PROVIDER_TV ?? "").trim().toLowerCase() || `default (${provider})`,
+      },
+      plugng: process.env.PLUGNG_API_KEY ? "set" : "missing",
     };
 
     return NextResponse.json({

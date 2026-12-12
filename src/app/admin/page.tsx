@@ -28,6 +28,7 @@ type Stats = {
   health: {
     bills_provider: string; bills: string; vtpass_phone: boolean;
     flutterwave: string; paystack: string; stripe: string; resend: string;
+    plugng: string; bills_routing: { airtime: string; electricity: string; tv: string };
     ngn_pay_provider: string; flw_pay_hash: boolean;
     cron_secret: boolean; admin_secret: boolean; app_url: string | null;
     ngn_pay_enabled: boolean; uk_pay_enabled: boolean; gh_enabled: boolean;
@@ -598,6 +599,8 @@ function Health({ stats }: { stats: Stats }) {
     ...(h.ngn_pay_provider === "flutterwave"
       ? [{ label: "Naira payments: Flutterwave", ok: h.flutterwave === "live" && h.flw_pay_hash, detail: h.flutterwave === "live" ? (h.flw_pay_hash ? "Live" : "Webhook secret hash missing — the order page still confirms payments, but set it") : h.flutterwave === "test" ? "TEST key — customers can’t pay real money yet" : "Missing — naira checkout returns 503", fix: "FLW_SECRET_KEY, FLW_SECRET_HASH (same value as the Secret Hash in the Flutterwave dashboard)" }]
       : []),
+    { label: "Plug.ng key", ok: h.plugng === "set", detail: h.plugng === "set" ? "Set. Used when a product is routed to plugng." : "Missing. Products routed to Plug.ng will be refused.", fix: "PLUGNG_API_KEY (and PLUGNG_BASE for the sandbox)" },
+    { label: "Where products are sent", ok: true, detail: `Airtime: ${h.bills_routing.airtime} · Electricity: ${h.bills_routing.electricity} · TV: ${h.bills_routing.tv}` },
     { label: "Paystack key", ok: h.ngn_pay_provider === "flutterwave" || h.paystack === "live", detail: h.ngn_pay_provider === "flutterwave" ? "Not used for naira right now" : h.paystack === "live" ? "Live" : h.paystack === "test" ? "TEST key — customers can’t pay real money yet" : "Missing — naira checkout returns 503", fix: "PAYSTACK_SECRET_KEY" },
     { label: "Email receipts (Resend)", ok: h.resend === "set", detail: h.resend === "set" ? "Set" : "Missing — no receipts or alerts", fix: "RESEND_API_KEY" },
     { label: "Stripe (£)", ok: h.stripe === "set" || !h.uk_pay_enabled, detail: h.stripe === "set" ? "Key set" : "Not set (fine while UK is switched off)" },
