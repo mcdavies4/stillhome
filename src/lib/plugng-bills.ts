@@ -199,3 +199,118 @@ export async function plugngBalance(): Promise<number> {
 /** Reference for an electricity vend. "PLG" keeps it apart from every other provider. */
 export const plugngReference = (orderId: string): string => `PLG${orderId.replace(/-/g, "").toLowerCase()}`;
 export const isPlugngReference = (ref: string): boolean => /^PLG[0-9a-f]{32}$/i.test(ref);
+
+// ───────────────────────── cable TV (DStv, GOtv, StarTimes) ─────────────────────────
+// Plan codes come from GET /api/v1/packages?provider_code=<code> (live, so prices stay current).
+// Purchase: POST /api/v1/buy-cable { service_provider, recipient, package_id (= plan code), amount, reference }.
+// Subscriptions activate 5 to 15 minutes after payment, so there is no token to return.
+
+export const PLUGNG_CABLE_CODES: Record<string, string> = {
+  dstv: "dstv",
+  gotv: "gotv",
+  startimes: "startimes",
+};
+
+export const plugngCableSupports = (billerCode: string): boolean => billerCode in PLUGNG_CABLE_CODES;
+
+/** Smartcard / IUC check. Format only: digits, 8 to 12 long. A bad number is refused cleanly by the vend. */
+export async function plugngValidateCable(identifier: string, billerCode: string): Promise<ValidateResult> {
+  const ok = plugngCableSupports(billerCode) && /^\d{8,12}$/.test(identifier.trim());
+  return {
+    response_code: ok ? "00" : "01",
+    response_message: ok ? "Successful" : "Smartcard or IUC number must be 8 to 12 digits",
+    name: null,
+    customer: identifier,
+    minimum: 0,
+    maximum: 0,
+    fee: 0,
+  };
+}
+
+/** Live plan list for each cable provider. A provider that fails to answer is left out, not guessed. */
+export async function plugngCableCatalogue(): Promise<BillerItem[]> {
+  if (!apiKey()) return [];
+  const lists = await Promise.all(
+    Object.keys(PLUGNG_CABLE_CODES).map(async (code) => {
+      try {
+        const r = await plugFetch(`/packages?provider_code=${encodeURIComponent(PLUGNG_CABLE_CODES[code])}`);
+        if (r.http < 200 || r.http >= 300) return [] as BillerItem[];
+        const providerName = String(r.body?.data?.provider?.name ?? code.toUpperCase());
+        const pkgs: any[] = Array.isArray(r.body?.data?.packages) ? r.body.data.packages : [];
+        return pkgs
+          .map((p) => ({ p, amount: Number(p?.amount) }))
+          .filter(({ p, amount }) => p?.code && amount > 0)
+          .map(({ p, amount }) => ({
+            id: 0,
+            biller_code: code,
+            item_code: String(p.code),
+            name: String(p.name ?? p.code),
+            biller_name: providerName,
+            short_name: code.toUpperCase(),
+            amount,
+            fee: 0,
+            country: "NG",
+            is_airtime: false,
+            label_name: "Smartcard / IUC number",
+          } as BillerItem));
+      } catch {
+        return [] as BillerItem[];
+      }
+    }),
+  );
+  const flat = lists.flat();
+  flat.forEach((it, i) => (it.id = 800000 + i));
+  return flat;
+}
+
+/** Every Plug.ng catalogue item: electricity (static) plus cable (live). */
+export async function plugngCatalogueAll(names: Record<string, { id: number; name: string }>): Promise<BillerItem[]> {
+  return [...plugngElectricityCatalogue(names), ...(await plugngCableCatalogue())];
+}
+
+/** Buy a cable plan. A clean rejection is notVended (safe to refund); anything unclear goes to review. */
+export async function plugngVendCable(params: {
+  billerCode: string;
+  itemCode: string;
+  identifier: string;
+  amountLocal: number;
+  reference: string;
+}): Promise<BillPaymentResult> {
+  if (!apiKey()) throw notVended("Plug.ng isn't configured, so nothing was bought.");
+  if (!plugngCableSupports(params.billerCode)) throw notVended("This TV provider is not available on Plug.ng, so nothing was bought.");
+
+  let r: { http: number; body: any };
+  try {
+    r = await plugFetch("/buy-cable", {
+      method: "POST",
+      body: JSON.stringify({
+        service_provider: PLUGNG_CABLE_CODES[params.billerCode],
+        recipient: params.identifier,
+        package_id: params.itemCode,
+        amount: Math.round(params.amountLocal),
+        reference: params.reference,
+      }),
+    });
+  } catch {
+    throw new FlwError("Plug.ng did not answer in time; the outcome is unknown", null);
+  }
+
+  const b = r.body ?? {};
+  const st = String(b?.status ?? "").toLowerCase();
+  const okHttp = r.http >= 200 && r.http < 300;
+  if (okHttp && (st === "successful" || st === "success" || b?.status === true)) {
+    return {
+      amount: params.amountLocal,
+      flw_ref: params.reference,
+      tx_ref: params.reference,
+      reference: params.reference,
+      extra: null,
+    };
+  }
+  const clearlyRejected = (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429) || b?.status === false || st === "failed";
+  if (clearlyRejected) {
+    const msg = String(b?.message ?? "");
+    throw notVended(`Plug.ng rejected the TV purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, b);
+  }
+  throw new FlwError(`Plug.ng TV outcome unclear (HTTP ${r.http})`, b);
+}

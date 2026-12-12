@@ -78,6 +78,7 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
   if (TV_BILLER_CODES.has(code)) {
     const r = routeEnv("BILLS_PROVIDER_TV");
     if (r === "legitbills") return lgtv.legitTvSupports(code) ? r : activeProvider();
+    if (r === "plugng") return plg.plugngCableSupports(code) ? r : activeProvider();
     return r ?? activeProvider();
   }
   // SMEPlug sells airtime and data; BILLS_PROVIDER_AIRTIME routes both.
@@ -102,6 +103,11 @@ function legitbillsVend(params: Parameters<typeof lbl.legitVendElectricity>[0]):
 function legitbillsCatalogue(): flw.BillerItem[] {
   return [...lbl.legitElectricityCatalogue(asn.AUTOSYNC_DISCO_IDS), ...lgtv.legitTvCatalogue()];
 }
+
+const plugngValidate = (identifier: string, billerCode: string): Promise<flw.ValidateResult> =>
+  TV_BILLER_CODES.has(String(billerCode).toLowerCase())
+    ? plg.plugngValidateCable(identifier, billerCode)
+    : plg.plugngValidateElectricity(identifier, billerCode);
 
 export function providerForReference(ref: string): BillsProviderName {
   if (lgt.isLegitReference(ref)) return "legitdataway";
@@ -195,7 +201,7 @@ export async function validateCustomer(
   identifier: string
 ): Promise<flw.ValidateResult> {
   const p = providerForBiller(billerCode, itemCode);
-  if (p === "plugng") return plg.plugngValidateElectricity(identifier, billerCode);
+  if (p === "plugng") return plugngValidate(identifier, billerCode);
   if (p === "vtpass") return vtp.vtValidate(itemCode, billerCode, identifier);
   if (p === "paybeta") return pb.pbValidate(itemCode, billerCode, identifier);
   if (p === "smeplug") return sme.smeValidate(identifier);
@@ -227,7 +233,7 @@ export async function checkPurchase(billerCode: string, itemCode: string, amount
     const cat = prov === "smeplug" ? await smeCatalogueFor()
       : prov === "legitdataway" ? lgt.legitDataCatalogue()
       : prov === "legitbills" ? legitbillsCatalogue()
-      : prov === "plugng" ? plg.plugngElectricityCatalogue(asn.AUTOSYNC_DISCO_IDS)
+      : prov === "plugng" ? await plg.plugngCatalogueAll(asn.AUTOSYNC_DISCO_IDS)
       : prov === "quicklysim" ? await qsm.quicklyDataCatalogue().catch(() => [] as flw.BillerItem[])
       : [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()];
     const it = cat.find((c) => c.biller_code === billerCode && c.item_code === itemCode);
@@ -269,7 +275,7 @@ export async function createBillPayment(params: {
   phone?: string | null;
 }): Promise<flw.BillPaymentResult> {
   const p = providerForBiller(params.billerCode, params.itemCode);
-  if (p === "plugng") return plg.plugngVendElectricity(params);
+  if (p === "plugng") return TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
   if (p === "legitdataway") return lgt.legitVendData(params);
   if (p === "legitbills") return legitbillsVend(params);
   if (p === "quicklysim") return qsm.quicklyVendData(params);
@@ -413,14 +419,14 @@ export async function catalogueOf(p: BillsProviderName, country: string = "NG"):
   if (p === "legitdataway") return country.toUpperCase() === "NG" ? lgt.legitDataCatalogue() : [];
   if (p === "legitbills") return country.toUpperCase() === "NG" ? legitbillsCatalogue() : [];
   if (p === "quicklysim") return country.toUpperCase() === "NG" ? qsm.quicklyDataCatalogue() : [];
-  if (p === "plugng") return country.toUpperCase() === "NG" ? plg.plugngElectricityCatalogue(asn.AUTOSYNC_DISCO_IDS) : [];
+  if (p === "plugng") return country.toUpperCase() === "NG" ? plg.plugngCatalogueAll(asn.AUTOSYNC_DISCO_IDS) : [];
   if (p === "smeplug") return country.toUpperCase() === "NG" ? smeCatalogueFor() : [];
   if (p === "autosync") return country.toUpperCase() === "NG" ? [...asn.autosyncCatalogue(), ...asn.autosyncTvCatalogue()] : [];
   return flw.getBillCategories(country);
 }
 
 export async function validateVia(p: BillsProviderName, itemCode: string, billerCode: string, identifier: string): Promise<flw.ValidateResult> {
-  if (p === "plugng") return plg.plugngValidateElectricity(identifier, billerCode);
+  if (p === "plugng") return plugngValidate(identifier, billerCode);
   if (p === "vtpass") return vtp.vtValidate(itemCode, billerCode, identifier);
   if (p === "paybeta") return pb.pbValidate(itemCode, billerCode, identifier);
   if (p === "smeplug") return sme.smeValidate(identifier);
