@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { christmasOn } from "@/lib/seasonal";
 import Analytics from "@/components/Analytics";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -82,7 +83,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-season={christmasOn() ? "christmas" : undefined}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WDJCN3DV"></script>

@@ -60,6 +60,7 @@ const itemKey = (i: BillerItem) => `${i.biller_code}:${i.item_code}:${i.short_na
 
 // Country-agnostic category matchers (work for NG discos AND GH's ECG etc.)
 import { TABS } from "@/lib/bill-tabs";
+import SeasonBanner from "@/components/SeasonBanner";
 
 
 const CHECKS = [
@@ -483,6 +484,7 @@ export default function Home() {
 
   return (
     <main id="content">
+      <SeasonBanner />
       {/* ───────── HERO + PAY FORM ───────── */}
       <section className="max-w-6xl mx-auto px-5 pt-8 sm:pt-14 pb-12 sm:pb-16 grid lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_30rem] gap-10 lg:gap-16 items-start">
         <div className="lg:pt-8">

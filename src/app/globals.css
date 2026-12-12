@@ -118,3 +118,17 @@ label { @apply block text-sm font-medium text-paper mb-1.5; }
   .vd-token { display: none; }
   .vd-check { position: static; }
 }
+
+/* ── Christmas (on only when NEXT_PUBLIC_CHRISTMAS=1) ── */
+html[data-season="christmas"] { --cta: 74 222 128; --tungsten: 185 28 28; }
+html[data-season="christmas"].dark { --tungsten: 252 165 165; }
+html[data-season="christmas"] body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.25;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.9) 1.5px, transparent 2.5px);
+  background-size: 120px 120px;
+  animation: nolgic-snow 16s linear infinite;
+}
+@keyframes nolgic-snow { from { transform: translateY(-120px); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="christmas"] body::before { animation: none; }
+}
