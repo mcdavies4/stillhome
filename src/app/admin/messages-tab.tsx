@@ -18,8 +18,9 @@ export default function Messages({ api }: { api: Api }) {
   const [count, setCount] = useState<number | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [push, setPush] = useState(false);
 
-  const payload = () => ({ audience, list, subject, body });
+  const payload = () => ({ audience, list, subject, body, push });
 
   async function run(mode: "preview" | "test" | "send", extra: Record<string, unknown> = {}) {
     setBusy(true);
@@ -36,14 +37,14 @@ export default function Messages({ api }: { api: Api }) {
         if (d.tooMany) notes.push("Over the 2,000 limit. Narrow the list.");
         setInfo(notes.join(" "));
       } else if (mode === "test") {
-        setInfo(d.sent ? "Test sent. Check your inbox." : d.error ?? "Test failed. Check Resend.");
+        setInfo(d.sent ? `Test sent. Check your inbox.${push ? ` App notifications: ${d.pushed}.` : ""}` : d.error ?? "Test failed. Check Resend.");
       } else {
         if (r.status === 409 && typeof d.count === "number") {
           setCount(d.count);
           return setInfo(d.error ?? "Confirmation needed.");
         }
         if (!r.ok) return setInfo(d.error ?? "Send failed.");
-        setInfo(`Sent ${d.sent}. Failed ${d.failed}. Opted out, skipped: ${d.optedOut}.`);
+        setInfo(`Sent ${d.sent}. Failed ${d.failed}. Opted out, skipped: ${d.optedOut}.${push ? ` App notifications delivered to ${d.pushed} phones.` : ""}`);
       }
     } catch {
       setInfo("Couldn't reach the server.");
@@ -87,6 +88,11 @@ export default function Messages({ api }: { api: Api }) {
           placeholder={"Write the message. Leave a blank line between paragraphs.\n\nEvery email gets an unsubscribe link automatically."}
           className={field} aria-label="Message" />
       </div>
+
+      <label className="flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="accent-tungsten" />
+        Also send as an app notification (only phones that allowed notifications)
+      </label>
 
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={busy} onClick={() => run("preview")} className="px-3 py-1.5 rounded-lg border border-haze/40 text-xs font-bold">Count recipients</button>

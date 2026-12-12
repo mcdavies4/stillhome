@@ -3,17 +3,28 @@
 //         subject: string, body: string, testTo?: string, confirm?: string }
 //  preview: counts recipients (opt-outs removed). Sends nothing.
 //  test:    sends the message to testTo only.
+//  push:    also sends an app notification to the phones saved for those emails (optional, any mode but preview).
 //  send:    sends to every recipient. Runs only when confirm === "SEND <count>" with the live count.
 // Auth: admin password (adminGate). Logs counts only, never addresses.
 
 import { NextResponse } from "next/server";
 import { adminGate } from "@/lib/admin-auth";
 import { AUDIENCES, MAX_RECIPIENTS, messageFor, recipientsFor, parseChosen, type Audience } from "@/lib/admin-messages";
+import { pushToEmails } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-type Body = { mode?: string; audience?: string; list?: string; subject?: string; body?: string; testTo?: string; confirm?: string };
+type Body = { mode?: string; audience?: string; list?: string; subject?: string; body?: string; testTo?: string; confirm?: string; push?: boolean };
+
+// Push goes to the phones of these emails. Chunked so the lookup query stays short.
+async function pushTo(emails: string[], title: string, body: string): Promise<number> {
+  let accepted = 0;
+  for (let i = 0; i < emails.length; i += 200) {
+    accepted += await pushToEmails(emails.slice(i, i + 200), title, body.slice(0, 140), { kind: "admin-message" });
+  }
+  return accepted;
+}
 
 export async function POST(req: Request) {
   const denied = await adminGate(req);
@@ -46,8 +57,9 @@ export async function POST(req: Request) {
     const testTo = (b.testTo ?? "").trim().toLowerCase();
     if (!testTo.includes("@")) return NextResponse.json({ error: "Enter an email for the test" }, { status: 400 });
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: auth, body: JSON.stringify(messageFor(testTo, subject, body)) });
-    console.log(`[admin/messages] test ${res.ok ? "sent" : "FAILED " + res.status}`);
-    return NextResponse.json({ sent: res.ok ? 1 : 0, failed: res.ok ? 0 : 1 });
+    const pushed = b.push ? await pushTo([testTo], subject, body) : 0;
+    console.log(`[admin/messages] test ${res.ok ? "sent" : "FAILED " + res.status} pushed=${pushed}`);
+    return NextResponse.json({ sent: res.ok ? 1 : 0, failed: res.ok ? 0 : 1, pushed });
   }
 
   if (mode === "send") {
@@ -62,8 +74,9 @@ export async function POST(req: Request) {
       const res = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: auth, body: JSON.stringify(chunk) });
       if (res.ok) sent += chunk.length; else failed += chunk.length;
     }
-    console.log(`[admin/messages] audience=${audience} sent=${sent} failed=${failed} optedOut=${r.optedOut}`);
-    return NextResponse.json({ sent, failed, optedOut: r.optedOut });
+    const pushed = b.push ? await pushTo(r.emails, subject, body) : 0;
+    console.log(`[admin/messages] audience=${audience} sent=${sent} failed=${failed} optedOut=${r.optedOut} pushed=${pushed}`);
+    return NextResponse.json({ sent, failed, optedOut: r.optedOut, pushed });
   }
 
   return NextResponse.json({ error: "Unknown mode" }, { status: 400 });
