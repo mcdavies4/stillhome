@@ -10,7 +10,7 @@ type Api = (path: string, init?: RequestInit) => Promise<Response>;
 const field = "w-full rounded-lg border border-haze/30 bg-transparent px-3 py-2 text-sm";
 
 export default function Messages({ api }: { api: Api }) {
-  const [audience, setAudience] = useState<"everyone" | "buyers" | "chosen">("everyone");
+  const [audience, setAudience] = useState<"everyone" | "buyers" | "chosen" | "all">("everyone");
   const [list, setList] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -68,6 +68,7 @@ export default function Messages({ api }: { api: Api }) {
           {([
             ["everyone", "Everyone who has ordered"],
             ["buyers", "Paying customers"],
+            ["all", "Everyone we have (website and app)"],
             ["chosen", "Only these addresses"],
           ] as const).map(([k, label]) => (
             <button key={k} type="button" onClick={() => { setAudience(k); setCount(null); }}

@@ -6,8 +6,8 @@ import { removeOptedOut, optoutUrl } from "@/lib/plan-manage";
 import { shell, esc } from "@/lib/mailer";
 import { THANK_YOU_FROM } from "@/lib/thank-you-email";
 
-export type Audience = "everyone" | "buyers" | "chosen";
-export const AUDIENCES: Audience[] = ["everyone", "buyers", "chosen"];
+export type Audience = "everyone" | "buyers" | "chosen" | "all";
+export const AUDIENCES: Audience[] = ["everyone", "buyers", "chosen", "all"];
 export const MAX_RECIPIENTS = 2000;
 
 const PAGE = 1000;
@@ -34,6 +34,26 @@ async function everyCustomerEmail(): Promise<string[]> {
   return Array.from(set);
 }
 
+/** Every email we hold from the website and the app: orders, login-code requests, saved accounts, wallets and push devices. Test addresses are left out. */
+async function everyAppEmail(): Promise<string[]> {
+  const db = supabaseAdmin();
+  const set = new Set<string>();
+  const sources: [string, string][] = [["orders", "email"], ["account_codes", "email"], ["account_saved", "email"], ["account_wallets", "email"], ["push_devices", "email"]];
+  for (const [table, col] of sources) {
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db.from(table).select(col).range(from, from + PAGE - 1);
+      if (error) throw new Error(`${table} query failed`);
+      const rows = ((data ?? []) as unknown) as Record<string, string | null>[];
+      for (const r of rows) {
+        const e = (r[col] ?? "").trim().toLowerCase();
+        if (EMAIL_RE.test(e) && !e.endsWith("@example.com")) set.add(e);
+      }
+      if (rows.length < PAGE) break;
+    }
+  }
+  return Array.from(set);
+}
+
 /** Splits the typed list on spaces, commas, semicolons or new lines. Returns the valid addresses and the rest. */
 export function parseChosen(text: string): { valid: string[]; invalid: string[] } {
   const parts = text.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -47,6 +67,7 @@ export async function recipientsFor(audience: Audience, chosenText: string): Pro
   let base: string[] = [];
   let invalid: string[] = [];
   if (audience === "everyone") base = await everyCustomerEmail();
+  else if (audience === "all") base = await everyAppEmail();
   else if (audience === "buyers") base = await buyerEmails(null, null);
   else {
     const p = parseChosen(chosenText);
