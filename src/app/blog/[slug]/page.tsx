@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPost, posts } from "@/lib/blog";
+import BlogImage from "@/components/BlogImage";
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? "https://nolgic.com";
 
@@ -66,11 +67,9 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
       </p>
       <h1 className="font-display font-extrabold text-3xl mb-2">{post.title}</h1>
       <p className="text-haze text-sm mb-6">Published {post.date}</p>
-      <img
-        src={`/blog/${post.slug}.webp`}
+      <BlogImage
+        slug={post.slug}
         alt={`${post.title}: Nolgic`}
-        width={1200}
-        height={630}
         loading="eager"
         className="w-full h-auto rounded-lg mb-10"
       />

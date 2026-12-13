@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { posts } from "@/lib/blog";
+import BlogImage from "@/components/BlogImage";
 
 export const metadata: Metadata = {
   title: "Blog: how to pay bills in Nigeria",
@@ -16,11 +17,9 @@ export default function BlogIndex() {
       <ul className="space-y-8">
         {posts.map((p) => (
           <li key={p.slug}>
-            <img
-              src={`/blog/${p.slug}.webp`}
+            <BlogImage
+              slug={p.slug}
               alt={`${p.title}: Nolgic`}
-              width={1200}
-              height={630}
               loading="lazy"
               className="w-full h-auto rounded-lg mb-4"
             />
