@@ -256,8 +256,8 @@ export const posts: Post[] = [
   {
     slug: "how-to-pay-gotv-online-nigeria",
     title: "How to pay GOtv online in Nigeria",
-    description: "Renew a GOtv subscription from your phone in naira. Find your IUC number and check the account name before you pay.",
-    date: "2026-11-25",
+    description: "Renew a GOtv subscription from your phone in naira. Find your IUC number, check the account name and pick the new 2026 package before you pay.",
+    date: "2026-12-13",
     sections: [
       {
         heading: "What you need",
@@ -269,8 +269,8 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick GOtv, and enter the IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total before you pay. The total includes a small Nolgic service fee, shown before you pay.",
-          "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
+          "Choose the package and check the total before you pay. GOtv packages changed on 5 November 2026, and the entry package now starts at ₦4,000 a month. The total includes a small Nolgic service fee, shown before you pay.",
+          "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet costs less, because there is no card charge. Your card details never reach Nolgic.",
         ],
       },
       {
@@ -285,8 +285,8 @@ export const posts: Post[] = [
   {
     slug: "how-to-pay-dstv-online-nigeria",
     title: "How to pay DStv online in Nigeria",
-    description: "Pay a DStv subscription from your phone in naira. Check the name on the smartcard before you pay.",
-    date: "2026-11-29",
+    description: "Pay a DStv subscription from your phone in naira. Check the name on the smartcard before you pay, and pick the new 2026 package.",
+    date: "2026-12-13",
     sections: [
       {
         heading: "What you need",
@@ -304,8 +304,8 @@ export const posts: Post[] = [
         heading: "Steps",
         paras: [
           "Open the TV section on nolgic.com, pick DStv, and enter the smartcard or IUC number. Nolgic shows the account name linked to that number. Check that it is yours before you continue.",
-          "Choose the package and check the total before you pay. The total includes a small Nolgic service fee, shown before you pay.",
-          "Pay with your card in naira on the secure payment page. Your card details never reach Nolgic.",
+          "Choose the package and check the total before you pay. DStv packages changed on 5 November 2026: the entry package now starts at ₦6,000 a month, and Premium is ₦44,500. The total includes a small Nolgic service fee, shown before you pay.",
+          "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet costs less, because there is no card charge. Your card details never reach Nolgic.",
         ],
       },
       {
@@ -327,7 +327,7 @@ export const posts: Post[] = [
         paras: [
           "Open the airtime or data section on nolgic.com. Pick your network: MTN, Glo, Airtel or 9mobile.",
           "Enter the phone number that should receive the top-up, then the amount or data plan. Check the number carefully, because airtime and data have no account-name check.",
-          "Review the total and pay in naira. Nolgic does not add a service fee. The top-up is sent to the number you entered.",
+          "Review the total and pay in naira, from your Nolgic wallet or by card, bank transfer or USSD. Nolgic does not add a service fee to airtime or data, and paying from your wallet avoids the card charge. The top-up is sent to the number you entered.",
         ],
       },
       {
@@ -382,7 +382,7 @@ export const posts: Post[] = [
         paras: [
           "Open the electricity section on nolgic.com and enter your meter number. Where the provider supports it, Nolgic shows the account name linked to that meter. Confirm it before you continue.",
           "Enter the amount you want to buy. Check the total before you pay, which includes a small Nolgic service fee.",
-          "Pay in naira on the secure payment page. Your token is sent for delivery to the meter you confirmed.",
+          "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet costs less, because there is no card charge. Your token is sent for delivery to the meter you confirmed.",
         ],
       },
       {
