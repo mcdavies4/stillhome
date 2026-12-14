@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ngnFeeSettings, feeSettingsFor, ngnMaxOrder } from "@/lib/ngn-fee";
+import { ngnFeeSettings, feeSettingsFor, ngnMaxOrder, newCustomerPct } from "@/lib/ngn-fee";
 import { getCountry } from "@/lib/countries";
 import { loadPricingRules } from "@/lib/pricing-settings";
 import { christmasOn } from "@/lib/seasonal";
@@ -21,6 +21,7 @@ export async function GET() {
     // When true, card totals include Paystack's charge (see src/lib/paystack-fee.ts).
     cardSurcharge: cardSurchargeOn(),
     fee: ngnFeeSettings(),
+    newCustomerPct: newCustomerPct(),
     fees: { airtime_data: feeSettingsFor("airtime_data"), tv: feeSettingsFor("tv"), electricity: feeSettingsFor("electricity") },
     minNgn: ng.minDomestic ?? ng.minLocal,
     maxNgn: ngnMaxOrder(ng.maxLocal),

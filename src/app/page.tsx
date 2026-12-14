@@ -237,11 +237,13 @@ export default function Home() {
   const [walletBal, setWalletBal] = useState<number | null>(null);
   // Naira service-fee settings from the admin rules (via /api/config), so the fee shown is the fee charged.
   const [feeSettings, setFeeSettings] = useState<Partial<Record<FeeKind, FeeSettings>> | undefined>(undefined);
+  // First-order discount for new customers (percent off the service fee), from /api/config. 0 = none.
+  const [newCustomerPct, setNewCustomerPct] = useState(0);
   useEffect(() => {
     let live = true;
     fetch("/api/config", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (live && j?.fees) setFeeSettings(j.fees); })
+      .then((j) => { if (live && j?.fees) setFeeSettings(j.fees); if (live && j?.newCustomerPct) setNewCustomerPct(Number(j.newCustomerPct)); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
@@ -845,6 +847,11 @@ export default function Home() {
                       <p className="text-xs text-haze mt-1 break-words">{walletOnly() ? "Service fee: keeps Nolgic running." : "Service fee: covers Paystack’s card processing charges and keeps Nolgic running."}</p>
                     )}
                   </div>
+                )}
+                {newCustomerPct > 0 && (
+                  <p className="mt-4 text-sm text-paper font-medium" role="note">
+                    New customer? Your first order gets {newCustomerPct}% off the service fee.
+                  </p>
                 )}
                 <p className="mt-4 text-xs text-haze leading-relaxed">
                   {email

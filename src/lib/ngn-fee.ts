@@ -77,6 +77,12 @@ export function ngnFeeSettings(): FeeSettings {
 //   NEXT_PUBLIC_NG_FEE_PROMO_TO    e.g. 2026-11-27T23:59:59+01:00
 // Applied after the minimum, so a ₦20 fee becomes ₦10 at 50% off. Both the server and the page read the same
 // variables and the same clock, so the fee shown is the fee charged. Redeploy after changing them.
+// First order for a new customer: a percentage off the service fee (NEXT_PUBLIC_NG_FEE_NEW_CUSTOMER_PCT, e.g. 50). 0 or unset = off.
+// Applies only when the email has no paid order yet (see newCustomerWaive in referral.ts).
+export function newCustomerPct(): number {
+  return Math.min(100, num(process.env.NEXT_PUBLIC_NG_FEE_NEW_CUSTOMER_PCT, 0));
+}
+
 export function promoPct(now: number = Date.now()): number {
   const pct = num(process.env.NEXT_PUBLIC_NG_FEE_PROMO_PCT, 0);
   if (pct <= 0) return 0;
