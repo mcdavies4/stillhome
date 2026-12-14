@@ -912,7 +912,7 @@ export default function Home() {
                     <div className="mt-3 rounded-[24px] ring-1 ring-line bg-panel p-4" role="group" aria-labelledby="wallet-pin-title">
                       <p id="wallet-pin-title" className="text-sm text-haze">Paying {fmtLocal(ngnTotal)} from your wallet</p>
                       <label htmlFor="wallet-pin" className="mt-1 block text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
-                      <input id="wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4}
+                      <input id="wallet-pin" type="password" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4}
                         value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
                         className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
                       <button onClick={() => pay("wallet", pinInput)} disabled={payDisabled || pinInput.length !== 4}

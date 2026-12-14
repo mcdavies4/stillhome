@@ -396,7 +396,7 @@ export default function BillBot() {
           {PAY_ON && walletAvail && showWalletPin && (
             <div className="flex flex-col gap-2 rounded-xl ring-1 ring-line bg-panel p-3">
               <label htmlFor="bot-wallet-pin" className="text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
-              <input id="bot-wallet-pin" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={walletPin}
+              <input id="bot-wallet-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={walletPin}
                 onChange={(e) => setWalletPin(e.target.value.replace(/\D/g, ""))} className={field} placeholder="••••" />
               <button type="button" className={primary} disabled={busy || walletPin.length !== 4} onClick={() => pay("wallet", walletPin)}>
                 {busy ? "Paying from your wallet…" : `Confirm ${naira(total)} payment`}
