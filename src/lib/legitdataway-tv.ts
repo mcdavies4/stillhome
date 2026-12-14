@@ -22,7 +22,7 @@ const base = () => (process.env.LEGITDATAWAY_BASE ?? "https://legitdataway.com")
 const apiKey = () => (process.env.LEGITDATAWAY_API_KEY ?? "").trim();
 
 const CABLE_IDS: Record<string, { id: number; cablename: string; label: string }> = {
-  dstv: { id: 2, cablename: "dstv", label: "DSTV" },
+  dstv: { id: 2, cablename: "dstv", label: "DStv" },
   gotv: { id: 1, cablename: "gotv", label: "GOtv" },
 };
 
