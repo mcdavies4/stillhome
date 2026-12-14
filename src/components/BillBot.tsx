@@ -39,6 +39,30 @@ export default function BillBot() {
   const [special, setSpecial] = useState<"exam" | "bulk" | null>(null);
   const [planQuery, setPlanQuery] = useState("");
   const [planAll, setPlanAll] = useState(false);
+  // First-order discount (percent off the service fee) from /api/config. 0 = none.
+  const [newCustomerPct, setNewCustomerPct] = useState(0);
+  // Whether this email gets the discount, checked against the server once the email is entered.
+  const [newCustomerOk, setNewCustomerOk] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (live && j?.newCustomerPct) setNewCustomerPct(Number(j.newCustomerPct)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    setNewCustomerOk(false);
+    if (!email || newCustomerPct <= 0) return;
+    let live = true;
+    fetch(`/api/new-customer?email=${encodeURIComponent(email)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (live && j?.eligible) setNewCustomerOk(true); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [email, newCustomerPct]);
 
   useEffect(() => {
     fetch("/api/billers?country=NG")
@@ -65,7 +89,10 @@ export default function BillBot() {
   const planVisible = planAll || planQuery.trim() ? planMatches : planMatches.slice(0, PLAN_SHOWN);
   const fixed = !!item && item.amount > 0;
   const finalAmount = fixed ? item!.amount : amount ?? 0;
-  const fee = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
+  const feeBeforeDiscount = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
+  // First order from this email: the service fee is reduced by the discount percentage (same rule as /api/checkout).
+  const discounted = newCustomerOk && newCustomerPct > 0;
+  const fee = discounted ? Math.round(feeBeforeDiscount * (100 - newCustomerPct) / 100) : feeBeforeDiscount;
   const total = finalAmount + fee;
   // The bot always pays by card, so it shows the card total: the Paystack fee is added when the card surcharge is on.
   // This matches the server (/api/checkout adds the same fee), so the price shown is the price charged.
@@ -301,6 +328,7 @@ export default function BillBot() {
       {step === "email" && (
         <form onSubmit={submitTyped} className="flex flex-col gap-3">
           {bot("Type the email for your receipt, then tap Next.")}
+          {newCustomerPct > 0 && <p className={hint}>New customer? Your first order gets {newCustomerPct}% off the service fee.</p>}
           <div className="flex gap-2">
             <input type="email" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Email address"
               className={field} placeholder="you@example.com" />
@@ -315,6 +343,9 @@ export default function BillBot() {
           {bot(
             <>
               <span className="block">{item!.name}: {naira(finalAmount)}</span>
+              {discounted && (
+                <span className="block text-sm text-haze">First order: {newCustomerPct}% off the service fee (was {naira(feeBeforeDiscount)}).</span>
+              )}
               {cardFee > 0 ? (
                 <>
                   <span className="block text-sm text-haze">Service fee {naira(fee)}. Card processing fee {naira(cardFee)}. Card total <strong>{naira(cardTotal)}</strong>.</span>
