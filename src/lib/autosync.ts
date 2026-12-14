@@ -297,13 +297,16 @@ export async function autosyncValidateElectricity(identifier: string, billerCode
   const type = itemCode === "postpaid" ? "postpaid" : "prepaid";
   if (!d) return { response_code: "01", response_message: "Unknown distributor", name: null, customer: identifier, minimum: 0, maximum: 0, fee: 0 } as ValidateResult;
   const c = await autosyncValidateMeter(identifier, String(d.id), type);
+  // A postpaid bill is a set amount owed. Expose it as minimum = maximum so the amount is fixed to it.
+  // Prepaid meters stay at 0 / 0: the customer chooses the amount.
+  const owed = type === "postpaid" && c.valid && c.outstanding !== null && c.outstanding > 0 ? Math.round(c.outstanding) : 0;
   return {
     response_code: c.valid ? "00" : "01",
     response_message: c.valid ? "Verified" : "Meter not verified",
     name: c.customerName,
     customer: identifier,
-    minimum: 0,
-    maximum: 0,
+    minimum: owed,
+    maximum: owed,
     fee: 0,
   } as ValidateResult;
 }
