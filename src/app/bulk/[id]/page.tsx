@@ -50,7 +50,7 @@ function BulkWalletPay({ bulkId, total }: { bulkId: string; total: number }) {
       <p className="font-display font-bold">Pay from your Nolgic wallet</p>
       <p className="mt-1 text-sm text-haze">Pay {naira(total)} with your 4-digit wallet PIN. You need to be signed in.</p>
       <label htmlFor="bulk-wallet-pin" className="mt-3 block text-sm font-semibold text-paper">Wallet PIN</label>
-      <input id="bulk-wallet-pin" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4} value={pin}
+      <input id="bulk-wallet-pin" type="password" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={4} value={pin}
         onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
         className="mt-2 w-full h-12 rounded-xl bg-sunk px-4 text-paper text-center text-xl tracking-[0.5em] num" placeholder="••••" />
       {err && <p className="mt-2 text-sm text-bad" role="alert">{err}</p>}
