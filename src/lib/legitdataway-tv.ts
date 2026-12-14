@@ -43,6 +43,12 @@ export const LEGIT_TV_PLANS: TvPlan[] = [
   { billerCode: "dstv", itemCode: "dstv-select", name: "DStv Select", price: 11000, cableplan: "10" },
   { billerCode: "dstv", itemCode: "dstv-sports", name: "DStv Sports", price: 21000, cableplan: "11" },
   { billerCode: "dstv", itemCode: "dstv-starter", name: "DStv Starter", price: 6000, cableplan: "12" },
+  { billerCode: "dstv", itemCode: "dstv-box-office", name: "DStv Box Office", price: 1200000, cableplan: "4" },
+  { billerCode: "dstv", itemCode: "dstv-movie-bundle-e36", name: "DStv Movie Bundle Add-on E36", price: 3500, cableplan: "8" },
+  { billerCode: "dstv", itemCode: "dstv-hdpvr-access", name: "DStv HDPVR Access Service", price: 6000, cableplan: "9" },
+  { billerCode: "dstv", itemCode: "dstv-premium-streaming", name: "DStv Premium Streaming Subscription", price: 44500, cableplan: "13" },
+  { billerCode: "dstv", itemCode: "dstv-sports-streaming", name: "DStv Sports Streaming", price: 21000, cableplan: "14" },
+  { billerCode: "dstv", itemCode: "dstv-starter-streaming", name: "DStv Starter Streaming", price: 6000, cableplan: "15" },
 ];
 
 export const legitTvSupports = (billerCode: string): boolean => billerCode in CABLE_IDS;
