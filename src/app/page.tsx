@@ -239,6 +239,20 @@ export default function Home() {
   const [feeSettings, setFeeSettings] = useState<Partial<Record<FeeKind, FeeSettings>> | undefined>(undefined);
   // First-order discount for new customers (percent off the service fee), from /api/config. 0 = none.
   const [newCustomerPct, setNewCustomerPct] = useState(0);
+  // Whether this email gets the first-order discount (checked against the server once the email is typed).
+  const [newCustomerOk, setNewCustomerOk] = useState(false);
+  useEffect(() => {
+    setNewCustomerOk(false);
+    if (!email || !email.includes("@") || newCustomerPct <= 0) return;
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/new-customer?email=${encodeURIComponent(email)}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (live && j?.eligible) setNewCustomerOk(true); })
+        .catch(() => {});
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [email, newCustomerPct]);
   useEffect(() => {
     let live = true;
     fetch("/api/config", { cache: "no-store" })
@@ -356,7 +370,9 @@ export default function Home() {
   // FLW returns some countries' fixed prices in minor units (GH: pesewas).
   const fixedLocal = item && item.amount > 0 ? item.amount / cfg.fixedAmountDivisor : 0;
   const billAmount = fixedAmount ? fixedLocal : Number(amountLocal || 0);
-  const ngnFee = billAmount > 0 ? serviceFeeFrom(billAmount, feeKindOf(item), feeSettings) : 0;
+  const feeBeforeDiscount = billAmount > 0 ? serviceFeeFrom(billAmount, feeKindOf(item), feeSettings) : 0;
+  // First-order discount for this email (server says yes), shown here so the checkout total matches what is charged.
+  const ngnFee = newCustomerOk && newCustomerPct > 0 ? Math.round(feeBeforeDiscount * (100 - newCustomerPct) / 100) : feeBeforeDiscount;
   const ngnTotal = billAmount + ngnFee;
   // Wallet pays ngnTotal. Card, bank transfer and USSD go through Paystack and add its fee when the surcharge is on (same rule as /api/checkout).
   const cardFee = inNgn && billAmount > 0 && !walletOnly() && cardSurchargeOn() ? paystackCardFee(ngnTotal) : 0;
@@ -850,7 +866,9 @@ export default function Home() {
                 )}
                 {newCustomerPct > 0 && (
                   <p className="mt-4 text-sm text-paper font-medium" role="note">
-                    New customer? Your first order gets {newCustomerPct}% off the service fee.
+                    {newCustomerOk
+                      ? <>Your first order gets {newCustomerPct}% off the service fee. You pay {fmtLocal(ngnTotal)} in total.</>
+                      : <>New customer? Your first order gets {newCustomerPct}% off the service fee.</>}
                   </p>
                 )}
                 <p className="mt-4 text-xs text-haze leading-relaxed">

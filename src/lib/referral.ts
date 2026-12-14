@@ -132,6 +132,14 @@ export async function newCustomerWaive(email: string, feeNgn: number): Promise<n
   }
 }
 
+/** True when this email has no paid, non-test order yet (the first-order discount applies). Never throws. */
+export async function isNewCustomer(email: string): Promise<boolean> {
+  try {
+    const { data } = await supabaseAdmin().from("orders").select("id,is_test").eq("email", email).in("status", PAID_LIKE);
+    return !((data ?? []) as any[]).some((o) => !o.is_test);
+  } catch { return false; }
+}
+
 /** Record that this order used the waiver. Called right after the order row exists. Never throws. */
 export async function commitFeeWaiver(p: Plan, email: string, orderId: string): Promise<void> {
   if (p.mode === "none") return;
