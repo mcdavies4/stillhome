@@ -10,6 +10,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { randomBytes } from "node:crypto";
 import { CODE_RE as _CODE_RE } from "@/lib/referral-client";
+import { newCustomerPct } from "@/lib/ngn-fee";
 
 export const referralsEnabled = () => process.env.NEXT_PUBLIC_REFERRALS_ENABLED === "1";
 const num = (v: string | undefined, d: number) => { const n = Number(v); return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
@@ -110,6 +111,33 @@ export async function planFeeWaiver(i: { email: string; ref?: string | null; fee
     console.error("[referral] plan failed (no waiver)", (e as any)?.message ?? e);
     return none(fee);
   }
+}
+
+/**
+ * First-order discount for a new customer: the naira amount of the service fee to waive, or 0.
+ * Only when NEXT_PUBLIC_NG_FEE_NEW_CUSTOMER_PCT is set and this email has no paid, non-test order yet.
+ * Read-only and never throws; any doubt means no discount.
+ */
+export async function newCustomerWaive(email: string, feeNgn: number): Promise<number> {
+  const fee = Math.max(0, Math.round(Number(feeNgn) || 0));
+  const pct = newCustomerPct();
+  if (pct <= 0 || fee <= 0) return 0;
+  try {
+    const { data } = await supabaseAdmin().from("orders").select("id,is_test").eq("email", email).in("status", PAID_LIKE);
+    if (((data ?? []) as any[]).some((o) => !o.is_test)) return 0;
+    return Math.min(fee, Math.round((fee * pct) / 100));
+  } catch (e) {
+    console.error("[new-customer] check failed (no discount)", (e as any)?.message ?? e);
+    return 0;
+  }
+}
+
+/** True when this email has no paid, non-test order yet (the first-order discount applies). Never throws. */
+export async function isNewCustomer(email: string): Promise<boolean> {
+  try {
+    const { data } = await supabaseAdmin().from("orders").select("id,is_test").eq("email", email).in("status", PAID_LIKE);
+    return !((data ?? []) as any[]).some((o) => !o.is_test);
+  } catch { return false; }
 }
 
 /** Record that this order used the waiver. Called right after the order row exists. Never throws. */
