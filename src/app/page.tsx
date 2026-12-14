@@ -231,7 +231,8 @@ export default function Home() {
   const [repeatConsent, setRepeatConsent] = useState(false);
   // From a reminder email (?rt=<private token>): the last order, fetched once, applied when the service list has loaded.
   const [remPrefill, setRemPrefill] = useState<{ tab: string; billerCode: string; itemCode: string; billerName: string; identifier: string; amount: number; email: string } | null>(null);
-  const [validated, setValidated] = useState<{ name: string | null } | null>(null);
+  // min/max come from the check. For a TV renewal they are equal: the outstanding balance is the amount due.
+  const [validated, setValidated] = useState<{ name: string | null; min?: number; max?: number } | null>(null);
   const [busy, setBusy] = useState<"validate" | "pay" | null>(null);
   // Nolgic wallet balance for a signed-in customer (null = not signed in, or no wallet balance to show).
   const [walletBal, setWalletBal] = useState<number | null>(null);
@@ -366,9 +367,11 @@ export default function Home() {
     return group.every((i) => i.amount > 0) ? [...group].sort((a, b) => a.amount - b.amount) : group;
   }, [providers, provider]);
 
-  const fixedAmount = item && item.amount > 0;
+  // A TV renewal has no set price: once the number is checked, the amount due is the account balance (min = max).
+  const dueNgn = validated && validated.min && validated.min > 0 && validated.min === validated.max ? validated.min : 0;
+  const fixedAmount = !!item && (item.amount > 0 || dueNgn > 0);
   // FLW returns some countries' fixed prices in minor units (GH: pesewas).
-  const fixedLocal = item && item.amount > 0 ? item.amount / cfg.fixedAmountDivisor : 0;
+  const fixedLocal = item && item.amount > 0 ? item.amount / cfg.fixedAmountDivisor : dueNgn;
   const billAmount = fixedAmount ? fixedLocal : Number(amountLocal || 0);
   const feeBeforeDiscount = billAmount > 0 ? serviceFeeFrom(billAmount, feeKindOf(item), feeSettings) : 0;
   // First-order discount for this email (server says yes), shown here so the checkout total matches what is charged.
@@ -419,7 +422,7 @@ export default function Home() {
       });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
-      setValidated({ name: d.name });
+      setValidated({ name: d.name, min: Number(d.minimum) || 0, max: Number(d.maximum) || 0 });
       track("lookup_ok", tab);
     } catch (e: any) { setError(e.message); } finally { setBusy(null); }
   }
@@ -777,7 +780,7 @@ export default function Home() {
                       </div>
                     )}
                     {fixedAmount && (
-                      <p className="text-sm text-haze mt-2.5">Price for this plan: <span className="text-paper font-semibold num">{fmtLocal(fixedLocal)}</span></p>
+                      <p className="text-sm text-haze mt-2.5">{item && item.amount > 0 ? "Price for this plan:" : "Amount due on this account:"} <span className="text-paper font-semibold num">{fmtLocal(fixedLocal)}</span></p>
                     )}
                     {belowMin && (
                       <p className="text-sm text-bad mt-2.5" role="status">Naira payments start at {fmtLocal(minNgn)}. Choose a larger amount or plan.</p>
