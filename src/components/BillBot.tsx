@@ -8,6 +8,7 @@ import ExamFlow from "@/components/bot/ExamFlow";
 import BulkFlow from "@/components/bot/BulkFlow";
 import { readRep } from "@/lib/rep-client";
 import { walletOnly } from "@/lib/wallet-only";
+import { readAcctEmail } from "@/lib/account-client";
 
 // Guided bill payment on the website. No free-text AI: every answer is a button or a short field.
 // It calls the same endpoints as the pay page (/api/billers, /api/validate, /api/checkout), so the
@@ -43,12 +44,29 @@ export default function BillBot() {
   const [newCustomerPct, setNewCustomerPct] = useState(0);
   // Whether this email gets the discount, checked against the server once the email is entered.
   const [newCustomerOk, setNewCustomerOk] = useState(false);
+  // Signed-in customer: their account email and wallet balance (null = not signed in or unknown).
+  const [accountEmail, setAccountEmail] = useState("");
+  const [walletBal, setWalletBal] = useState<number | null>(null);
+  const [showWalletPin, setShowWalletPin] = useState(false);
+  const [walletPin, setWalletPin] = useState("");
 
   useEffect(() => {
     let live = true;
     fetch("/api/config", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (live && j?.newCustomerPct) setNewCustomerPct(Number(j.newCustomerPct)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    const ae = readAcctEmail();
+    if (!ae) return;
+    setAccountEmail(ae);
+    let live = true;
+    fetch("/api/account/wallet", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live && d && typeof d.balance === "number") setWalletBal(d.balance); })
       .catch(() => {});
     return () => { live = false; };
   }, []);
@@ -98,6 +116,11 @@ export default function BillBot() {
   // This matches the server (/api/checkout adds the same fee), so the price shown is the price charged.
   const cardFee = cardSurchargeOn() && total > 0 ? paystackCardFee(total) : 0;
   const cardTotal = total + cardFee;
+  // Wallet pays the total with no card fee. Only offered when the email typed is the signed-in account's email,
+  // because the server refuses a wallet payment for any other email.
+  const sameAccount = !!accountEmail && email.trim().toLowerCase() === accountEmail.trim().toLowerCase();
+  const walletAvail = sameAccount && walletBal !== null && total > 0 && walletBal >= total;
+  const walletShort = sameAccount && walletBal !== null && total > 0 && walletBal < total;
 
   // Which question is on screen now.
   const step: "tab" | "provider" | "plan" | "identifier" | "confirm" | "amount" | "email" | "summary" =
@@ -125,20 +148,24 @@ export default function BillBot() {
     } finally { setBusy(false); }
   }
 
-  async function pay() {
+  async function pay(method: "card" | "wallet" = "card", pin = "") {
     setErr(null); setBusy(true);
     try {
       const r = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(), country: "NG", payIn: "ngn",
+          ...(method === "wallet" ? { payMethod: "wallet", walletPin: pin } : {}),
           billerCode: item!.biller_code, itemCode: item!.item_code, billerName: item!.biller_name,
           identifier: identifier.trim(), identifierLabel: item!.label_name || "Account number",
           amountLocal: finalAmount, ref: readRef(), rep: readRep(),
         }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok && d.url) { window.location.href = d.url; return; }
+      if (r.ok && d.url) {
+        if (method === "wallet") window.dispatchEvent(new Event("nolgic:wallet-changed"));
+        window.location.href = d.url; return;
+      }
       setErr(d.error ?? "Couldn’t start checkout. Try again.");
     } catch {
       setErr("Can’t reach Nolgic. Check your connection and try again.");
@@ -328,6 +355,7 @@ export default function BillBot() {
       {step === "email" && (
         <form onSubmit={submitTyped} className="flex flex-col gap-3">
           {bot("Type the email for your receipt, then tap Next.")}
+          {accountEmail && <p className={hint}>Signed in? Use your account email to pay from your wallet.</p>}
           {newCustomerPct > 0 && <p className={hint}>New customer? Your first order gets {newCustomerPct}% off the service fee.</p>}
           <div className="flex gap-2">
             <input type="email" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Email address"
@@ -349,18 +377,36 @@ export default function BillBot() {
               {cardFee > 0 ? (
                 <>
                   <span className="block text-sm text-haze">Service fee {naira(fee)}. Card processing fee {naira(cardFee)}. Card total <strong>{naira(cardTotal)}</strong>.</span>
-                  <span className="block text-sm text-haze">Paying from your Nolgic wallet costs {naira(total)}, with no card fee.</span>
+                  {walletAvail && <span className="block text-sm text-haze">From your wallet it costs {naira(total)}, with no card fee.</span>}
                 </>
               ) : (
                 <span className="block text-sm text-haze">Service fee {naira(fee)}. Total <strong>{naira(total)}</strong>.</span>
               )}
             </>
           )}
-          <p className="text-sm text-haze">{walletOnly() ? "Paid from your Nolgic wallet. If delivery fails, you’re refunded automatically." : "Pay by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically."}</p>
-          {PAY_ON ? (
-            <button type="button" className={primary} disabled={busy} onClick={pay}>{busy ? "Opening checkout…" : `Pay ${naira(cardTotal)}`}</button>
-          ) : (
-            <p className="text-haze">Payments open very shortly.</p>
+          <p className="text-sm text-haze">{walletOnly() ? "Paid from your Nolgic wallet. If delivery fails, you’re refunded automatically." : "Pay from your wallet, or by card, bank transfer or USSD on the secure Paystack page. If delivery fails, you’re refunded automatically."}</p>
+          {walletAvail && <p className="text-sm text-haze">Your wallet has {naira(walletBal!)}.</p>}
+          {walletShort && <p className="text-sm text-haze">Your wallet has {naira(walletBal!)}, which isn’t enough for this bill. <a href="/account#topup" className="text-tungsten font-semibold underline">Top up</a> first.</p>}
+          {!PAY_ON && <p className="text-haze">Payments open very shortly.</p>}
+          {PAY_ON && walletAvail && !showWalletPin && (
+            <button type="button" className={primary} disabled={busy} onClick={() => { setWalletPin(""); setShowWalletPin(true); }}>{`Pay ${naira(total)} from wallet`}</button>
+          )}
+          {PAY_ON && walletAvail && showWalletPin && (
+            <div className="flex flex-col gap-2 rounded-xl ring-1 ring-line bg-panel p-3">
+              <label htmlFor="bot-wallet-pin" className="text-sm font-semibold text-paper">Enter your 4-digit wallet PIN</label>
+              <input id="bot-wallet-pin" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={walletPin}
+                onChange={(e) => setWalletPin(e.target.value.replace(/\D/g, ""))} className={field} placeholder="••••" />
+              <button type="button" className={primary} disabled={busy || walletPin.length !== 4} onClick={() => pay("wallet", walletPin)}>
+                {busy ? "Paying from your wallet…" : `Confirm ${naira(total)} payment`}
+              </button>
+              <button type="button" className={back} disabled={busy} onClick={() => { setShowWalletPin(false); setWalletPin(""); }}>Cancel</button>
+            </div>
+          )}
+          {PAY_ON && !walletOnly() && (
+            <button type="button" className={walletAvail ? secondary : primary} disabled={busy} onClick={() => pay("card")}>{busy && !walletAvail ? "Opening checkout…" : `Pay ${naira(cardTotal)} by card or bank`}</button>
+          )}
+          {PAY_ON && walletOnly() && !walletAvail && (
+            <p className="text-haze">Pay from your Nolgic wallet. Sign in and use the email on your account to pay.</p>
           )}
           {navRow}
         </div>
