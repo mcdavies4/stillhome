@@ -76,6 +76,8 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
     return r ?? activeProvider();
   }
   if (TV_BILLER_CODES.has(code)) {
+    // The AutoSyncNG renewal (balance paid, no package) stays on AutoSyncNG whatever the TV packages use.
+    if (itemCode === "renew") return "autosync";
     const r = routeEnv("BILLS_PROVIDER_TV");
     if (r === "legitbills") return lgtv.legitTvSupports(code) ? r : activeProvider();
     if (r === "plugng") return plg.plugngCableSupports(code) ? r : activeProvider();
@@ -183,7 +185,9 @@ async function getBillCategoriesAll(country: string = "NG"): Promise<flw.BillerI
   const dataExtra: BillsProviderName[] = dataSide !== "smeplug" ? [dataSide] : [];
   if (overrides.length > 0 || dataExtra.length > 0) {
     // Per-category routing: each provider's catalogue contributes only the products routed to it.
-    const provs = Array.from(new Set<BillsProviderName>([activeProvider(), ...overrides, ...dataExtra]));
+    // TV renewals stay on AutoSyncNG, so its catalogue is read even when TV packages go elsewhere.
+    const tvRenewal: BillsProviderName[] = routeEnv("BILLS_PROVIDER_TV") === "legitbills" ? ["autosync"] : [];
+    const provs = Array.from(new Set<BillsProviderName>([activeProvider(), ...overrides, ...dataExtra, ...tvRenewal]));
     const lists = await Promise.all(provs.map((x) => catalogueOf(x, country).catch(() => [] as flw.BillerItem[])));
     return provs.flatMap((x, i) => lists[i].filter((it) => providerForBiller(it.biller_code, it.item_code) === x));
   }
