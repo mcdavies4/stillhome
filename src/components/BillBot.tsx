@@ -105,8 +105,10 @@ export default function BillBot() {
   const PLAN_SHOWN = 8;
   const planMatches = planItems.filter((p) => p.name.toLowerCase().includes(planQuery.trim().toLowerCase()));
   const planVisible = planAll || planQuery.trim() ? planMatches : planMatches.slice(0, PLAN_SHOWN);
-  const fixed = !!item && item.amount > 0;
-  const finalAmount = fixed ? item!.amount : amount ?? 0;
+  // A TV renewal has no set price: once the number is checked, the amount due is the account balance (min = max).
+  const dueBot = checked && checked.min > 0 && checked.min === checked.max ? checked.min : 0;
+  const fixed = !!item && (item.amount > 0 || dueBot > 0);
+  const finalAmount = fixed ? (item!.amount > 0 ? item!.amount : dueBot) : amount ?? 0;
   const feeBeforeDiscount = item && finalAmount > 0 ? ngnServiceFee(finalAmount, feeKindOf(item)) : 0;
   // First order from this email: the service fee is reduced by the discount percentage (same rule as /api/checkout).
   const discounted = newCustomerOk && newCustomerPct > 0;
@@ -247,7 +249,7 @@ export default function BillBot() {
 
       {tab && answer(tab.label)}
       {provider && answer(niceName(provider))}
-      {item && answer(fixed ? `${item.name} · ${naira(item.amount)}` : item.name)}
+      {item && answer(fixed && finalAmount > 0 ? `${item.name} · ${naira(finalAmount)}` : item.name)}
       {checked && answer(identifier)}
       {checked && bot(checked.name ? <>Account name: <strong>{checked.name}</strong></> : "Number confirmed.")}
       {confirmed && answer("Yes, that’s right")}
