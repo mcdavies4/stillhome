@@ -12,6 +12,106 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "dstv-gotv-festive-upgrade-2026-what-to-check",
+    title: "DStv and GOtv festive upgrades to January 2027: what to check before you renew",
+    description: "MultiChoice is offering free upgrades on some DStv and GOtv packages until 31 January 2027. Check your package and the total before you renew.",
+    date: "2026-12-14",
+    sections: [
+      {
+        heading: "What has been reported",
+        paras: [
+          "MultiChoice Nigeria is giving DStv and GOtv subscribers free upgrades from 7 December 2026 to 31 January 2027, with Premium on packages from ₦6,000, according to Brandspur. The offer covers new, existing and reconnecting customers.",
+          "The reports say DStv Starter, Select and Sports subscribers can get the Premium upgrade. On GOtv, Starter and Select customers can access the Sports package, and the Easy package is excluded.",
+          "DStv also reported that four more eMedia channels, eReality, eSeries, ePlesier and eXplore, are being added across DStv packages from 14 December 2026.",
+        ],
+      },
+      {
+        heading: "Check the offer on MultiChoice's side",
+        paras: [
+          "The offer is set by MultiChoice, not by Nolgic. Before you renew, check on dstv.com/en-ng or in the MyDStv app whether your package is included and what it changes on your account.",
+          "Your smartcard or IUC number stays the same whatever package you choose. Check it before you pay, because a subscription that has been delivered cannot be moved to another decoder.",
+        ],
+      },
+      {
+        heading: "Renew on Nolgic",
+        paras: [
+          "Open the TV section on nolgic.com, pick DStv or GOtv, and enter the smartcard or IUC number. Check the name that comes up, then choose your package.",
+          "Check the total before you pay. It shows the package price and any Nolgic service fee. Pay from your Nolgic wallet, which has no card charge, or by card, bank transfer or USSD on the secure payment page.",
+        ],
+      },
+      {
+        heading: "Pay before the subscription runs out",
+        paras: [
+          "Renew before your current subscription ends, so your channels are not cut off. If a payment does not go through, the money is refunded as described in our refund policy.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "electricity-tariff-2027-what-the-minister-has-said",
+    title: "Electricity tariffs in 2027: what the minister has said so far",
+    description: "The power minister has said there is no plan to raise electricity tariffs in 2027. Here is what has been said, and how to check your band before you pay.",
+    date: "2026-12-14",
+    sections: [
+      {
+        heading: "What has been said",
+        paras: [
+          "On 23 November 2026, Power Minister Joseph Tegbe said there is no plan to increase the electricity tariff in 2027, according to Punch and ARISE News reports.",
+          "Separately, the government plans to settle the remaining ₦3.3 trillion it owes to electricity producers in 2027, after paying ₦1.23 trillion of a debt first estimated at ₦6 trillion, according to Vanguard.",
+          "The president's power adviser has also said the electricity subsidy, which cost ₦1.93 trillion in 2025, should be phased out, starting in 2027. These are reports of what officials have said. No new tariff has been announced.",
+        ],
+      },
+      {
+        heading: "What your band means",
+        paras: [
+          "Electricity is priced by band. Band A customers on most distribution companies pay ₦209.50 per kilowatt-hour, the rate set in July 2024. Bands B to E pay less per unit but are promised fewer hours of supply a day.",
+          "Your band is set by your distribution company, not by Nolgic. Check it on your bill or with your distribution company before you decide how much to load.",
+        ],
+      },
+      {
+        heading: "Buy an electricity token on Nolgic",
+        paras: [
+          "Choose electricity, pick your distribution company and enter your meter number. Check the customer name that appears against the meter before you go on. Electricity carries a small Nolgic service fee, shown before you pay.",
+          "Pay from your Nolgic wallet, or by card, bank transfer or USSD. If a bill fails after you pay, the money comes back to your wallet automatically.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "bill-checklist-before-the-new-year-2027",
+    title: "A bill checklist before the New Year: DStv, electricity, data and exam PINs",
+    description: "Renew what runs out in January first. A short checklist for DStv, electricity, data and exam PINs before the holiday period, with the name check before you pay.",
+    date: "2026-12-14",
+    sections: [
+      {
+        heading: "Why now",
+        paras: [
+          "Nigerians abroad sent $3.8bn home through formal channels in the first seven months of 2026, a 50.2 per cent increase, according to Leadership. Many of those transfers pay for bills, school fees and rent.",
+          "If you are sending money home or paying for family, it is worth checking what runs out first before the holiday period.",
+        ],
+      },
+      {
+        heading: "What to check first",
+        paras: [
+          "Start with your TV subscription. Check when your DStv or GOtv package ends, and renew before it runs out so your channels are not cut off.",
+          "Then check the electricity meter balance, the data bundle on each line and any exam PIN you will need in January. Buy the ones that run out first.",
+        ],
+      },
+      {
+        heading: "Pay for someone else",
+        paras: [
+          "To pay for a relative's decoder or meter, enter their smartcard, IUC or meter number, not yours. Check the name that comes up before you pay, because that name is the check.",
+        ],
+      },
+      {
+        heading: "Before you pay",
+        paras: [
+          "Check the number, the name and the total. A wallet payment has no card charge, so it usually costs less. Airtime and data have no Nolgic service fee. Electricity, TV and exam PINs carry a small fee, shown before you pay.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-to-pick-a-data-bundle-online-nigeria",
     title: "How to pick a data bundle online in Nigeria: size, validity and the plan name",
     description: "Read a data bundle name before you pay: the size, how long it lasts and any tag. Check the number and network first, because data cannot be reversed once it is sent.",
