@@ -34,6 +34,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
+  verification: {
+    other: { "business-profile-verification": "FG0v7VOjEtH36QNPTVIILUo3XcqqB4znCL2iV9Gmx50" },
+  },
   title: {
     default: "Nolgic — pay light, DSTV, airtime & data in Nigeria, in naira",
     template: "%s — Nolgic",
