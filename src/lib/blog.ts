@@ -12,6 +12,95 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "power-supply-credits-band-a-check-your-account",
+    title: "Power supply credits: how to check if your DisCo owes you a refund",
+    description: "Some electricity distribution companies are crediting customers over poor supply under the Band A tariff. Here is how to check your meter, your email and your account.",
+    date: "2026-12-15",
+    sections: [
+      {
+        heading: "What has been reported",
+        paras: [
+          "Nigeria's electricity distribution companies have started compensating customers for failing to provide the minimum 20 hours of daily power required under the Band A tariff, according to Legit.ng. The reports describe account credits worth tens of thousands of naira.",
+          "The messages were sent by email and included account and meter details, tying the payments to regulatory compliance rather than goodwill, according to the same report.",
+        ],
+      },
+      {
+        heading: "How to check",
+        paras: [
+          "Search your inbox for emails from your DisCo sent in the last few weeks. Check the account and meter numbers in the email match your own meter.",
+          "If you are on Band A, look at your meter statement or your DisCo app for any credit before you buy a new token.",
+          "If nothing has arrived, do not assume you are owed money. Contact your DisCo with your meter number and ask whether you qualify.",
+        ],
+      },
+      {
+        heading: "Buying your next token on Nolgic",
+        paras: [
+          "Nolgic sells electricity tokens. We do not handle DisCo refunds or credits, so a credit on your DisCo account stays with the DisCo.",
+          "Check the meter name that comes up on the pay page before you pay. The amount you pay is shown before you confirm, and if delivery fails, the money is refunded as described in our refund policy.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "diaspora-money-going-to-bills-in-nigeria",
+    title: "Why more diaspora money is going to bills in Nigeria",
+    description: "Diaspora inflows into Nigeria hit a record $23 billion in 2025. More of that money now goes to bills, not cash. Here is what that means if you send money home.",
+    date: "2026-12-15",
+    sections: [
+      {
+        heading: "The numbers",
+        paras: [
+          "In 2025, the Nigerian diaspora sent home a record $23 billion, the highest inflow in five years and close to 9 per cent of Nigeria's GDP, according to BusinessDay.",
+          "The Central Bank of Nigeria has projected inflows of $26.13 billion for 2026, according to a report carried by MEXC News. The same report says the premium between official and parallel exchange rates had fallen to about 2 per cent by 9 December 2025.",
+        ],
+      },
+      {
+        heading: "Why bills are a better gift",
+        paras: [
+          "Many senders still face a trade-off between speed, cost and certainty when supporting relatives, according to BusinessDay. Paying a bill directly removes the question of what the money will be spent on.",
+          "A UK-based fintech, MoneyHive, argues that bill payments are central to diaspora support, and that the real product people want is not money in Nigeria but a bill that is paid, according to BusinessDay.",
+        ],
+      },
+      {
+        heading: "Pay for someone on Nolgic",
+        paras: [
+          "On Nolgic you can pay a bill for someone you look out for, without sending them cash. Choose the service, enter the meter, smartcard or phone number, and check the name before you pay.",
+          "If the bill cannot be delivered, the money is refunded as described in our refund policy. Nolgic does not hold your money or send it to a bank account.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "nerc-digital-bill-collection-what-changes",
+    title: "NERC wants electricity bills paid digitally: what changes for you",
+    description: "NERC has moved to phase out cash payments for electricity bills and to tighten who can collect them. Here is what that means for paying your DisCo bill.",
+    date: "2026-12-15",
+    sections: [
+      {
+        heading: "What NERC has ordered",
+        paras: [
+          "The Nigerian Electricity Regulatory Commission phases out cash payment for electricity bill collection and orders full digitisation, according to Legit.ng.",
+          "The guidelines bar DisCos from using unlicensed collection agents. Third-party agents must be licensed by the Central Bank of Nigeria and NIBSS, and must have verifiable tax compliance, according to the same report.",
+          "NERC has also set a limit on commission rates across payment platforms, according to Legit.ng.",
+        ],
+      },
+      {
+        heading: "What it means for you",
+        paras: [
+          "Pay your electricity bill through a licensed, digital channel and keep the receipt or token. A cash payment to an unknown person is harder to trace if something goes wrong.",
+          "Check the agent or platform you use is licensed before you pay. Nolgic shows the meter name and the amount before you confirm, so you can see what you are paying for.",
+        ],
+      },
+      {
+        heading: "Pay digitally on Nolgic",
+        paras: [
+          "Electricity on Nolgic is paid online, from your card, bank transfer, USSD or Nolgic wallet, and the token is sent to the meter owner once it is delivered.",
+          "If delivery fails, the money is refunded as described in our refund policy.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "dstv-gotv-festive-upgrade-2026-what-to-check",
     title: "DStv and GOtv festive upgrades to January 2027: what to check before you renew",
     description: "MultiChoice is offering free upgrades on some DStv and GOtv packages until 31 January 2027. Check your package and the total before you renew.",
