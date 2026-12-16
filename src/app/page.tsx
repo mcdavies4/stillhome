@@ -862,14 +862,23 @@ export default function Home() {
                 {inNgn && billAmount > 0 && (
                   // All-in price first: the total you pay is the headline, and the fee is shown in small print beneath it.
                   <div className="num">
-                    <p className="text-sm text-haze">{cardFee > 0 ? "From your wallet" : "You pay"}</p>
-                    <p className="font-display font-bold text-3xl">{fmtLocal(ngnTotal)}</p>
-                    <p className="text-xs text-haze mt-1.5 break-words">
-                      {item?.name} {fmtLocal(billAmount)} · includes {fmtLocal(ngnFee)} service fee
-                    </p>
-                    {ngnFee > 0 && (
-                      <p className="text-xs text-haze mt-1 break-words">{walletOnly() ? "Service fee: keeps Nolgic running." : "Service fee: covers Paystack’s card processing charges and keeps Nolgic running."}</p>
-                    )}
+                    <dl className="rounded-[24px] bg-panel ring-1 ring-line divide-y divide-line text-sm">
+                      <div className="flex justify-between gap-4 px-4 py-3">
+                        <dt className="text-haze break-words min-w-0">{item?.name}</dt>
+                        <dd className="shrink-0">{fmtLocal(billAmount)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-4 px-4 py-3">
+                        <dt className="text-haze min-w-0">
+                          Service fee
+                          <span className="block text-xs mt-0.5">{walletOnly() ? "Keeps Nolgic running." : "Covers Paystack’s card processing and keeps Nolgic running."}</span>
+                        </dt>
+                        <dd className="shrink-0">{fmtLocal(ngnFee)}</dd>
+                      </div>
+                      <div className="flex justify-between items-baseline gap-4 px-4 py-3.5">
+                        <dt className="font-medium">{cardFee > 0 ? "Total from your wallet" : "Total"}</dt>
+                        <dd className="font-display font-bold text-2xl">{fmtLocal(ngnTotal)}</dd>
+                      </div>
+                    </dl>
                   </div>
                 )}
                 {newCustomerPct > 0 && (
