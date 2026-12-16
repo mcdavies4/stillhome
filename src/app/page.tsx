@@ -1014,28 +1014,27 @@ export default function Home() {
       <section className="border-y border-line bg-panel">
         <div className="max-w-6xl mx-auto px-5 py-10 sm:py-14">
           <h2 className={`${h2} max-w-2xl`}>Four things that keep a household running.</h2>
-          <div className="mt-8 sm:mt-10 grid sm:grid-cols-2 gap-4">
+          {/* Banking-style product list: one panel, one row per service, the action on the right */}
+          <ul className="mt-8 sm:mt-10 rounded-[24px] ring-1 ring-line bg-night divide-y divide-line overflow-hidden">
             {CATEGORIES.map((c, n) => (
-              <div key={c.title} className="flex flex-col gap-4 rounded-[24px] ring-1 ring-line bg-night p-5 sm:p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-11 h-11 shrink-0 rounded-2xl bg-cta text-oncta flex items-center justify-center">
-                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{c.icon}</svg>
-                  </div>
-                  <h3 className="font-display font-bold text-xl">{c.title}</h3>
+              <li key={c.title} className="flex items-center gap-4 p-4 sm:p-5">
+                <div className="w-11 h-11 shrink-0 rounded-2xl bg-cta text-oncta flex items-center justify-center">
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{c.icon}</svg>
                 </div>
-                <div>
-                  <p className="text-haze leading-relaxed">{c.text}</p>
-                  <p className="text-haze/80 text-sm mt-1.5">{c.names}</p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display font-bold text-lg">{c.title}</h3>
+                  <p className="text-haze text-sm leading-relaxed">{c.text}</p>
+                  <p className="text-haze/80 text-xs mt-1">{c.names}</p>
                 </div>
                 {ANY_PAY && (
                   <button type="button" onClick={() => jumpTo(TABS[n].key)}
-                    className="mt-auto self-start h-11 px-5 rounded-xl border border-paper/25 font-semibold hover:bg-sunk">
-                    Pay {c.title === "Cable TV" ? "TV" : c.title.toLowerCase()}
+                    className="shrink-0 h-10 px-4 rounded-xl bg-paper text-night font-semibold text-sm hover:brightness-95">
+                    Pay
                   </button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
