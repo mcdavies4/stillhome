@@ -1057,9 +1057,10 @@ export default function Home() {
       {!DOMESTIC && (
       <section id="countries" className="max-w-6xl mx-auto px-5 py-10 sm:py-14 scroll-mt-20">
         <h2 className={`${h2} max-w-2xl`}>{DOMESTIC ? "One tool for paying bills across Africa. Starting in Nigeria." : "One tool for paying bills across Africa. Starting with two countries."}</h2>
-        <div className="mt-10 sm:mt-12 border-t border-line">
+        {/* One panel, one row per country, like the service list on the home page */}
+        <div className="mt-10 sm:mt-12 rounded-[24px] ring-1 ring-line bg-panel px-5 sm:px-6">
           {countries.map((c) => (
-            <div key={c.name} className="grid sm:grid-cols-[3rem_1fr_auto] gap-x-6 gap-y-2 items-start sm:items-center py-6 border-b border-line">
+            <div key={c.name} className="grid sm:grid-cols-[3rem_1fr_auto] gap-x-6 gap-y-2 items-start sm:items-center py-6 border-b border-line last:border-b-0">
               <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-bold ${c.live ? "bg-paper text-night" : "border border-dashed border-paper/40 text-haze"}`}>{c.code}</span>
               <div>
                 <h3 className="font-display font-bold text-xl">{c.name}</h3>
