@@ -24,6 +24,7 @@ import BackSoon, { isBackSoon } from "@/components/BackSoon";
 import { guessNetwork, localPhone, parseNetwork } from "@/lib/bulk-shared";
 import FeatureShowcase, { NewStrip } from "@/components/FeatureShowcase";
 import VerifyDemo from "@/components/VerifyDemo";
+import QuickActions from "@/components/QuickActions";
 
 type BillerItem = {
   biller_code: string;
@@ -73,7 +74,7 @@ const CHECKS = [
 const CATEGORIES = [
   {
     title: "Electricity",
-    text: "Prepaid meter tokens, issued in seconds. The token is shown to you and emailed to you" + (WA_RECEIPTS ? " and sent to their phone." : "."),
+    text: "Prepaid meter tokens, issued once paid. The token is shown to you and emailed to you" + (WA_RECEIPTS ? " and sent to their phone." : "."),
     names: GH_ENABLED ? "IKEDC · EKEDC · AEDC · IBEDC · PHED · ECG (Ghana) and more" : "IKEDC · EKEDC · AEDC · IBEDC · PHED and more",
     icon: <path d="M13 2L5 13.5h6L10 22l9-12h-6.2L13 2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
   },
@@ -117,7 +118,7 @@ const EXTRAS = [
     icon: (<><rect x="3" y="7" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="12" y="3" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /></>),
   },
   process.env.NEXT_PUBLIC_EXAMS_ENABLED === "1" && {
-    href: "/exams", title: "Exam PINs", text: "JAMB and WAEC PINs, delivered in seconds.",
+    href: "/exams", title: "Exam PINs", text: "JAMB and WAEC PINs, delivered once paid.",
     icon: (<><path d="M6 3h8.5L19 7.5V21H6z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M9.5 12.5h6M9.5 16.5h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>),
   },
   process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" && {
@@ -132,11 +133,11 @@ const EXTRAS = [
 
 const FAQS_DIASPORA = [
   { q: "Which countries does Nolgic support?", a: "Nigeria and Ghana today — electricity, TV subscriptions, airtime and data in both. We're building Nolgic as one tool for paying bills across Africa, and more countries are on the way. Pick the country at the top of the payment form." },
-  { q: "How do I pay a NEPA / electricity bill in Nigeria from the UK?", a: "Pick the DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay in pounds by card and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to your family's phone." : ".") },
-  { q: "Can I pay for DSTV or GOTV from abroad?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay by card. The decoder is credited within seconds — no one in Nigeria needs to queue or do anything." },
+  { q: "How do I pay a NEPA / electricity bill in Nigeria from the UK?", a: "Pick the DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay in pounds by card and the prepaid token is issued once paid — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to your family's phone." : ".") },
+  { q: "Can I pay for DSTV or GOTV from abroad?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay by card. The decoder is credited once paid — no one in Nigeria needs to queue or do anything." },
   { q: "How do I buy MTN, Airtel or Glo airtime from the UK?", a: "Select the network, enter the phone number and amount, and pay in pounds. The airtime lands on the phone instantly. Data bundles work the same way." },
   ...(NGN_ENABLED ? [
-    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay " + NGN_HOW + ". The token or top-up is delivered in seconds, with the same name-check and automatic refund if delivery fails." },
+    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay " + NGN_HOW + ". The token or top-up is delivered once paid, with the same name-check and automatic refund if delivery fails." },
   ] : []),
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
   { q: "What happens if delivery fails?", a: "You're refunded automatically and in full. You can never pay for something that wasn't delivered." },
@@ -145,8 +146,8 @@ const FAQS_DIASPORA = [
 
 const FAQS_DOMESTIC = [
   { q: "Where does Nolgic work?", a: "Nigeria. Pay in naira for electricity, TV, airtime and data on any Nigerian meter, decoder or phone number." },
-  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay " + NGN_HOW + " and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
-  { q: "Can I pay for DSTV or GOTV?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay. The decoder is credited within seconds." },
+  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay " + NGN_HOW + " and the prepaid token is issued once paid — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
+  { q: "Can I pay for DSTV or GOTV?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay. The decoder is credited once paid." },
   { q: "How do I buy MTN, Airtel or Glo airtime and data?", a: "Select the network, enter the phone number and the amount, and pay. The airtime or data lands on the phone instantly." },
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
   { q: "What happens if delivery fails?", a: "You're refunded automatically and in full. You can never pay for something that wasn't delivered." },
@@ -161,12 +162,12 @@ const BILLS_ON = PFM_ON && process.env.NEXT_PUBLIC_BILLSLINK_ENABLED === "1";
 // Questions about the features beyond one bill, so people who search for them find them.
 const FAQS_MORE = [
   ...(PFM_ON ? [
-    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira " + NGN_HOW + ". Your tokens and top-ups arrive in seconds." },
-    ...(BILLS_ON ? [{ q: "What is a bills link?", a: "One permanent link for your light, TV, airtime and data. You add your meter, smartcard or number once and share the link with family and friends. Whenever they want to help, they open it, choose what to pay and how much, and pay in naira. It is delivered to you in seconds. They see only your name and the last four digits, never the full number, and you can pause or delete the link at any time." }] : []),
+    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira " + NGN_HOW + ". Your tokens and top-ups arrive once paid." },
+    ...(BILLS_ON ? [{ q: "What is a bills link?", a: "One permanent link for your light, TV, airtime and data. You add your meter, smartcard or number once and share the link with family and friends. Whenever they want to help, they open it, choose what to pay and how much, and pay in naira. It is delivered to you once paid. They see only your name and the last four digits, never the full number, and you can pause or delete the link at any time." }] : []),
     { q: "How do I run a giveaway for many people?", a: "If you have everyone's numbers, add them on the giveaway page and pay once. If you don't, make a giveaway link: share it, each person picks their own light, airtime, data or TV and enters their own number, then you check the list, remove anyone you don't know, and pay once. Each person is delivered separately and sees their own token. You choose how long the link stays open: 7, 14 or 30 days. Nothing is charged until you close the list and pay." },
   ] : []),
   ...(EXAMS_ON ? [
-    { q: "Can I buy JAMB or WAEC PINs?", a: "Yes. Pick the PIN, enter the candidate's JAMB profile code or phone number, and the PIN arrives in seconds." + (PFM_ON ? " A parent or sponsor can also pay for it with \"Ask someone to pay\", and a school or sponsor can cover many students with one giveaway link." : "") },
+    { q: "Can I buy JAMB or WAEC PINs?", a: "Yes. Pick the PIN, enter the candidate's JAMB profile code or phone number, and the PIN arrives once paid." + (PFM_ON ? " A parent or sponsor can also pay for it with \"Ask someone to pay\", and a school or sponsor can cover many students with one giveaway link." : "") },
   ] : []),
 ];
 
@@ -515,14 +516,18 @@ export default function Home() {
         <div className="lg:pt-8">
           <NewStrip />
           <h1 className="font-display font-extrabold text-[2.5rem] sm:text-6xl lg:text-[4.25rem] leading-[1.03] tracking-tight max-w-[14ch] sm:max-w-[16ch]">
-            {DOMESTIC ? "Light, TV, airtime and data, paid in seconds." : "The bills back home, paid in seconds."}
+            {DOMESTIC ? "Light, TV, airtime and data, paid once you confirm." : "The bills back home, paid once you confirm."}
           </h1>
           <p className="text-haze mt-5 sm:mt-6 text-lg leading-relaxed max-w-[34rem]">
             {heroSub ?? <>Electricity, TV, airtime and data for Nigeria and Ghana. {payLine}</>}
           </p>
 
-          {/* Wallet first: the main way returning customers pay. Shows only when accounts are on. */}
-          <div className="mt-7 sm:mt-8 max-w-[34rem]">
+          {/* Banking-style home: the main actions sit first, then the wallet. */}
+          <div className="mt-7 sm:mt-8">
+            <QuickActions />
+          </div>
+
+          <div className="mt-6 sm:mt-7 max-w-[34rem]">
             <WalletPrompt />
           </div>
 
@@ -857,14 +862,23 @@ export default function Home() {
                 {inNgn && billAmount > 0 && (
                   // All-in price first: the total you pay is the headline, and the fee is shown in small print beneath it.
                   <div className="num">
-                    <p className="text-sm text-haze">{cardFee > 0 ? "From your wallet" : "You pay"}</p>
-                    <p className="font-display font-bold text-3xl">{fmtLocal(ngnTotal)}</p>
-                    <p className="text-xs text-haze mt-1.5 break-words">
-                      {item?.name} {fmtLocal(billAmount)} · includes {fmtLocal(ngnFee)} service fee
-                    </p>
-                    {ngnFee > 0 && (
-                      <p className="text-xs text-haze mt-1 break-words">{walletOnly() ? "Service fee: keeps Nolgic running." : "Service fee: covers Paystack’s card processing charges and keeps Nolgic running."}</p>
-                    )}
+                    <dl className="rounded-[24px] bg-panel ring-1 ring-line divide-y divide-line text-sm">
+                      <div className="flex justify-between gap-4 px-4 py-3">
+                        <dt className="text-haze break-words min-w-0">{item?.name}</dt>
+                        <dd className="shrink-0">{fmtLocal(billAmount)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-4 px-4 py-3">
+                        <dt className="text-haze min-w-0">
+                          Service fee
+                          <span className="block text-xs mt-0.5">{walletOnly() ? "Keeps Nolgic running." : "Covers Paystack’s card processing and keeps Nolgic running."}</span>
+                        </dt>
+                        <dd className="shrink-0">{fmtLocal(ngnFee)}</dd>
+                      </div>
+                      <div className="flex justify-between items-baseline gap-4 px-4 py-3.5">
+                        <dt className="font-medium">{cardFee > 0 ? "Total from your wallet" : "Total"}</dt>
+                        <dd className="font-display font-bold text-2xl">{fmtLocal(ngnTotal)}</dd>
+                      </div>
+                    </dl>
                   </div>
                 )}
                 {newCustomerPct > 0 && (
@@ -982,7 +996,8 @@ export default function Home() {
             )}
           </div>
 
-          <div className="rounded-[28px] ring-1 ring-line bg-panel p-7 sm:p-8 shadow-card rotate-[-1.5deg]">
+          {/* Statement-style receipt: straight, like the other banking screens on the site */}
+          <div className="rounded-[28px] ring-1 ring-line bg-panel p-7 sm:p-8 shadow-card">
             <p className="font-display font-bold text-xl">Payment receipt</p>
             <p className="text-haze text-sm mt-1">Nolgic · naira</p>
             <dl className="mt-6 divide-y divide-line text-[15px]">
@@ -1000,28 +1015,27 @@ export default function Home() {
       <section className="border-y border-line bg-panel">
         <div className="max-w-6xl mx-auto px-5 py-10 sm:py-14">
           <h2 className={`${h2} max-w-2xl`}>Four things that keep a household running.</h2>
-          <div className="mt-8 sm:mt-10 grid sm:grid-cols-2 gap-4">
+          {/* Banking-style product list: one panel, one row per service, the action on the right */}
+          <ul className="mt-8 sm:mt-10 rounded-[24px] ring-1 ring-line bg-night divide-y divide-line overflow-hidden">
             {CATEGORIES.map((c, n) => (
-              <div key={c.title} className="flex flex-col gap-4 rounded-[24px] ring-1 ring-line bg-night p-5 sm:p-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-11 h-11 shrink-0 rounded-2xl bg-cta text-oncta flex items-center justify-center">
-                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{c.icon}</svg>
-                  </div>
-                  <h3 className="font-display font-bold text-xl">{c.title}</h3>
+              <li key={c.title} className="flex items-center gap-4 p-4 sm:p-5">
+                <div className="w-11 h-11 shrink-0 rounded-2xl bg-cta text-oncta flex items-center justify-center">
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">{c.icon}</svg>
                 </div>
-                <div>
-                  <p className="text-haze leading-relaxed">{c.text}</p>
-                  <p className="text-haze/80 text-sm mt-1.5">{c.names}</p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display font-bold text-lg">{c.title}</h3>
+                  <p className="text-haze text-sm leading-relaxed">{c.text}</p>
+                  <p className="text-haze/80 text-xs mt-1">{c.names}</p>
                 </div>
                 {ANY_PAY && (
                   <button type="button" onClick={() => jumpTo(TABS[n].key)}
-                    className="mt-auto self-start h-11 px-5 rounded-xl border border-paper/25 font-semibold hover:bg-sunk">
-                    Pay {c.title === "Cable TV" ? "TV" : c.title.toLowerCase()}
+                    className="shrink-0 h-10 px-4 rounded-xl bg-paper text-night font-semibold text-sm hover:brightness-95">
+                    Pay
                   </button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
@@ -1043,9 +1057,10 @@ export default function Home() {
       {!DOMESTIC && (
       <section id="countries" className="max-w-6xl mx-auto px-5 py-10 sm:py-14 scroll-mt-20">
         <h2 className={`${h2} max-w-2xl`}>{DOMESTIC ? "One tool for paying bills across Africa. Starting in Nigeria." : "One tool for paying bills across Africa. Starting with two countries."}</h2>
-        <div className="mt-10 sm:mt-12 border-t border-line">
+        {/* One panel, one row per country, like the service list on the home page */}
+        <div className="mt-10 sm:mt-12 rounded-[24px] ring-1 ring-line bg-panel px-5 sm:px-6">
           {countries.map((c) => (
-            <div key={c.name} className="grid sm:grid-cols-[3rem_1fr_auto] gap-x-6 gap-y-2 items-start sm:items-center py-6 border-b border-line">
+            <div key={c.name} className="grid sm:grid-cols-[3rem_1fr_auto] gap-x-6 gap-y-2 items-start sm:items-center py-6 border-b border-line last:border-b-0">
               <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-bold ${c.live ? "bg-paper text-night" : "border border-dashed border-paper/40 text-haze"}`}>{c.code}</span>
               <div>
                 <h3 className="font-display font-bold text-xl">{c.name}</h3>
@@ -1064,7 +1079,7 @@ export default function Home() {
         <h2 className={`${h2} mb-5`}>Every Sunday call ends the same way.</h2>
         <div className="text-haze text-lg leading-relaxed space-y-4">
           <p>&ldquo;NEPA has taken the light.&rdquo; &ldquo;The DSTV has expired.&rdquo; &ldquo;Send me credit.&rdquo; If you&rsquo;re abroad, you know the list — and the old routine: send money through an app, lose a chunk to fees and rates, then wait and hope somebody queues at the right kiosk.</p>
-          <p>Nolgic skips the middle. You&rsquo;re not sending money — you&rsquo;re buying the actual thing: the token, the subscription, the top-up, delivered straight to the meter, decoder or phone in seconds. The price you see is everything you pay.</p>
+          <p>Nolgic skips the middle. You&rsquo;re not sending money — you&rsquo;re buying the actual thing: the token, the subscription, the top-up, delivered straight to the meter, decoder or phone once paid. The price you see is everything you pay.</p>
           <p className="text-paper font-semibold">Designed in London — because we make the same Sunday calls.</p>
         </div>
       </section>
