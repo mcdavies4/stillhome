@@ -24,6 +24,7 @@ import BackSoon, { isBackSoon } from "@/components/BackSoon";
 import { guessNetwork, localPhone, parseNetwork } from "@/lib/bulk-shared";
 import FeatureShowcase, { NewStrip } from "@/components/FeatureShowcase";
 import VerifyDemo from "@/components/VerifyDemo";
+import QuickActions from "@/components/QuickActions";
 
 type BillerItem = {
   biller_code: string;
@@ -521,8 +522,12 @@ export default function Home() {
             {heroSub ?? <>Electricity, TV, airtime and data for Nigeria and Ghana. {payLine}</>}
           </p>
 
-          {/* Wallet first: the main way returning customers pay. Shows only when accounts are on. */}
-          <div className="mt-7 sm:mt-8 max-w-[34rem]">
+          {/* Banking-style home: the main actions sit first, then the wallet. */}
+          <div className="mt-7 sm:mt-8">
+            <QuickActions />
+          </div>
+
+          <div className="mt-6 sm:mt-7 max-w-[34rem]">
             <WalletPrompt />
           </div>
 
