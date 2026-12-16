@@ -74,7 +74,7 @@ const CHECKS = [
 const CATEGORIES = [
   {
     title: "Electricity",
-    text: "Prepaid meter tokens, issued in seconds. The token is shown to you and emailed to you" + (WA_RECEIPTS ? " and sent to their phone." : "."),
+    text: "Prepaid meter tokens, issued once paid. The token is shown to you and emailed to you" + (WA_RECEIPTS ? " and sent to their phone." : "."),
     names: GH_ENABLED ? "IKEDC · EKEDC · AEDC · IBEDC · PHED · ECG (Ghana) and more" : "IKEDC · EKEDC · AEDC · IBEDC · PHED and more",
     icon: <path d="M13 2L5 13.5h6L10 22l9-12h-6.2L13 2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />,
   },
@@ -118,7 +118,7 @@ const EXTRAS = [
     icon: (<><rect x="3" y="7" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="12" y="3" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /></>),
   },
   process.env.NEXT_PUBLIC_EXAMS_ENABLED === "1" && {
-    href: "/exams", title: "Exam PINs", text: "JAMB and WAEC PINs, delivered in seconds.",
+    href: "/exams", title: "Exam PINs", text: "JAMB and WAEC PINs, delivered once paid.",
     icon: (<><path d="M6 3h8.5L19 7.5V21H6z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M9.5 12.5h6M9.5 16.5h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>),
   },
   process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" && {
@@ -133,11 +133,11 @@ const EXTRAS = [
 
 const FAQS_DIASPORA = [
   { q: "Which countries does Nolgic support?", a: "Nigeria and Ghana today — electricity, TV subscriptions, airtime and data in both. We're building Nolgic as one tool for paying bills across Africa, and more countries are on the way. Pick the country at the top of the payment form." },
-  { q: "How do I pay a NEPA / electricity bill in Nigeria from the UK?", a: "Pick the DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay in pounds by card and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to your family's phone." : ".") },
-  { q: "Can I pay for DSTV or GOTV from abroad?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay by card. The decoder is credited within seconds — no one in Nigeria needs to queue or do anything." },
+  { q: "How do I pay a NEPA / electricity bill in Nigeria from the UK?", a: "Pick the DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay in pounds by card and the prepaid token is issued once paid — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to your family's phone." : ".") },
+  { q: "Can I pay for DSTV or GOTV from abroad?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay by card. The decoder is credited once paid — no one in Nigeria needs to queue or do anything." },
   { q: "How do I buy MTN, Airtel or Glo airtime from the UK?", a: "Select the network, enter the phone number and amount, and pay in pounds. The airtime lands on the phone instantly. Data bundles work the same way." },
   ...(NGN_ENABLED ? [
-    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay " + NGN_HOW + ". The token or top-up is delivered in seconds, with the same name-check and automatic refund if delivery fails." },
+    { q: "Can I pay from inside Nigeria, in naira?", a: "Yes. Choose \"Nigeria — pay in ₦\" at the top of the payment form and pay " + NGN_HOW + ". The token or top-up is delivered once paid, with the same name-check and automatic refund if delivery fails." },
   ] : []),
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
   { q: "What happens if delivery fails?", a: "You're refunded automatically and in full. You can never pay for something that wasn't delivered." },
@@ -146,8 +146,8 @@ const FAQS_DIASPORA = [
 
 const FAQS_DOMESTIC = [
   { q: "Where does Nolgic work?", a: "Nigeria. Pay in naira for electricity, TV, airtime and data on any Nigerian meter, decoder or phone number." },
-  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay " + NGN_HOW + " and the prepaid token is issued in seconds — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
-  { q: "Can I pay for DSTV or GOTV?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay. The decoder is credited within seconds." },
+  { q: "How do I buy electricity (NEPA) with Nolgic?", a: "Pick your DisCo (EKEDC, IKEDC, EEDC and others), enter the meter number, and we show you the registered account name. Pay " + NGN_HOW + " and the prepaid token is issued once paid — we show it on screen, email it to you" + (WA_RECEIPTS ? ", and can send it to another phone." : ".") },
+  { q: "Can I pay for DSTV or GOTV?", a: "Yes. Choose the package, enter the smartcard/IUC number, confirm the account holder's name we look up, and pay. The decoder is credited once paid." },
   { q: "How do I buy MTN, Airtel or Glo airtime and data?", a: "Select the network, enter the phone number and the amount, and pay. The airtime or data lands on the phone instantly." },
   { q: "Is Nolgic a money transfer service?", a: "No — you're buying a prepaid product (a token, subscription or top-up) at a price shown upfront. We deliver the product directly; we never move money to a person." },
   { q: "What happens if delivery fails?", a: "You're refunded automatically and in full. You can never pay for something that wasn't delivered." },
@@ -162,12 +162,12 @@ const BILLS_ON = PFM_ON && process.env.NEXT_PUBLIC_BILLSLINK_ENABLED === "1";
 // Questions about the features beyond one bill, so people who search for them find them.
 const FAQS_MORE = [
   ...(PFM_ON ? [
-    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira " + NGN_HOW + ". Your tokens and top-ups arrive in seconds." },
-    ...(BILLS_ON ? [{ q: "What is a bills link?", a: "One permanent link for your light, TV, airtime and data. You add your meter, smartcard or number once and share the link with family and friends. Whenever they want to help, they open it, choose what to pay and how much, and pay in naira. It is delivered to you in seconds. They see only your name and the last four digits, never the full number, and you can pause or delete the link at any time." }] : []),
+    { q: "Can a friend or relative pay my bills for me?", a: "Yes. Use \"Ask someone to pay\": list what you need (light, TV, airtime, data" + (EXAMS_ON ? ", exam PINs" : "") + "), and send the one link it gives you on WhatsApp. They see exactly what it's for, with the name on each meter, and pay in naira " + NGN_HOW + ". Your tokens and top-ups arrive once paid." },
+    ...(BILLS_ON ? [{ q: "What is a bills link?", a: "One permanent link for your light, TV, airtime and data. You add your meter, smartcard or number once and share the link with family and friends. Whenever they want to help, they open it, choose what to pay and how much, and pay in naira. It is delivered to you once paid. They see only your name and the last four digits, never the full number, and you can pause or delete the link at any time." }] : []),
     { q: "How do I run a giveaway for many people?", a: "If you have everyone's numbers, add them on the giveaway page and pay once. If you don't, make a giveaway link: share it, each person picks their own light, airtime, data or TV and enters their own number, then you check the list, remove anyone you don't know, and pay once. Each person is delivered separately and sees their own token. You choose how long the link stays open: 7, 14 or 30 days. Nothing is charged until you close the list and pay." },
   ] : []),
   ...(EXAMS_ON ? [
-    { q: "Can I buy JAMB or WAEC PINs?", a: "Yes. Pick the PIN, enter the candidate's JAMB profile code or phone number, and the PIN arrives in seconds." + (PFM_ON ? " A parent or sponsor can also pay for it with \"Ask someone to pay\", and a school or sponsor can cover many students with one giveaway link." : "") },
+    { q: "Can I buy JAMB or WAEC PINs?", a: "Yes. Pick the PIN, enter the candidate's JAMB profile code or phone number, and the PIN arrives once paid." + (PFM_ON ? " A parent or sponsor can also pay for it with \"Ask someone to pay\", and a school or sponsor can cover many students with one giveaway link." : "") },
   ] : []),
 ];
 
@@ -516,7 +516,7 @@ export default function Home() {
         <div className="lg:pt-8">
           <NewStrip />
           <h1 className="font-display font-extrabold text-[2.5rem] sm:text-6xl lg:text-[4.25rem] leading-[1.03] tracking-tight max-w-[14ch] sm:max-w-[16ch]">
-            {DOMESTIC ? "Light, TV, airtime and data, paid in seconds." : "The bills back home, paid in seconds."}
+            {DOMESTIC ? "Light, TV, airtime and data, paid once you confirm." : "The bills back home, paid once you confirm."}
           </h1>
           <p className="text-haze mt-5 sm:mt-6 text-lg leading-relaxed max-w-[34rem]">
             {heroSub ?? <>Electricity, TV, airtime and data for Nigeria and Ghana. {payLine}</>}
@@ -1079,7 +1079,7 @@ export default function Home() {
         <h2 className={`${h2} mb-5`}>Every Sunday call ends the same way.</h2>
         <div className="text-haze text-lg leading-relaxed space-y-4">
           <p>&ldquo;NEPA has taken the light.&rdquo; &ldquo;The DSTV has expired.&rdquo; &ldquo;Send me credit.&rdquo; If you&rsquo;re abroad, you know the list — and the old routine: send money through an app, lose a chunk to fees and rates, then wait and hope somebody queues at the right kiosk.</p>
-          <p>Nolgic skips the middle. You&rsquo;re not sending money — you&rsquo;re buying the actual thing: the token, the subscription, the top-up, delivered straight to the meter, decoder or phone in seconds. The price you see is everything you pay.</p>
+          <p>Nolgic skips the middle. You&rsquo;re not sending money — you&rsquo;re buying the actual thing: the token, the subscription, the top-up, delivered straight to the meter, decoder or phone once paid. The price you see is everything you pay.</p>
           <p className="text-paper font-semibold">Designed in London — because we make the same Sunday calls.</p>
         </div>
       </section>
