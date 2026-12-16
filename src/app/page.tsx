@@ -996,7 +996,8 @@ export default function Home() {
             )}
           </div>
 
-          <div className="rounded-[28px] ring-1 ring-line bg-panel p-7 sm:p-8 shadow-card rotate-[-1.5deg]">
+          {/* Statement-style receipt: straight, like the other banking screens on the site */}
+          <div className="rounded-[28px] ring-1 ring-line bg-panel p-7 sm:p-8 shadow-card">
             <p className="font-display font-bold text-xl">Payment receipt</p>
             <p className="text-haze text-sm mt-1">Nolgic · naira</p>
             <dl className="mt-6 divide-y divide-line text-[15px]">
