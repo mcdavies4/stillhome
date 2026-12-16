@@ -12,6 +12,42 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "how-to-buy-mtn-data-online-nigeria",
+    title: "How to buy MTN data online in Nigeria",
+    description: "Buy MTN data from your phone, in naira. Pick the bundle by its size and validity, check the number before you pay, and see what to do if the bundle does not arrive.",
+    date: "2026-12-16",
+    sections: [
+      {
+        heading: "What you need",
+        paras: [
+          "The MTN number that should receive the bundle. Data is sold per network, so the number must be an MTN line. A bundle bought on another network is not credited to an MTN number.",
+        ],
+      },
+      {
+        heading: "Steps",
+        paras: [
+          "Open the data section on nolgic.com and pick MTN.",
+          "Choose the bundle. Each plan shows its size, such as 1GB or 20GB, and how long it lasts. Pick the size and validity you need.",
+          "Check the total in naira before you pay. Nolgic does not add a service fee to data. Card, bank transfer and USSD payments can carry the payment provider's own fee.",
+          "Pay on the secure payment page. Your card details never reach Nolgic.",
+        ],
+      },
+      {
+        heading: "Read the plan name",
+        paras: [
+          "Some plans carry an SME tag. SME bundles are aimed at small businesses and can work differently from a standard personal plan. If you want a standard personal bundle, pick one without the tag, and read any terms in the full plan name.",
+        ],
+      },
+      {
+        heading: "Before you pay",
+        paras: [
+          "Data cannot be reversed once it is sent, so check the MTN number before you pay. If a payment does not go through, we refund you as described in our refund policy.",
+          "For a fuller guide to choosing a bundle, read how to pick a data bundle online in Nigeria.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "power-supply-credits-band-a-check-your-account",
     title: "Power supply credits: how to check if your DisCo owes you a refund",
     description: "Some electricity distribution companies are crediting customers over poor supply under the Band A tariff. Here is how to check your meter, your email and your account.",
