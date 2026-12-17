@@ -24,9 +24,11 @@ const apiKey = () => (process.env.LEGITDATAWAY_API_KEY ?? "").trim();
 const CABLE_IDS: Record<string, { id: number; cablename: string; label: string }> = {
   dstv: { id: 2, cablename: "dstv", label: "DStv" },
   gotv: { id: 1, cablename: "gotv", label: "GOtv" },
+  // cablename for the purchase call is UNCONFIRMED until one approved StarTimes test purchase succeeds.
+  startimes: { id: 3, cablename: "startimes", label: "StarTimes" },
 };
 
-type TvPlan = { billerCode: "dstv" | "gotv"; itemCode: string; name: string; price: number; cableplan: string | null };
+type TvPlan = { billerCode: "dstv" | "gotv" | "startimes"; itemCode: string; name: string; price: number; cableplan: string | null };
 
 /** Prices from the Legitdataway dashboard listing (naira). Set cableplan when the code is confirmed. */
 export const LEGIT_TV_PLANS: TvPlan[] = [
@@ -49,6 +51,30 @@ export const LEGIT_TV_PLANS: TvPlan[] = [
   { billerCode: "dstv", itemCode: "dstv-premium-streaming", name: "DStv Premium Streaming Subscription", price: 44500, cableplan: "13" },
   { billerCode: "dstv", itemCode: "dstv-sports-streaming", name: "DStv Sports Streaming", price: 21000, cableplan: "14" },
   { billerCode: "dstv", itemCode: "dstv-starter-streaming", name: "DStv Starter Streaming", price: 6000, cableplan: "15" },
+  { billerCode: "startimes", itemCode: "startimes-shs-19800-monthly", name: "StarTimes SHS 19,800 Monthly", price: 19800, cableplan: "45" },
+  { billerCode: "startimes", itemCode: "startimes-shs-21000-monthly", name: "StarTimes SHS 21,000 Monthly", price: 21000, cableplan: "46" },
+  { billerCode: "startimes", itemCode: "startimes-shs-39000-monthly", name: "StarTimes SHS 39,000 Monthly", price: 39000, cableplan: "47" },
+  { billerCode: "startimes", itemCode: "startimes-shs-12000-monthly", name: "StarTimes SHS 12,000 Monthly", price: 12000, cableplan: "44" },
+  { billerCode: "startimes", itemCode: "startimes-shs-4900-weekly", name: "StarTimes SHS 4,900 Weekly", price: 4900, cableplan: "42" },
+  { billerCode: "startimes", itemCode: "startimes-shs-9100-weekly", name: "StarTimes SHS 9,100 Weekly", price: 9100, cableplan: "43" },
+  { billerCode: "startimes", itemCode: "startimes-shs-2800-weekly", name: "StarTimes SHS 2,800 Weekly", price: 2800, cableplan: "40" },
+  { billerCode: "startimes", itemCode: "startimes-shs-4620-weekly", name: "StarTimes SHS 4,620 Weekly", price: 4620, cableplan: "41" },
+  { billerCode: "startimes", itemCode: "startimes-global-dish-21000-monthly", name: "StarTimes Global (Dish) 21,000 1 Month", price: 21000, cableplan: "38" },
+  { billerCode: "startimes", itemCode: "startimes-global-dish-7000-weekly", name: "StarTimes Global (Dish) 7,000 1 Week", price: 7000, cableplan: "39" },
+  { billerCode: "startimes", itemCode: "startimes-super-antenna-3200-weekly", name: "StarTimes Super (Antenna) 3,200 1 Week", price: 3200, cableplan: "35" },
+  { billerCode: "startimes", itemCode: "startimes-super-antenna-9500-monthly", name: "StarTimes Super (Antenna) 9,500 1 Month", price: 9500, cableplan: "36" },
+  { billerCode: "startimes", itemCode: "startimes-classic-dish-2500-weekly", name: "StarTimes Classic (Dish) 2,500 1 Week", price: 2500, cableplan: "37" },
+  { billerCode: "startimes", itemCode: "startimes-chinese-dish-21000-monthly", name: "StarTimes Chinese (Dish) 21,000 1 Month", price: 21000, cableplan: "30" },
+  { billerCode: "startimes", itemCode: "startimes-nova-antenna-2100-monthly", name: "StarTimes Nova (Antenna) 2,100 1 Month", price: 2100, cableplan: "31" },
+  { billerCode: "startimes", itemCode: "startimes-classic-dish-2300-weekly", name: "StarTimes Classic (Dish) 2,300 1 Week", price: 2300, cableplan: "32" },
+  { billerCode: "startimes", itemCode: "startimes-classic-dish-7400-monthly", name: "StarTimes Classic (Dish) 7,400 1 Month", price: 7400, cableplan: "33" },
+  { billerCode: "startimes", itemCode: "startimes-nova-dish-700-weekly", name: "StarTimes Nova (Dish) 700 1 Week", price: 700, cableplan: "34" },
+  { billerCode: "startimes", itemCode: "startimes-super-dish-9800-monthly", name: "StarTimes Super (Dish) 9,800 1 Month", price: 9800, cableplan: "24" },
+  { billerCode: "startimes", itemCode: "startimes-nova-antenna-700-weekly", name: "StarTimes Nova (Antenna) 700 1 Week", price: 700, cableplan: "25" },
+  { billerCode: "startimes", itemCode: "startimes-basic-antenna-1400-weekly", name: "StarTimes Basic (Antenna) 1,400 1 Week", price: 1400, cableplan: "26" },
+  { billerCode: "startimes", itemCode: "startimes-basic-antenna-4000-monthly", name: "StarTimes Basic (Antenna) 4,000 1 Month", price: 4000, cableplan: "21" },
+  { billerCode: "startimes", itemCode: "startimes-basic-dish-5100-monthly", name: "StarTimes Basic (Dish) 5,100 1 Month", price: 5100, cableplan: "22" },
+  { billerCode: "startimes", itemCode: "startimes-classic-antenna-6000-monthly", name: "StarTimes Classic (Antenna) 6,000 1 Month", price: 6000, cableplan: "23" },
 ];
 
 export const legitTvSupports = (billerCode: string): boolean => billerCode in CABLE_IDS;
