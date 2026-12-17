@@ -21,6 +21,7 @@ import { alertFounder } from "@/lib/alerts";
 import { billsTestMode } from "@/lib/bills";
 import { pbBalance } from "@/lib/paybeta";
 import { pbBulkGet, pbBulkSubmit, type PbBulk } from "@/lib/paybeta-bulk";
+import { smeBalance, smeBuyAirtime, smeStatus, SME_NETWORK_IDS } from "@/lib/smeplug";
 import { flwPayIsTestMode, refundTransaction, verifyById, verifyByReference, FlwPayError, payProviderLabel } from "@/lib/flwpay";
 import { paystackIsTestMode, paystackNotFound, refundTransaction as psRefund, verifyTransaction as psVerify } from "@/lib/paystack";
 import { paidMatches } from "@/lib/paystack-amount";
@@ -47,6 +48,8 @@ export async function payBulkFromWallet(bulkId: string, email: string, totalNgn:
 }
 
 export const bulkEnabled = () => process.env.BULK_ENABLED === "1";
+/** Which airtime provider vends bulk batches. Paybeta stays the default; set BULK_VEND_PROVIDER=smeplug to switch. */
+export const bulkVendIsSme = () => (process.env.BULK_VEND_PROVIDER ?? "").trim().toLowerCase() === "smeplug";
 
 export const bulkTxRef = (id: string) => `NLGFB-${id}`;
 export const bulkIdFromTxRef = (ref: string): string | null => {
@@ -163,6 +166,7 @@ export async function confirmBulkPayment(id: string, opts: { transactionId?: str
 
 /** Idempotent: safe to call from the webhook, the poll and the daily sweep. */
 export async function submitBatch(b: Row): Promise<"processing" | "refunded" | "retry"> {
+  if (bulkVendIsSme()) return submitSmeBatch(b);
   const db = supabaseAdmin();
   const ref = b.pb_reference as string;
 
@@ -301,6 +305,7 @@ async function applyResults(b: Row, pbBatch: PbBulk): Promise<{ final: boolean; 
 
 /** Read the batch from Paybeta and, once every number is final, settle it. */
 async function syncProcessing(b: Row): Promise<void> {
+  if (bulkVendIsSme()) return syncSmeProcessing(b);
   const pbBatch = await pbBulkGet(b.pb_reference);
   if (!pbBatch.found) {
     // We think it was submitted but Paybeta has no record: never refund on that, ask a human.
@@ -398,3 +403,109 @@ export async function getBulkView(id: string): Promise<BulkView | null> {
 }
 
 export const bulkIsFinal = (s: string) => FINAL.includes(s);
+
+// ───────────────────────── SMEPlug vend (BULK_VEND_PROVIDER=smeplug) ─────────────────────────
+// SMEPlug has no batch API, so each number is bought on its own. Safety rules:
+//   * a number is sent once: its detail is set to "sent:<ref>" (or "unclear:<msg>") before anything else, and
+//     a number that is already marked is never sent again
+//   * a refund is only for a number SMEPlug has FINALLY reported failed, or a clean rejection before sending
+//   * an unclear send or a missing record is never refunded: after 30 minutes the batch goes to needs_review
+
+const SME_SEND_PER_CALL = 25;      // keeps each request well inside the function time limit
+const SME_UNCLEAR_GIVE_UP_MS = 30 * 60_000;
+
+function smeRowRef(batchRef: string, row: number) { return bulkRowRef(batchRef, row); }
+
+/** Sends the next unsent numbers. Idempotent: safe from the webhook, the poll and the sweep. */
+async function submitSmeBatch(b: Row): Promise<"processing" | "refunded" | "retry"> {
+  const db = supabaseAdmin();
+  const recs = await recipientsOf(b.id);
+  const unsent = recs.filter((r) => r.status === "pending" && !r.detail);
+
+  if (b.status === "paid") {
+    try {
+      const bal = await smeBalance();
+      if (bal < Number(b.amount_total)) {
+        await alertFounder("🚨 SMEPlug wallet too low for a bulk order — customer refunded", `Bulk ${b.id}: needs ${money(b.amount_total)}, wallet has ${money(bal)}. The customer's payment was refunded in full. Top up the SMEPlug wallet.`);
+        await refundEverything(b, "Not enough provider balance to process this batch");
+        return "refunded";
+      }
+    } catch { /* balance unreadable: each send is still checked by SMEPlug itself */ }
+    const moved = await claim(b.id, ["paid"], "processing");
+    if (!moved) return "retry";
+  }
+
+  let sent = 0;
+  for (const r of unsent) {
+    if (sent >= SME_SEND_PER_CALL) break;
+    sent++;
+    const networkId = SME_NETWORK_IDS[String(r.network).toUpperCase() as keyof typeof SME_NETWORK_IDS];
+    const ref = smeRowRef(b.pb_reference ?? bulkPbReference(b.id), r.row_no);
+    if (!networkId) {
+      await db.from("bulk_recipients").update({ status: "failed", detail: "network not supported by SMEPlug" }).eq("id", r.id);
+      continue;
+    }
+    // Mark first, so a crash mid-loop can never re-send this number.
+    await db.from("bulk_recipients").update({ detail: `sending:${ref}` }).eq("id", r.id);
+    try {
+      const res = await smeBuyAirtime({ networkId, phone: r.phone, amount: Number(r.amount), reference: ref });
+      await db.from("bulk_recipients").update({ detail: `sent:${res.reference || ref}` }).eq("id", r.id);
+    } catch (e: any) {
+      if (e?.notVended) {
+        await db.from("bulk_recipients").update({ status: "failed", detail: String(e?.message ?? "rejected").slice(0, 160) }).eq("id", r.id);
+      } else {
+        await db.from("bulk_recipients").update({ detail: `unclear:${ref}` }).eq("id", r.id);
+      }
+    }
+  }
+  return "processing";
+}
+
+/** Checks each sent number with SMEPlug; settles the batch once every number is final. */
+async function syncSmeProcessing(b: Row): Promise<void> {
+  const db = supabaseAdmin();
+  const ref = b.pb_reference ?? bulkPbReference(b.id);
+  if (b.status === "paid") { await submitSmeBatch(b); return; }
+  if (b.status !== "processing" && b.status !== "needs_review") return;
+
+  // keep sending numbers that are still waiting their turn
+  if ((await recipientsOf(b.id)).some((r) => r.status === "pending" && !r.detail)) {
+    await submitSmeBatch(b);
+  }
+
+  const recs = await recipientsOf(b.id);
+  const age = Date.now() - new Date(b.paid_at ?? b.created_at).getTime();
+  let delivered = 0, failed = 0, failedNgn = 0, busy = 0, unknown = 0;
+  for (const r of recs) {
+    if (r.status === "delivered") { delivered++; continue; }
+    if (r.status === "failed") { failed++; failedNgn += Number(r.amount); continue; }
+    const d = String(r.detail ?? "");
+    if (!d.startsWith("sent:") && !d.startsWith("unclear:")) { busy++; continue; } // not sent yet
+    const rowRef = d.startsWith("sent:") ? d.slice(5) : d.slice(8);
+    const st = await smeStatus(rowRef).catch(() => ({ found: true, state: "pending" as const, detail: "check failed" }));
+    if (st.state === "success") {
+      delivered++;
+      await db.from("bulk_recipients").update({ status: "delivered", detail: st.detail || null }).eq("id", r.id);
+    } else if (st.state === "failed") {
+      failed++; failedNgn += Number(r.amount);
+      await db.from("bulk_recipients").update({ status: "failed", detail: st.detail || null }).eq("id", r.id);
+    } else if (!st.found && age > SME_UNCLEAR_GIVE_UP_MS) {
+      unknown++; // never refund a number we cannot account for
+    } else {
+      busy++;
+    }
+  }
+
+  if (unknown > 0 || (busy > 0 && age > PROCESS_GIVE_UP_MS)) {
+    const moved = await claim(b.id, ["processing"], "needs_review", { error: unknown > 0 ? "SMEPlug has no record of a sent number" : "Results still not final after 3 hours" });
+    if (moved) await alertFounder("Bulk batch needs a look", `Bulk ${b.id} (${ref}): ${unknown > 0 ? "a sent number has no SMEPlug record" : "results still not final after 3 hours"}. Nothing has been refunded. Check the SMEPlug dashboard.`);
+    return;
+  }
+  if (busy > 0) return;
+
+  const claimed = await claim(b.id, ["processing", "needs_review"], "settling");
+  if (!claimed) return;
+  const total = Number(b.amount_total) + Number(b.service_fee ?? 0);
+  const refund = delivered === 0 ? total : failedNgn;
+  await doRefundAndFinish(claimed, refund, delivered, failed, delivered === 0 ? "All numbers failed." : "Some numbers failed.");
+}
