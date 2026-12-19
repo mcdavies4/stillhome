@@ -66,6 +66,9 @@ function routeEnv(name: string): BillsProviderName | null {
  */
 export function providerForBiller(billerCode: string, itemCode: string = ""): BillsProviderName {
   const code = String(billerCode ?? "").trim().toLowerCase();
+  // JAMB / WAEC / NECO / NABTEB PINs exist only on Paybeta's education API. Route them there whatever BILLS_PROVIDER says,
+  // so an airtime or electricity provider change can never send an exam PIN order to a provider that cannot sell it.
+  if (pb.isExamService(code)) return "paybeta";
   if (lgt.isLegitDataItem(itemCode)) return "legitdataway";
   if (qsm.isQuicklyDataItem(itemCode)) return "quicklysim";
   if (asn.AUTOSYNC_DISCO_IDS[code]) {
