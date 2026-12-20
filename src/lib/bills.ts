@@ -365,7 +365,12 @@ export async function checkBillStatus(reference: string): Promise<BillStatus> {
 export async function balanceOf(p: BillsProviderName, currency: string = "NGN"): Promise<number> {
   if (p === "quicklysim") return qsm.quicklyBalance();
   if (p === "legitdataway" || p === "legitbills") {
-    // No balance endpoint: use the balance from the last purchase reply.
+    // Live balance from the account endpoint; if that is not configured or fails, use the balance from the last purchase reply.
+    try {
+      return (await lgt.legitLiveBalance()).balance;
+    } catch (e) {
+      console.error("[legitdataway] live balance unavailable, using last purchase reply:", (e as any)?.message ?? e);
+    }
     const last = await lgt.legitStoredBalance();
     if (!last) throw new flw.FlwError("Legitdataway balance not seen yet — it appears after the first data purchase");
     return last.balance;

@@ -264,3 +264,38 @@ export async function legitStoredBalance(): Promise<{ balance: number; updatedAt
   if (error) throw error;
   return data ? { balance: Number(data.balance), updatedAt: String(data.updated_at) } : null;
 }
+
+/**
+ * Live wallet balance from Legitdataway's account endpoint, using the account username and password
+ * (HTTP Basic). Stores the result in provider_balances so the admin shows the same figure as the dashboard.
+ * Throws if the credentials are missing or the answer is not a success; the caller falls back to the stored value.
+ */
+export async function legitLiveBalance(): Promise<{ balance: number; updatedAt: string }> {
+  const user = (process.env.LEGITDATAWAY_USERNAME ?? "").trim();
+  const pass = (process.env.LEGITDATAWAY_PASSWORD ?? "").trim();
+  if (!user || !pass) throw new Error("Legitdataway username/password not set");
+  const res = await fetch(`${base()}/api/user`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  const body: any = await res.json().catch(() => null);
+  if (!res.ok || String(body?.status).toLowerCase() !== "success") {
+    throw new Error(`Legitdataway balance check failed (HTTP ${res.status})`);
+  }
+  const bal = Number(String(body?.balance ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(bal)) throw new Error("Legitdataway balance reply was not a number");
+  const updatedAt = new Date().toISOString();
+  try {
+    const { supabaseAdmin } = await import("@/lib/supabase");
+    await supabaseAdmin()
+      .from("provider_balances")
+      .upsert({ provider: "legitdataway", balance: bal, currency: "NGN", source: "balance_check", updated_at: updatedAt });
+  } catch (e) {
+    console.error("[legitdataway] could not save live balance", (e as any)?.message ?? e);
+  }
+  return { balance: bal, updatedAt };
+}
