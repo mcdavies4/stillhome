@@ -543,80 +543,109 @@ export const posts: Post[] = [
   },
   {
     slug: "how-to-buy-airtime-and-data-online-nigeria",
-    title: "How to buy airtime and data online in Nigeria",
-    description: "Top up airtime or buy data for MTN, Glo, Airtel or 9mobile from your phone, in naira.",
+    title: "How to buy airtime and data online in Nigeria, for MTN, Glo, Airtel and 9mobile",
+    description: "Top up airtime or buy data for MTN, Glo, Airtel or 9mobile from your phone, in naira. Check the number first, because a delivered top-up cannot be reversed.",
     date: "2026-11-17",
     sections: [
-      {
-        heading: "Steps",
-        paras: [
-          "Open the airtime or data section on nolgic.com. Pick your network: MTN, Glo, Airtel or 9mobile.",
-          "Enter the phone number that should receive the top-up, then the amount or data plan. Check the number carefully, because airtime and data have no account-name check.",
-          "Review the total and pay in naira, from your Nolgic wallet or by card, bank transfer or USSD. Nolgic does not add a service fee to airtime or data, and paying from your wallet avoids the card charge. The top-up is sent to the number you entered.",
+          {
+            heading: "Before you start",
+            paras: [
+              "Have the phone number that should receive the top-up. Airtime and data do not check the account name, so the number you type is the number that gets credited.",
+              "Know your network: MTN, Glo, Airtel or 9mobile. Data is sold per network, so a bundle bought on one network is not credited to a number on another.",
+            ],
+          },
+          {
+            heading: "Steps",
+            paras: [
+              "Open the airtime or data section on nolgic.com and pick your network.",
+              "Enter the phone number, then the amount or data plan. Read the number back before you continue.",
+              "Review the total in naira. Nolgic does not add a service fee to airtime or data.",
+              "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet avoids the card charge, so it is usually the cheapest option.",
+            ],
+          },
+          {
+            heading: "Choosing a data bundle",
+            paras: [
+              "Each data plan shows its size and how long it lasts. For a full guide to choosing one, read how to pick a data bundle online in Nigeria.",
+            ],
+          },
+          {
+            heading: "If something looks wrong",
+            paras: [
+              "If you enter the wrong number, a delivered top-up cannot be reversed, so check the number before you pay. If a payment does not go through, we refund you as described in our refund policy.",
+            ],
+          },
         ],
-      },
-      {
-        heading: "If something looks wrong",
-        paras: [
-          "If you enter the wrong number, a delivered top-up cannot be reversed. If a payment does not go through, we refund you as described in our refund policy.",
-        ],
-      },
-    ],
   },
   {
     slug: "pay-someone-else-s-bill-from-abroad",
-    title: "Pay a bill for someone in Nigeria from abroad",
-    description: "Send a family member in Nigeria a link so they can choose their own bill, and you pay it from wherever you are.",
+    title: "How to pay a Nigerian bill for family from abroad with Pay for Me",
+    description: "Ask a relative in Nigeria to send you a Pay for Me link. Check each bill and its total, pay in naira from abroad, and see exactly where it goes.",
     date: "2026-11-17",
     sections: [
-      {
-        heading: "Why it helps",
-        paras: [
-          "Many people in the diaspora pay electricity, TV or airtime for relatives at home. Pay for Me lets the person in Nigeria choose what needs paying, then you pay it online.",
+          {
+            heading: "When this helps",
+            paras: [
+              "Many people in the diaspora pay electricity, TV or airtime for relatives at home. Often the person at home knows which bill is due, but cannot pay it from their own account. Pay for Me lets them choose what needs paying, then you pay it from wherever you are.",
+            ],
+          },
+          {
+            heading: "How it works",
+            paras: [
+              "The person in Nigeria creates a Pay for Me request on nolgic.com and adds each bill they need paid: the electricity meter, the TV smartcard, or the airtime number.",
+              "They share the link with you, and you open it on your phone or computer.",
+              "You check each bill and its total in naira, then pay. Nolgic pays each bill to the meter, smartcard or phone number the request lists.",
+            ],
+          },
+          {
+            heading: "Check before you pay",
+            paras: [
+              "Make sure the meter, smartcard or phone number on the request is the right one. Ask the person at home to confirm it if you are unsure.",
+              "Once a bill has been delivered to that number, it cannot be reversed. This is why the check matters more than the speed.",
+            ],
+          },
+          {
+            heading: "If a payment does not go through",
+            paras: [
+              "If a payment fails, we refund you as described in our refund policy. For what to do next, read what to do if a bill payment fails on Nolgic.",
+            ],
+          },
         ],
-      },
-      {
-        heading: "How it works",
-        paras: [
-          "The person in Nigeria creates a request on nolgic.com with the bills they need paid. They share the link with you.",
-          "You open the link, check each bill and its total, and pay in naira. Nolgic then pays each bill to the number or meter the request lists.",
-        ],
-      },
-      {
-        heading: "Check before you pay",
-        paras: [
-          "Make sure the meter, smartcard or phone number on the request is the right one. Once a bill has been delivered to that number, it cannot be reversed.",
-        ],
-      },
-    ],
   },
   {
     slug: "how-to-pay-electricity-bill-online-nigeria",
-    title: "How to pay your electricity bill online in Nigeria",
-    description: "Pay prepaid electricity from your phone in naira. Check the meter number and account name before you pay.",
+    title: "How to pay prepaid electricity online in Nigeria, step by step",
+    description: "Pay prepaid electricity from your phone in naira. Confirm the meter number and the account name before you pay, so the token goes to the right meter.",
     date: "2026-11-17",
     sections: [
-      {
-        heading: "What you need",
-        paras: [
-          "You need your meter number, which is printed on the meter and on past receipts. Check that it is the meter for the property you are paying for.",
+          {
+            heading: "What you need",
+            paras: [
+              "Your meter number, printed on the meter and on past receipts. Check that it is the meter for the property you are paying for.",
+            ],
+          },
+          {
+            heading: "Steps",
+            paras: [
+              "Open the electricity section on nolgic.com and enter your meter number. Where the provider supports it, Nolgic shows the account name linked to that meter. Confirm it before you continue.",
+              "Enter the amount you want to buy. The total shown includes a small Nolgic service fee, so check it before you pay.",
+              "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet avoids the card charge. Your token is sent for delivery to the meter you confirmed.",
+            ],
+          },
+          {
+            heading: "If the account name does not match",
+            paras: [
+              "Stop and check the meter number before you pay. A token that has been delivered to a meter cannot be moved to a different one.",
+              "If your electricity was poor and you think you are owed a credit, read power supply credits: how to check if your DisCo owes you a refund.",
+            ],
+          },
+          {
+            heading: "Before you pay",
+            paras: [
+              "Once a token has been delivered to the meter you confirmed, it cannot be moved. Check the meter number, the account name and the amount, in that order.",
+            ],
+          },
         ],
-      },
-      {
-        heading: "Steps",
-        paras: [
-          "Open the electricity section on nolgic.com and enter your meter number. Where the provider supports it, Nolgic shows the account name linked to that meter. Confirm it before you continue.",
-          "Enter the amount you want to buy. Check the total before you pay, which includes a small Nolgic service fee.",
-          "Pay from your Nolgic wallet, or by card, bank transfer or USSD on the secure payment page. Paying from your wallet costs less, because there is no card charge. Your token is sent for delivery to the meter you confirmed.",
-        ],
-      },
-      {
-        heading: "Before you pay",
-        paras: [
-          "Once a token has been delivered to the meter you confirmed, it cannot be moved to a different meter. If the account name does not match, stop and check the number.",
-        ],
-      },
-    ],
   },
   {
     slug: "how-to-buy-jamb-and-waec-exam-pins-online",
