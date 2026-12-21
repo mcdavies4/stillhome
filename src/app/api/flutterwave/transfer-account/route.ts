@@ -7,12 +7,17 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { createTransferAccount, flwPayConfigured } from "@/lib/flwpay";
 import { UUID_RE } from "@/lib/security";
+import { rateLimit } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
   if (!flwPayConfigured()) return NextResponse.json({ error: "Bank transfer isn't available yet. Please check back soon." }, { status: 503 });
+
+  // Each call creates a real bank account at Flutterwave, so cap how often one caller can ask.
+  const { ok } = await rateLimit(req, "transfer-account", 10, 10);
+  if (!ok) return NextResponse.json({ error: "Too many requests. Try again in a few minutes." }, { status: 429 });
 
   const body = await req.json().catch(() => null) as null | { orderId?: string };
   const orderId = String(body?.orderId ?? "");
