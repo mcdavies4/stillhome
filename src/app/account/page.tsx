@@ -56,13 +56,15 @@ export default function Account() {
   const [pinBusy, setPinBusy] = useState(false);
   const [pinMsg, setPinMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // PIN is offered to wallet holders, and to anyone holding a balance (a refund or extra from a bank transfer).
+  const canPin = !!wallet || (balance ?? 0) > 0;
   useEffect(() => {
-    if (!wallet) return;
+    if (!canPin) return;
     fetch("/api/account/wallet/pin", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setHasPin(d ? Boolean(d.has_pin) : undefined))
       .catch(() => setHasPin(undefined));
-  }, [wallet]);
+  }, [canPin]);
 
   async function savePin(e: React.FormEvent) {
     e.preventDefault();
@@ -356,7 +358,9 @@ export default function Account() {
             <section aria-labelledby="acct-balance" className="mt-6 rounded-3xl border border-line bg-panel p-6">
               <p className="text-sm text-haze">Nolgic wallet balance</p>
               <p id="acct-balance" className="font-display font-extrabold text-4xl mt-1 num">{naira(balance)}</p>
-              <p className="text-haze text-sm mt-2">Open your wallet below to fund it by bank transfer or card.</p>
+              <p className="text-haze text-sm mt-2">
+                {balance > 0 ? "Set your wallet PIN below to spend this on any bill. To fund it yourself, open your wallet below." : "Open your wallet below to fund it by bank transfer or card."}
+              </p>
             </section>
           )}
 
@@ -388,7 +392,7 @@ export default function Account() {
             </section>
           )}
 
-          {wallet && (
+          {canPin && (
             <section className="mt-8" id="wallet-pin" aria-labelledby="acct-pin">
               <h2 id="acct-pin" className="font-display font-bold text-xl">Wallet PIN</h2>
               {hasPin === undefined && <p className="text-haze text-sm mt-1" role="status">Checking your PIN…</p>}

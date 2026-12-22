@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accountsEnabled, sessionEmail, sameOrigin } from "@/lib/account";
 import { getWallet } from "@/lib/wallet";
+import { walletBalance } from "@/lib/wallet-ledger";
 import { hasWalletPin, setWalletPin, isValidPin } from "@/lib/wallet-pin";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,11 @@ export async function POST(req: Request) {
   if (!accountsEnabled()) return NextResponse.json({ error: "Accounts aren't switched on yet." }, { status: 503 });
   const email = sessionEmail(req);
   if (!email) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  if (!(await getWallet(email))) return NextResponse.json({ error: "Open your wallet first." }, { status: 400 });
+  // A customer with money in their balance (a refund or extra from a bank transfer) can set a PIN to spend it,
+  // even if they never opened a wallet account number.
+  if (!(await getWallet(email)) && (await walletBalance(email).catch(() => 0)) <= 0) {
+    return NextResponse.json({ error: "Open your wallet first." }, { status: 400 });
+  }
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
