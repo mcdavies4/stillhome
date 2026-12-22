@@ -63,6 +63,7 @@ const itemKey = (i: BillerItem) => `${i.biller_code}:${i.item_code}:${i.short_na
 // Country-agnostic category matchers (work for NG discos AND GH's ECG etc.)
 import { TABS } from "@/lib/bill-tabs";
 import SeasonBanner from "@/components/SeasonBanner";
+import ServicesStrip from "@/components/ServicesStrip";
 
 
 const CHECKS = [
@@ -1015,6 +1016,7 @@ export default function Home() {
       <section className="border-y border-line bg-panel">
         <div className="max-w-6xl mx-auto px-5 py-10 sm:py-14">
           <h2 className={`${h2} max-w-2xl`}>Four things that keep a household running.</h2>
+          <ServicesStrip />
           {/* Banking-style product list: one panel, one row per service, the action on the right */}
           <ul className="mt-8 sm:mt-10 rounded-[24px] ring-1 ring-line bg-night divide-y divide-line overflow-hidden">
             {CATEGORIES.map((c, n) => (
