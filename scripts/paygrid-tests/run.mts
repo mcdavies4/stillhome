@@ -72,3 +72,11 @@ const reset = () => { S.alerts = []; S.credits = []; S.vends = []; S.vendOutcome
 { reset(); const o = order(1500, 10, { created_at: new Date(Date.now() - 60 * 60_000).toISOString() }); pg = pgFor(o, "partial", 1000);
   const r = await confirmPaygridPayment(o.id);
   t("part-paid 1h ago -> still waiting for the rest", r.state === "unpaid" && S.credits.length === 0 && o.status === "pending_payment", r); }
+
+{ reset(); const o = order(1500, 10, { transfer_fee_ngn: 50 }); pg = pgFor({ ...o, amount_ngn: 1550 }, "paid", 1560); S.vendOutcome = "failed";
+  const r = await confirmPaygridPayment(o.id);
+  t("₦50 transfer fee is part of the total; failed bill refunds all ₦1,560", r.state === "processed" && S.credits[0]?.amount === 1560, { r, c: S.credits }); }
+
+{ reset(); const o = order(1500, 10, { transfer_fee_ngn: 50 }); pg = pgFor(o, "paid", 1510);
+  const r = await confirmPaygridPayment(o.id);
+  t("Paygrid order without the transfer fee -> held, nothing vended", r.state === "mismatch" && S.vends.length === 0, r); }

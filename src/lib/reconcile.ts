@@ -165,7 +165,8 @@ export async function runReconcile(dateStr: string = yesterdayWAT(), deep = true
   // What each of our records expects from the payment side.
   type Expect = { kind: "order" | "bulk" | "pfm"; id: string; provider: "flutterwave" | "paystack"; ref: string; ngn: number; status: string; paidExpected: boolean; label: string };
   const expects: Expect[] = [];
-  for (const o of naira.filter((x) => !x.pay_request_id)) { // items of a "Pay for Me" request share ONE payment: matched below
+  // Paygrid bank transfers are confirmed against Paygrid itself (lib/paygrid-process.ts), not Paystack or Flutterwave.
+  for (const o of naira.filter((x) => !x.pay_request_id && x.payment_provider !== "paygrid")) { // items of a "Pay for Me" request share ONE payment: matched below
     const provider = o.payment_provider === "flutterwave" ? "flutterwave" : "paystack";
     expects.push({ kind: "order", id: o.id, provider, ref: provider === "flutterwave" ? flwPayReferenceFor(o.id) : paystackReferenceFor(o.id), ngn: num(o.amount_ngn) + num(o.service_fee_local), status: o.status, paidExpected: ORDER_PAID.has(o.status), label: `order ${short(o.id)} (${o.biller_name ?? "?"} ${ngn(num(o.amount_ngn))})` });
   }

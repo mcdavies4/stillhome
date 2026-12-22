@@ -13,6 +13,7 @@ type StatusOrder = {
   service_fee_local?: number | string | null;
   currency?: string | null;
   payment_provider?: string | null;
+  transfer_fee_ngn?: number | string | null;
 };
 
 // Wallet and bank-transfer (Paygrid) orders are refunded into the customer's Nolgic wallet: a transfer can't be
@@ -23,7 +24,7 @@ const toWallet = (o: StatusOrder) => o.payment_provider === "wallet" || o.paymen
 const isNaira = (o: StatusOrder) => (o.currency ?? "NGN").toUpperCase() === "NGN";
 
 function frame(o: StatusOrder, kind: "refunded" | "checking" | "refund_delayed") {
-  const total = Number(o.amount_ngn) + Number(o.service_fee_local ?? 0);
+  const total = Number(o.amount_ngn) + Number(o.service_fee_local ?? 0) + Number(o.transfer_fee_ngn ?? 0);
   const ref = o.id.slice(0, 8);
   const item = o.biller_name || "your order";
   const copy = {

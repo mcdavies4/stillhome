@@ -15,13 +15,15 @@ export async function sendNgnReceiptEmail(
     customer_name: string | null;
     amount_ngn: number;
     service_fee_local?: number | null;
+    transfer_fee_ngn?: number | null;
   },
   token: string | null
 ): Promise<boolean> {
   if (!order.email || !process.env.RESEND_API_KEY) return false;
 
   const fee = Number(order.service_fee_local ?? 0);
-  const total = Number(order.amount_ngn) + fee;
+  const tfee = Number(order.transfer_fee_ngn ?? 0);
+  const total = Number(order.amount_ngn) + fee + tfee;
   const n = (v: number) => `₦${Number(v).toLocaleString("en-NG")}`;
   const ref = order.id.slice(0, 8); // the same order number the order page shows
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.nolgic.com";
@@ -38,6 +40,7 @@ export async function sendNgnReceiptEmail(
       ${order.customer_name ? `<tr><td style="padding:6px 0;color:#666">Name</td><td style="text-align:right">${esc(order.customer_name)}</td></tr>` : ""}
       <tr><td style="padding:6px 0;color:#666">Amount</td><td style="text-align:right">${n(order.amount_ngn)}</td></tr>
       ${fee > 0 ? `<tr><td style="padding:6px 0;color:#666">Service fee</td><td style="text-align:right">${n(fee)}</td></tr>` : ""}
+      ${tfee > 0 ? `<tr><td style="padding:6px 0;color:#666">Bank transfer fee</td><td style="text-align:right">${n(tfee)}</td></tr>` : ""}
       <tr><td style="padding:6px 0;color:#666">Total paid</td><td style="text-align:right;font-weight:600">${n(total)}</td></tr>
     </table>
     ${token ? `<div style="margin:18px 0;padding:14px;border:1px solid #e5c36a;background:#fff8e1;border-radius:10px">

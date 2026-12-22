@@ -76,7 +76,7 @@ export default function PayByTransfer({ orderId, autoStart, provider = "flutterw
       {!acct && (
         <>
           <p className="text-haze text-sm leading-relaxed mt-1.5">
-            Get an account number for this exact amount and transfer from your own bank app. No card fee. Your order is completed as soon as the transfer arrives.
+            Get an account number for this exact amount and transfer from your own bank app. Your order is completed as soon as the transfer arrives.
           </p>
           <button type="button" onClick={() => load()} disabled={busy}
             className="mt-4 h-11 px-5 rounded-xl bg-tungsten text-white dark:text-night font-bold disabled:opacity-60">

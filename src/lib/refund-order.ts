@@ -37,7 +37,7 @@ export async function refundOrderPayment(o: PaidOrder): Promise<void> {
   }
   // A bank transfer (Paygrid) can't be pulled back automatically, so it is refunded to the customer's Nolgic wallet.
   if ((o.payment_provider === "wallet" || o.payment_provider === "paygrid") && o.id && o.email) {
-    const total = Math.round(Number(o.amount_ngn ?? 0) + Number(o.service_fee_local ?? 0));
+    const total = Math.round(Number(o.amount_ngn ?? 0) + Number(o.service_fee_local ?? 0) + Number((o as { transfer_fee_ngn?: number }).transfer_fee_ngn ?? 0));
     if (total > 0) await creditWallet(o.email, total, `refund-${o.id}`, "refund");
     return;
   }

@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { createPaygridOrder, paygridBalanceAccount, paygridConfigured, paygridIsTestMode } from "@/lib/paygrid";
 import { UUID_RE } from "@/lib/security";
+import { orderTotalNgn } from "@/lib/paygrid-flag";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
 
   const { data: order } = await supabaseAdmin()
     .from("orders")
-    .select("id,email,status,payment_provider,amount_ngn,service_fee_local,currency,biller_name")
+    .select("id,email,status,payment_provider,amount_ngn,service_fee_local,transfer_fee_ngn,currency,biller_name")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   }
   if (!order.email) return NextResponse.json({ error: "This order has no email address." }, { status: 400 });
 
-  const amountNgn = Number(order.amount_ngn) + Number(order.service_fee_local ?? 0);
+  const amountNgn = orderTotalNgn(order);
   if (amountNgn < 100) return NextResponse.json({ error: "Bank transfer starts at ₦100. Please pay another way." }, { status: 400 });
 
   try {

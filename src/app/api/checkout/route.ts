@@ -10,6 +10,7 @@ import { alertFounder } from "@/lib/alerts";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { ngnPayProvider, flwPayConfigured, initializePayment as flwInitialize } from "@/lib/flwpay";
 import { paygridConfigured, paygridTransferOn } from "@/lib/paygrid";
+import { transferFeeNgn } from "@/lib/paygrid-flag";
 import { cap, normaliseEmail, normalisePhone, toInternationalPhone } from "@/lib/security";
 import { ngnServiceFee, ngnMaxOrder, feeKindOf } from "@/lib/ngn-fee";
 import { paystackCardFee, cardSurchargeOn } from "@/lib/paystack-fee";
@@ -184,7 +185,9 @@ export async function POST(req: Request) {
       const feeNgn = waiver.mode === "none" ? waiver.fee - (await newCustomerWaive(b.email, waiver.fee)) : waiver.fee;
       // Card and bank payers cover Paystack's charge (wallet and transfer do not). Off unless NEXT_PUBLIC_PAYSTACK_CARD_SURCHARGE=1.
       const cardSurchargeNgn = !wallet && !transfer && rail === "paystack" && cardSurchargeOn() ? paystackCardFee(amountNgn + feeNgn) : 0;
-      const totalNgn = amountNgn + feeNgn + cardSurchargeNgn;
+      // Bank transfer (Paygrid) carries a flat fee instead.
+      const transferFee = viaPaygrid ? transferFeeNgn() : 0;
+      const totalNgn = amountNgn + feeNgn + cardSurchargeNgn + transferFee;
 
       // Same meter / number, same plan, same amount, already paid for a few minutes ago? Don't take it twice.
       const dupN = await findRecentPaidDuplicate({ identifier, billerCode: b.billerCode, itemCode: b.itemCode, amountNgn });
@@ -240,6 +243,7 @@ export async function POST(req: Request) {
           recipient_whatsapp: b.recipientWhatsapp ?? null,
           amount_ngn: amountNgn,
           service_fee_local: feeNgn,
+          ...(transferFee > 0 ? { transfer_fee_ngn: transferFee } : {}),
           fx_ngn_per_gbp: Number(process.env.NGN_PER_GBP ?? country.fxDefault), // reference only
           service_fee_pence: 0,
           amount_gbp_pence: 0, // not a GBP order

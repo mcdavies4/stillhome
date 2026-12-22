@@ -26,6 +26,7 @@ type Order = {
   currency?: string | null;
   payment_provider?: string | null;
   service_fee_local?: number | null;
+  transfer_fee_ngn?: number | null;
 };
 
 type Tone = "wait" | "work" | "ok" | "bad" | "check";
@@ -193,7 +194,7 @@ export default function OrderPage() {
   const sym = order.currency === "GHS" ? "₵" : "₦";
   const chargedText =
     order.payment_provider === "paystack" || order.payment_provider === "flutterwave" || order.payment_provider === "paygrid"
-      ? `₦${(Number(order.amount_ngn) + Number(order.service_fee_local ?? 0)).toLocaleString("en-NG")}`
+      ? `₦${(Number(order.amount_ngn) + Number(order.service_fee_local ?? 0) + Number((order as { transfer_fee_ngn?: number }).transfer_fee_ngn ?? 0)).toLocaleString("en-NG")}`
       : `£${(order.amount_gbp_pence / 100).toFixed(2)}`;
   const tokenPending = order.status === "fulfilled" && !order.flw_token && expectsToken(order);
   const steps = track(order.status);

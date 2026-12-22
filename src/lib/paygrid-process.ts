@@ -18,6 +18,7 @@ import { billsTestMode } from "@/lib/bills";
 import { fulfilClaimedOrder, type ClaimedOrder } from "@/lib/fulfil-order";
 import { sendNgnReceiptEmail } from "@/lib/receipt-ngn";
 import { creditWallet } from "@/lib/wallet-ledger";
+import { orderTotalNgn } from "@/lib/paygrid-flag";
 import { getPaygridOrder, paygridIsTestMode, paygridNotFound, paygridReferenceFor, type PaygridOrder } from "@/lib/paygrid";
 
 export type PgConfirmState = "processed" | "unpaid" | "already" | "mismatch" | "skipped";
@@ -45,7 +46,7 @@ export async function confirmPaygridPayment(orderId: string): Promise<PgConfirmR
     throw e; // network / 5xx: let the caller retry
   }
 
-  const expectedKobo = Math.round((Number(order.amount_ngn) + Number(order.service_fee_local ?? 0)) * 100);
+  const expectedKobo = Math.round(orderTotalNgn(order) * 100);
   const wantMode = paygridIsTestMode() ? "test" : "live";
   if (pg.reference !== ref || pg.mode !== wantMode || Number(pg.amount_kobo) !== expectedKobo) {
     await alertFounder(
