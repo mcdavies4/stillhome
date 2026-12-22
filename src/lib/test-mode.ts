@@ -5,10 +5,12 @@
 import { billsTestMode } from "@/lib/bills";
 import { paystackIsTestMode } from "@/lib/paystack";
 import { flwPayIsTestMode } from "@/lib/flwpay";
+import { paygridIsTestMode } from "@/lib/paygrid";
 
-export function orderIsTest(rail?: "paystack" | "flutterwave"): boolean {
+export function orderIsTest(rail?: "paystack" | "flutterwave" | "paygrid"): boolean {
   if (billsTestMode()) return true;
   if (rail === "flutterwave") return flwPayIsTestMode();
   if (rail === "paystack") return paystackIsTestMode();
+  if (rail === "paygrid") return paygridIsTestMode();
   return false;
 }

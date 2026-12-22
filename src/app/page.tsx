@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 import { walletOnly } from "@/lib/wallet-only";
+import { paygridTransferOn } from "@/lib/paygrid-flag";
 import { paystackCardFee, cardSurchargeOn } from "@/lib/paystack-fee";
 
 import Link from "next/link";
@@ -957,6 +958,13 @@ export default function Home() {
                   {busy === "pay" ? "Opening secure checkout…" : inNgn && billAmount > 0 ? `Pay ${fmtLocal(cardTotal)}` : "Continue to payment"}
                 </button>
                 </>)}
+                {inNgn && paygridTransferOn() && billAmount > 0 && ngnTotal >= 100 && !(REPEAT_ON && repeatMonthly) && (
+                  <button onClick={() => pay("transfer")} disabled={payDisabled}
+                    className="mt-3 w-full h-14 rounded-2xl ring-1 ring-paper/25 text-paper font-display font-bold text-lg hover:bg-sunk disabled:opacity-40 num">
+                    {busy === "pay" ? "Getting your account number…" : `Pay ${fmtLocal(ngnTotal)} by bank transfer`}
+                    <span className="block text-xs font-sans font-medium text-haze -mt-0.5">No card fee</span>
+                  </button>
+                )}
                 {walletOnly() && inNgn && billAmount > 0 && walletBal === null && (
                   <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-sm text-haze">Sign in to pay this bill from your Nolgic wallet. <a href="/account?next=%2F" className="text-tungsten font-semibold underline">Sign in and open your wallet</a></p>
                 )}

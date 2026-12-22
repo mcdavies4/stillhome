@@ -74,7 +74,7 @@ export async function GET(req: Request) {
     const { settings } = await loadSettings();
 
     // Naira orders are paid through Paystack or Flutterwave (the fee estimate below is Paystack's; close enough for Flutterwave).
-    const isNgnPaystack = (o: Row) => o.payment_provider === "paystack" || o.payment_provider === "flutterwave";
+    const isNgnPaystack = (o: Row) => o.payment_provider === "paystack" || o.payment_provider === "flutterwave" || o.payment_provider === "paygrid";
     const fulfilled = all.filter((o) => o.status === "fulfilled");
     const inWindow = (o: Row, days: number) => now - new Date(o.created_at).getTime() < days * 86400_000;
 

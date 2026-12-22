@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:paygrid": "npx tsx --tsconfig scripts/paygrid-tests/tsconfig.json scripts/paygrid-tests/run.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

@@ -18,7 +18,7 @@ export async function GET() {
       .select("biller_name, amount_ngn, created_at")
       .eq("status", "fulfilled")
       .eq("is_test", false)
-      .in("payment_provider", ["flutterwave", "paystack"])
+      .in("payment_provider", ["flutterwave", "paystack", "paygrid"])
       .gte("created_at", new Date(now - WINDOW_HOURS * 3600_000).toISOString())
       .lte("created_at", new Date(now - DELAY_MINUTES * 60_000).toISOString())
       .order("created_at", { ascending: false })

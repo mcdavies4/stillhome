@@ -9,6 +9,7 @@ import { findRecentPaidDuplicate, duplicateMessage } from "@/lib/dup-guard";
 import { alertFounder } from "@/lib/alerts";
 import { initializeTransaction, paystackConfigured } from "@/lib/paystack";
 import { ngnPayProvider, flwPayConfigured, initializePayment as flwInitialize } from "@/lib/flwpay";
+import { paygridConfigured, paygridTransferOn } from "@/lib/paygrid";
 import { cap, normaliseEmail, normalisePhone, toInternationalPhone } from "@/lib/security";
 import { ngnServiceFee, ngnMaxOrder, feeKindOf } from "@/lib/ngn-fee";
 import { paystackCardFee, cardSurchargeOn } from "@/lib/paystack-fee";
@@ -138,7 +139,9 @@ export async function POST(req: Request) {
       const transfer = raw.payMethod === "transfer";
       // "wallet" pays from the signed-in customer's Nolgic balance. Only for the account that is signed in.
       const wallet = raw.payMethod === "wallet";
-      if (walletOnly() && !wallet) {
+      // Bank transfer runs on Paygrid when it is switched on (no card fee, money lands in Nolgic's bank account).
+      const viaPaygrid = transfer && paygridTransferOn() && paygridConfigured();
+      if (walletOnly() && !wallet && !viaPaygrid) {
         return NextResponse.json({ error: "Pay from your Nolgic wallet. Card and bank payments are paused." }, { status: 400 });
       }
       if (wallet && sessionEmail(req) !== b.email) {
@@ -151,13 +154,13 @@ export async function POST(req: Request) {
         if (v === "locked") return NextResponse.json({ error: "Too many wrong PINs. Try again in 15 minutes." }, { status: 429 });
         if (v !== "ok") return NextResponse.json({ error: "That PIN isn't right." }, { status: 401 });
       }
-      const rail = transfer ? "flutterwave" : wallet ? "wallet" : ngnPayProvider();
+      const rail = viaPaygrid ? "paygrid" : transfer ? "flutterwave" : wallet ? "wallet" : ngnPayProvider();
       // Repeat monthly: card on Paystack only, with the customer's explicit consent, and only when switched on.
       const wantsRepeat = raw.repeatMonthly === true;
       if (wantsRepeat && (walletOnly() || transfer || rail !== "paystack" || raw.repeatConsent !== true || !recurringEnabled())) {
         return NextResponse.json({ error: "Monthly repeat isn't available for this payment. Please pay once instead." }, { status: 400 });
       }
-      if (!wallet && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
+      if (!wallet && !viaPaygrid && (rail === "flutterwave" ? !flwPayConfigured() : !paystackConfigured())) {
         return NextResponse.json({ error: "Naira payments aren't available yet — please check back soon." }, { status: 503 });
       }
       const amountNgn = Math.round(Number(amountLocal));
@@ -241,7 +244,7 @@ export async function POST(req: Request) {
           service_fee_pence: 0,
           amount_gbp_pence: 0, // not a GBP order
           status: "pending_payment",
-          ...(orderIsTest(rail as "flutterwave" | "paystack") ? { is_test: true } : {}), // only written in test mode, so live orders never touch the column
+          ...(orderIsTest(rail as "flutterwave" | "paystack" | "paygrid") ? { is_test: true } : {}), // only written in test mode, so live orders never touch the column
         })
         .select("id")
         .single();

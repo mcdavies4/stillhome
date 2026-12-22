@@ -23,7 +23,7 @@ export function ngnPayProvider(): NgnPayProvider {
 }
 
 export const payProviderLabel = (p: string | null | undefined) =>
-  p === "flutterwave" ? "Flutterwave" : p === "paystack" ? "Paystack" : "Stripe";
+  p === "flutterwave" ? "Flutterwave" : p === "paystack" ? "Paystack" : p === "paygrid" ? "Bank transfer (Paygrid)" : p === "wallet" ? "Nolgic wallet" : "Stripe";
 
 const secretKey = () => (process.env.FLW_SECRET_KEY ?? "").trim();
 

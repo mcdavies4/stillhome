@@ -8,6 +8,7 @@ import { cronAuthorized } from "@/lib/security";
 import { sweepBulk } from "@/lib/bulk";
 import { sweepPayRequests } from "@/lib/payforme";
 import { sweepCollects } from "@/lib/payforme-collect";
+import { sweepPaygrid } from "@/lib/paygrid-sweep";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
   // Same for "Pay for Me" requests (nothing to do while the feature has never been used).
   try { await sweepPayRequests(); } catch (e) { console.error("[reconcile] pay-for-me sweep failed", e); }
   try { await sweepCollects(); } catch (e) { console.error("[reconcile] giveaway-link sweep failed", e); }
+  try { await sweepPaygrid(); } catch (e) { console.error("[reconcile] paygrid sweep failed", e); }
   const r = await sendReconcileEmail();
   return Response.json({ sent: true, ...r });
 }

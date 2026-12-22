@@ -192,7 +192,7 @@ export default function OrderPage() {
   // Naira orders (paid through Paystack or Flutterwave) were charged in ₦ (amount + fee); everything else in £.
   const sym = order.currency === "GHS" ? "₵" : "₦";
   const chargedText =
-    order.payment_provider === "paystack" || order.payment_provider === "flutterwave"
+    order.payment_provider === "paystack" || order.payment_provider === "flutterwave" || order.payment_provider === "paygrid"
       ? `₦${(Number(order.amount_ngn) + Number(order.service_fee_local ?? 0)).toLocaleString("en-NG")}`
       : `£${(order.amount_gbp_pence / 100).toFixed(2)}`;
   const tokenPending = order.status === "fulfilled" && !order.flw_token && expectsToken(order);
@@ -296,8 +296,13 @@ export default function OrderPage() {
         <WalletPay orderId={order.id} total={Number(order.amount_ngn) + Number(order.service_fee_local ?? 0)} />
       )}
 
-      {!walletOnly() && order.status === "pending_payment" && order.payment_provider === "flutterwave" && (order.currency ?? "NGN") === "NGN" && (
-        <PayByTransfer orderId={order.id} autoStart={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pay") === "transfer"} />
+      {order.status === "pending_payment" && (order.currency ?? "NGN") === "NGN" &&
+        (order.payment_provider === "paygrid" || (!walletOnly() && order.payment_provider === "flutterwave")) && (
+        <PayByTransfer
+          orderId={order.id}
+          provider={order.payment_provider === "paygrid" ? "paygrid" : "flutterwave"}
+          autoStart={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pay") === "transfer"}
+        />
       )}
 
       {order.status === "fulfilled" && (

@@ -12,7 +12,12 @@ type StatusOrder = {
   amount_ngn: number | string;
   service_fee_local?: number | string | null;
   currency?: string | null;
+  payment_provider?: string | null;
 };
+
+// Wallet and bank-transfer (Paygrid) orders are refunded into the customer's Nolgic wallet: a transfer can't be
+// reversed automatically, and the wallet gives the money back at once.
+const toWallet = (o: StatusOrder) => o.payment_provider === "wallet" || o.payment_provider === "paygrid";
 
 // Only naira orders. UK (GBP) orders keep their own emails.
 const isNaira = (o: StatusOrder) => (o.currency ?? "NGN").toUpperCase() === "NGN";
@@ -26,10 +31,12 @@ function frame(o: StatusOrder, kind: "refunded" | "checking" | "refund_delayed")
       subject: `Nolgic refund — ${item} ${naira(total)}`,
       title: "Sorry, your payment has been refunded",
       body: `<p>We're sorry. We couldn't complete your <strong>${esc(item)}</strong> (order ${ref}). The bill provider we work with did not confirm the payment on their side, so the order could not go through. That is a problem we should have handled better, and we know it is frustrating when you have paid for something you needed.</p>
-             <p>We've refunded <strong>${naira(total)}</strong> in full. Refunds can take a few working days to show on your statement. You don't need to do anything else.</p>
+             ${toWallet(o)
+               ? `<p>We've put <strong>${naira(total)}</strong> back in your Nolgic wallet. It's there now. Sign in at nolgic.com/account with this email address to use it, or reply to this email and we'll send it to your bank account.</p>`
+               : `<p>We've refunded <strong>${naira(total)}</strong> in full. Refunds can take a few working days to show on your statement. You don't need to do anything else.</p>`}
              <p>If you still need this bill paid, you can place the order again, and reply to this email if you'd like help with it.</p>
              ${button(`${appUrl()}/order/${o.id}`, "View your order")}`,
-      text: `We're sorry. We couldn't complete your ${item} (order ${ref}). The bill provider we work with did not confirm the payment on their side, so the order could not go through. That is a problem we should have handled better.\n\nWe've refunded ${naira(total)} in full. Refunds can take a few working days to show on your statement. You don't need to do anything else.\n\nIf you still need this bill paid, you can place the order again, and reply to this email if you'd like help with it.`,
+      text: `We're sorry. We couldn't complete your ${item} (order ${ref}). The bill provider we work with did not confirm the payment on their side, so the order could not go through. That is a problem we should have handled better.\n\n${toWallet(o) ? `We've put ${naira(total)} back in your Nolgic wallet. It's there now. Sign in at nolgic.com/account with this email address to use it, or reply and we'll send it to your bank account.` : `We've refunded ${naira(total)} in full. Refunds can take a few working days to show on your statement. You don't need to do anything else.`}\n\nIf you still need this bill paid, you can place the order again, and reply to this email if you'd like help with it.`,
     },
     checking: {
       subject: `Nolgic — we're checking your ${item} order`,

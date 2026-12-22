@@ -12,7 +12,7 @@ type PaidOrder = { id?: string; payment_provider?: string | null; paystack_refer
 export function canAutoRefund(o: PaidOrder): boolean {
   if (o.payment_provider === "paystack") return !!o.paystack_reference;
   if (o.payment_provider === "flutterwave") return !!o.flw_pay_id;
-  if (o.payment_provider === "wallet") return !!o.email && !!o.id;
+  if (o.payment_provider === "wallet" || o.payment_provider === "paygrid") return !!o.email && !!o.id;
   return false;
 }
 
@@ -21,6 +21,7 @@ export function paymentRefLabel(o: PaidOrder): string {
   if (o.payment_provider === "flutterwave") return `Flutterwave tx ${o.flw_pay_id ?? "?"}`;
   if (o.payment_provider === "paystack") return `Paystack ref ${o.paystack_reference ?? "?"}`;
   if (o.payment_provider === "wallet") return "Nolgic wallet";
+  if (o.payment_provider === "paygrid") return `Paygrid transfer NLG-${o.id ?? "?"} (refunds go to the wallet)`;
   return payProviderLabel(o.payment_provider);
 }
 
@@ -34,7 +35,8 @@ export async function refundOrderPayment(o: PaidOrder): Promise<void> {
     await flwRefund(o.flw_pay_id);
     return;
   }
-  if (o.payment_provider === "wallet" && o.id && o.email) {
+  // A bank transfer (Paygrid) can't be pulled back automatically, so it is refunded to the customer's Nolgic wallet.
+  if ((o.payment_provider === "wallet" || o.payment_provider === "paygrid") && o.id && o.email) {
     const total = Math.round(Number(o.amount_ngn ?? 0) + Number(o.service_fee_local ?? 0));
     if (total > 0) await creditWallet(o.email, total, `refund-${o.id}`, "refund");
     return;

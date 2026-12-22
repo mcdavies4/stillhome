@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": false, "esModuleInterop": true,
+    "baseUrl": "../..",
+    "paths": {
+      "@/lib/supabase": ["./scripts/paygrid-tests/fakes/supabase.ts"],
+      "@/lib/alerts": ["./scripts/paygrid-tests/fakes/alerts.ts"],
+      "@/lib/bills": ["./scripts/paygrid-tests/fakes/bills.ts"],
+      "@/lib/fulfil-order": ["./scripts/paygrid-tests/fakes/fulfil.ts"],
+      "@/lib/receipt-ngn": ["./scripts/paygrid-tests/fakes/receipt.ts"],
+      "@/lib/wallet-ledger": ["./scripts/paygrid-tests/fakes/ledger.ts"],
+      "@/*": ["./src/*"]
+    }
+  }
+}

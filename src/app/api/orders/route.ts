@@ -4,6 +4,7 @@ import { tryRecoverToken, expectsToken } from "@/lib/fulfilment";
 import { UUID_RE } from "@/lib/security";
 import { confirmFlutterwavePayment } from "@/lib/flwpay-process";
 import { confirmPaystackPayment } from "@/lib/paystack-process";
+import { confirmPaygridPayment } from "@/lib/paygrid-process";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // a payment confirmed from here (Flutterwave or Paystack) may run the vend
@@ -32,15 +33,15 @@ export async function GET(req: Request) {
 
   // Safety net for naira payments: if the customer is back but the webhook hasn't landed (or was rejected),
   // ask the payment provider directly. Recent orders only, at most one check per order every 4 seconds.
-  const viaFlw = data.payment_provider === "flutterwave", viaPs = data.payment_provider === "paystack";
-  const lapsed = data.status === "expired" && viaPs; // a Paystack payment can still land after we marked it expired
-  if ((data.status === "pending_payment" || lapsed) && (viaFlw || viaPs) && Date.now() - new Date(data.created_at).getTime() < 3 * 3600_000) {
+  const viaFlw = data.payment_provider === "flutterwave", viaPs = data.payment_provider === "paystack", viaPg = data.payment_provider === "paygrid";
+  const lapsed = data.status === "expired" && (viaPs || viaPg); // a Paystack or Paygrid payment can still land after we marked it expired
+  if ((data.status === "pending_payment" || lapsed) && (viaFlw || viaPs || viaPg) && Date.now() - new Date(data.created_at).getTime() < 3 * 3600_000) {
     const last = lastPayCheck.get(id) ?? 0;
     if (Date.now() - last > 4000) {
       lastPayCheck.set(id, Date.now());
       if (lastPayCheck.size > 500) lastPayCheck.clear();
       try {
-        await (viaFlw ? confirmFlutterwavePayment(id) : confirmPaystackPayment(id));
+        await (viaFlw ? confirmFlutterwavePayment(id) : viaPg ? confirmPaygridPayment(id) : confirmPaystackPayment(id));
       } catch (e) {
         console.error(`[orders] ${data.payment_provider} confirm failed`, (e as any)?.message ?? e);
       }
