@@ -32,7 +32,7 @@ export type Settings = {
 
 // Starting points from Paybeta's published ranges. They are ESTIMATES: check them against your Paybeta statement and edit in Settings.
 export const DEFAULT_SETTINGS: Settings = {
-  commission: { airtime_pct: 2.5, data_pct: 3, tv_pct: 1.5, electricity_pct: 0.8, exam_pct: 0, jamb_flat: 150 },
+  commission: { airtime_pct: 2, data_pct: 3, tv_pct: 1.5, electricity_pct: 0.8, exam_pct: 0, jamb_flat: 150 },
   processor: { pct: 1.4, cap: 2000 },
   vat: { registered: false, rate: 7.5, inclusive: true },
   business: { name: "The 36th Solutions Ltd", trading: "Nolgic", address: "Abuja, Nigeria", email: "nolgichq@gmail.com", tin: "" },
@@ -80,7 +80,8 @@ export function econOfOrder(o: OrderRow, s: Settings): Econ {
   const product = productOf(o);
   const commission = o.commission_ngn != null ? n(o.commission_ngn) : estimateCommission(s, product, bill, o.biller_code);
   const processorActual = o.processor_fee_ngn != null;
-  const processor = processorActual ? n(o.processor_fee_ngn) : o.payment_provider === "paystack" ? estimatePaystackFee(bill + fee) : estimateProcessorFee(s, bill + fee);
+  // Wallet payments never touch a card processor, so no processor fee is charged for them.
+  const processor = processorActual ? n(o.processor_fee_ngn) : o.payment_provider === "wallet" ? 0 : o.payment_provider === "paystack" ? estimatePaystackFee(bill + fee) : estimateProcessorFee(s, bill + fee);
   // Paystack is set to customer-pays-fees: the card charge includes Paystack's fee, so that money is passed through to us.
   const passThrough = o.payment_provider === "paystack" && processorActual ? processor : 0;
   return { id: o.id, at: o.created_at, product, item: o.biller_name ?? "", email: o.email, bill, fee, commission, processor, income: r2(fee + commission + passThrough), gross: r2(fee + commission), processorActual };
@@ -98,7 +99,7 @@ export function econOfBulk(b: BulkRow, s: Settings): Econ {
   // Paybeta tells us what it took from our wallet: the gap to what was delivered is our real commission.
   const commission = b.pb_charged != null && n(b.pb_charged) > 0 ? r2(Math.max(0, bill - n(b.pb_charged))) : estimateCommission(s, "bulk", bill);
   const processorActual = b.processor_fee_ngn != null;
-  const processor = processorActual ? n(b.processor_fee_ngn) : b.payment_provider === "paystack" ? estimatePaystackFee(n(b.amount_total) + fee) : estimateProcessorFee(s, n(b.amount_total) + fee);
+  const processor = processorActual ? n(b.processor_fee_ngn) : b.payment_provider === "wallet" ? 0 : b.payment_provider === "paystack" ? estimatePaystackFee(n(b.amount_total) + fee) : estimateProcessorFee(s, n(b.amount_total) + fee);
   const passThrough = b.payment_provider === "paystack" && processorActual ? processor : 0; // customer-pays-fees, see econOfOrder
   return { id: b.id, at: b.settled_at ?? b.created_at, product: "bulk", item: `Bulk airtime (${b.recipients_count ?? "?"} numbers)`, email: b.email, bill, fee, commission, processor, income: r2(fee + commission + passThrough), gross: r2(fee + commission), processorActual };
 }
@@ -243,7 +244,9 @@ export function buildReport(args: {
     return { key: p.key, label: p.label, orders: rows.length, bill: sum((e) => e.bill), fees: sum((e) => e.fee), commission: sum((e) => e.commission), processor: sum((e) => e.processor), gross: sum((e) => e.gross) };
   });
   const sumP = (f: (p: ProductLine) => number) => r2(products.reduce((a, p) => a + f(p), 0));
-  const income = r2(sumP((p) => p.fees) + sumP((p) => p.commission));
+  // Card fees the customer paid on top (Paystack customer-pays-fees) are income too, otherwise the processor charge is counted as a cost with nothing against it.
+  const passThrough = r2(ledger.reduce((a, e) => a + (e.income - e.gross), 0));
+  const income = r2(sumP((p) => p.fees) + sumP((p) => p.commission) + passThrough);
   const processor = sumP((p) => p.processor);
   const gross = r2(income - processor);
   const expensesTotal = r2(args.expenses.reduce((a, e) => a + n(e.amount_ngn), 0));
