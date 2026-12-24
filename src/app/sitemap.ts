@@ -17,6 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/proof`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.5 },
     { url: `${BASE}/find-order`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/legal`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
+    { url: `${BASE}/pay-dstv-online-nigeria`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/buy-airtime-online-nigeria`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/pay-electricity-bill-online-nigeria`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
   );
   return pages;
 }
