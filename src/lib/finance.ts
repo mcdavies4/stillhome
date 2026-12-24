@@ -32,7 +32,7 @@ export type Settings = {
 
 // Starting points from Paybeta's published ranges. They are ESTIMATES: check them against your Paybeta statement and edit in Settings.
 export const DEFAULT_SETTINGS: Settings = {
-  commission: { airtime_pct: 2, data_pct: 3, tv_pct: 1.5, electricity_pct: 0.8, exam_pct: 0, jamb_flat: 150 },
+  commission: { airtime_pct: 2, data_pct: 16.67, tv_pct: 1, electricity_pct: 0.8, exam_pct: 0, jamb_flat: 150 },
   processor: { pct: 1.4, cap: 2000 },
   vat: { registered: false, rate: 7.5, inclusive: true },
   business: { name: "The 36th Solutions Ltd", trading: "Nolgic", address: "Abuja, Nigeria", email: "nolgichq@gmail.com", tin: "" },
@@ -217,7 +217,7 @@ export type Report = {
   settings: Settings;
   notes: { settingsSaved: boolean; financeTablesMissing: boolean; econColumns: boolean; processorEstimated: number; processorActual: number };
   products: ProductLine[];
-  totals: { orders: number; bill: number; collected: number; fees: number; commission: number; income: number; processor: number; gross: number; expenses: number; vatOnIncome: number; vatDeducted: number; net: number; avgGrossPerOrder: number };
+  totals: { orders: number; bill: number; collected: number; customerPaid: number; paidToSuppliers: number; fees: number; commission: number; income: number; processor: number; gross: number; expenses: number; vatOnIncome: number; vatDeducted: number; net: number; avgGrossPerOrder: number };
   daily: { day: string; orders: number; income: number; gross: number }[];
   expensesByCategory: { category: string; amount: number; vat: number }[];
   expenses: ExpenseRow[];
@@ -279,6 +279,9 @@ export function buildReport(args: {
     products,
     totals: {
       orders: totalOrders, bill: sumP((p) => p.bill), collected: r2(sumP((p) => p.bill) + sumP((p) => p.fees)), fees: sumP((p) => p.fees), commission: sumP((p) => p.commission),
+      // Money flow: customers paid (bill + our fee + any card fee they paid on top) = paid to SMEPlug (bill less our margin) + Paystack's charge + left to us.
+      customerPaid: r2(ledger.reduce((a, e) => a + e.bill + e.fee + (e.income - e.gross), 0)),
+      paidToSuppliers: r2(ledger.reduce((a, e) => a + e.bill - e.commission, 0)),
       income, processor, gross, expenses: expensesTotal, vatOnIncome, vatDeducted, net: r2(gross - expensesTotal - vatDeducted),
       avgGrossPerOrder: totalOrders ? r2(gross / totalOrders) : 0,
     },

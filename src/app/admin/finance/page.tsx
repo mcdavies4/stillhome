@@ -17,7 +17,7 @@ type Report = {
   settings: Settings;
   notes: { settingsSaved: boolean; financeTablesMissing: boolean; econColumns: boolean; processorEstimated: number; processorActual: number };
   products: Product[];
-  totals: { orders: number; bill: number; collected: number; fees: number; commission: number; income: number; processor: number; gross: number; expenses: number; vatOnIncome: number; vatDeducted: number; net: number; avgGrossPerOrder: number };
+  totals: { orders: number; bill: number; collected: number; customerPaid: number; paidToSuppliers: number; fees: number; commission: number; income: number; processor: number; gross: number; expenses: number; vatOnIncome: number; vatDeducted: number; net: number; avgGrossPerOrder: number };
   daily: { day: string; orders: number; income: number; gross: number }[];
   expensesByCategory: { category: string; amount: number; vat: number }[];
   expenses: Expense[];
@@ -143,6 +143,20 @@ export default function FinancePage() {
 
       {r && t && tab === "overview" && (<>
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            ["Customers paid", ngn(t.customerPaid), "Bills, our fees, and card fees they paid on top"],
+            ["Paid to SMEPlug", ngn(t.paidToSuppliers), "Bill value less our margin"],
+            ["Paystack charges", ngn(t.processor), "Card processing, charged by Paystack"],
+            ["Left to us", ngn(t.gross), "Customers paid less SMEPlug and Paystack"],
+          ].map(([k, v, s]) => (
+            <div key={k} className={card}>
+              <p className="text-xs text-haze">{k}</p>
+              <p className="font-display font-bold text-xl mt-1">{v}</p>
+              <p className="text-xs text-haze mt-1">{s}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             ["Income", ngn(t.income), "Our fees plus provider margin (SMEPlug, AutoSync, Paybeta)"],
             ["Gross profit", ngn(t.gross), "Income less processing fees"],
