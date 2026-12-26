@@ -116,6 +116,29 @@ export async function quicklyDataCatalogue(): Promise<BillerItem[]> {
   });
 }
 
+/** Airtime networks we sell via QuicklySIM (Topupmate). Variable amount, so price 0. Empty without a key. */
+export function quicklyAirtimeCatalogue(): BillerItem[] {
+  if (!quicklyConfigured()) return [];
+  return Object.keys(QUICKLY_NETWORK_IDS).map((net, i) => ({
+    id: 910000 + i,
+    biller_code: net,
+    item_code: "airtime",
+    name: `${NETWORK_NAMES[net]} Airtime`,
+    biller_name: NETWORK_NAMES[net],
+    short_name: NETWORK_NAMES[net],
+    amount: 0,
+    fee: 0,
+    country: "NG",
+    is_airtime: true,
+    label_name: `${NETWORK_NAMES[net]} Airtime`,
+  }) as BillerItem);
+}
+
+/** Everything QuicklySIM can sell: airtime and data. Routing (bills.ts) decides which of them we actually use. */
+export async function quicklyCatalogue(): Promise<BillerItem[]> {
+  return [...quicklyAirtimeCatalogue(), ...(await quicklyDataCatalogue())];
+}
+
 /** Our QuicklySIM wallet balance (GET /topupmate/api/user). Throws if it can't be read. */
 export async function quicklyBalance(): Promise<number> {
   if (!quicklyConfigured()) throw new FlwError("QUICKLYSIM_API_KEY isn't set");
@@ -150,12 +173,12 @@ function notVended(message: string, raw?: unknown): FlwError {
   return e;
 }
 
-async function quicklyCall(body: Record<string, unknown>): Promise<{ http: number; body: any }> {
+async function quicklyCall(body: Record<string, unknown>, path: string = "/topupmate/api/data"): Promise<{ http: number; body: any }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   let res: Response;
   try {
-    res = await fetch(`${base()}/topupmate/api/data`, {
+    res = await fetch(`${base()}${path}`, {
       method: "POST",
       headers: { Authorization: `Token ${apiKey()}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(body),
@@ -214,4 +237,55 @@ export async function quicklyVendData(params: {
     throw notVended(`QuicklySIM rejected the data purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, r.body);
   }
   throw new FlwError(`QuicklySIM data outcome unclear (HTTP ${r.http})`, r.body);
+}
+
+// ───────────────────────── airtime (Topupmate) ─────────────────────────
+// POST /topupmate/api/airtime takes network "1".."4", mobile_number, amount (string), airtime_type.
+// It has no request-id, so a retry could buy twice: we never retry it. Anything unclear goes to review.
+
+export const QUICKLY_AIRTIME_MIN = 50; // naira; the QuicklySIM docs set this minimum on their airtime endpoint
+
+/** Buy airtime for a Nigerian mobile. Throws notVended only on a clean rejection or when nothing was sent. */
+export async function quicklyVendAirtime(params: {
+  billerCode: string;
+  identifier: string;
+  amountLocal: number;
+  reference: string;
+}): Promise<BillPaymentResult> {
+  if (!quicklyConfigured()) throw notVended("QuicklySIM isn't configured, so nothing was bought.");
+  const net = QUICKLY_NETWORK_IDS[String(params.billerCode).toUpperCase()];
+  if (!net) throw notVended(`QuicklySIM has no network ID for ${params.billerCode}`);
+  const amount = Math.round(params.amountLocal);
+  if (!Number.isFinite(amount) || amount < QUICKLY_AIRTIME_MIN) {
+    throw notVended(`Airtime must be at least ₦${QUICKLY_AIRTIME_MIN}, so nothing was bought.`);
+  }
+  const phone = toLocalPhone(params.identifier);
+  if (!phone) throw notVended("The phone number for this airtime vend isn't a valid Nigerian mobile");
+
+  const r = await quicklyCall(
+    { network: net, mobile_number: phone, amount: String(amount), airtime_type: "VTU", ported_number: false },
+    "/topupmate/api/airtime",
+  );
+  const st = String(r.body?.status ?? "").toLowerCase();
+  const msg = String(r.body?.true_response ?? r.body?.message ?? "");
+  if (r.http >= 200 && r.http < 300 && (st === "success" || st === "successful")) {
+    return { amount, flw_ref: params.reference, tx_ref: params.reference, reference: params.reference, extra: null };
+  }
+  const clearlyRejected =
+    (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429) || st === "fail" || st === "failed";
+  if (clearlyRejected) {
+    throw notVended(`QuicklySIM rejected the airtime purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, r.body);
+  }
+  throw new FlwError(`QuicklySIM airtime outcome unclear (HTTP ${r.http})`, r.body);
+}
+
+/** One entry point for QuicklySIM vends: airtime or a data plan, by item code. */
+export function quicklyVend(params: {
+  billerCode: string;
+  itemCode: string;
+  identifier: string;
+  amountLocal: number;
+  reference: string;
+}): Promise<BillPaymentResult> {
+  return params.itemCode === "airtime" ? quicklyVendAirtime(params) : quicklyVendData(params);
 }
