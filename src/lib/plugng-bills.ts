@@ -124,9 +124,12 @@ export async function plugngValidateElectricity(identifier: string, billerCode: 
       fee: 0,
     };
   }
-  if (r.http === 200 || r.http === 422 || r.http === 404) {
+  // Only a clean "not found" from Plug means the meter is wrong. A 422 means our request was malformed,
+  // a 401/403 means our key was refused, and anything else is an outage. None of those are the customer's fault.
+  if (r.http === 200 || r.http === 404) {
     return fail("This meter number was not found with the distributor. Check the number and try again.");
   }
+  console.error(`[plugng] validate-recipient refused: HTTP ${r.http}`);
   return fail("We could not check this meter right now. Try again in a moment.");
 }
 
@@ -173,7 +176,9 @@ export async function plugngVendElectricity(params: {
       extra: `token:${token}`,
     };
   }
-  const clearlyRejected = (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429) || b?.status === false;
+  // A 5xx is never a clean rejection: Plug may have taken the payment, so it goes to review, not a refund.
+  const clearlyRejected = (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429)
+    || (r.http < 500 && b?.status === false);
   if (clearlyRejected) {
     const msg = String(b?.message ?? "");
     throw notVended(`Plug.ng rejected the electricity purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, b);
