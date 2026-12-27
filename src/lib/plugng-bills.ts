@@ -178,8 +178,34 @@ export async function plugngVendElectricity(params: {
     const msg = String(b?.message ?? "");
     throw notVended(`Plug.ng rejected the electricity purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, b);
   }
+
+  // Plug can accept the purchase (HTTP 200, status pending) and issue the token a little later.
+  // Ask the transaction status a few times before sending the order to review.
+  console.log(`[plugng] buy-electricity reply without token (HTTP ${r.http}): ${JSON.stringify(b).slice(0, 300)}`);
+  if (okHttp && b?.status !== false) {
+    for (let i = 0; i < PLUGNG_TOKEN_POLLS; i++) {
+      await new Promise((resolve) => setTimeout(resolve, PLUGNG_TOKEN_POLL_MS));
+      const s = await plugngStatus(params.reference).catch(() => null);
+      if (!s) continue;
+      if (s.state === "success" && s.token) {
+        return {
+          amount: params.amountLocal,
+          flw_ref: params.reference,
+          tx_ref: params.reference,
+          reference: params.reference,
+          extra: `token:${s.token}`,
+        };
+      }
+      if (s.state === "failed") {
+        throw notVended("Plug.ng reports the electricity purchase failed, so nothing was bought.", s);
+      }
+    }
+  }
   throw new FlwError(`Plug.ng electricity outcome unclear (HTTP ${r.http})`, b);
 }
+
+const PLUGNG_TOKEN_POLLS = 3;
+const PLUGNG_TOKEN_POLL_MS = 8000;
 
 /** Catalogue: each mapped DISCO, prepaid or postpaid. Mirrors legitElectricityCatalogue. */
 export function plugngElectricityCatalogue(names: Record<string, { id: number; name: string }>): BillerItem[] {
