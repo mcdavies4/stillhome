@@ -422,6 +422,7 @@ export function makeReferenceFor(p: BillsProviderName, orderId: string): string 
   if (p === "paybeta") return pb.pbReference(orderId);
   if (p === "smeplug") return sme.smeReference(orderId);
   if (p === "autosync") return asn.autosyncReference(orderId);
+  if (p === "plugng") return plg.plugngReference(orderId);
   return p === "vtpass" ? vtp.vtRequestId(orderId) : `NOLGIC-${orderId}`;
 }
 
@@ -485,6 +486,7 @@ export async function vendVia(p: BillsProviderName, params: Parameters<typeof cr
   if (p === "paybeta") return pb.pbPay(params);
   if (p === "smeplug") return sme.smeVend(params);
   if (p === "autosync") return asn.autosyncVendAny(params);
+  if (p === "plugng") return TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
   return flw.createBillPayment(params);
 }
 
