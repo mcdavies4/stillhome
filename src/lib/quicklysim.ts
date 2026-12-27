@@ -134,8 +134,13 @@ export function quicklyAirtimeCatalogue(): BillerItem[] {
   }) as BillerItem);
 }
 
-/** Everything QuicklySIM can sell: airtime and data. Routing (bills.ts) decides which of them we actually use. */
+/**
+ * What QuicklySIM may sell to customers. Airtime always, data only when BILLS_DATA_PROVIDER=quicklysim.
+ * Otherwise SMEPlug keeps data, and QuicklySIM data plans must not be listed or accepted.
+ */
 export async function quicklyCatalogue(): Promise<BillerItem[]> {
+  const dataOnQuickly = (process.env.BILLS_DATA_PROVIDER ?? "").trim().toLowerCase() === "quicklysim";
+  if (!dataOnQuickly) return quicklyAirtimeCatalogue();
   return [...quicklyAirtimeCatalogue(), ...(await quicklyDataCatalogue())];
 }
 
