@@ -21,8 +21,8 @@
 // OPEN ITEMS (from the docs supplied so far):
 //   - Kano maps to Plug's "kedc" (inferred; confirm on the first purchase). Yola is not on Plug.
 //   - Minimum and maximum amount per DISCO are not known yet, so no min/max check is applied here.
-//   - Meter validation (validate-recipient) body/response shape is not in the docs supplied yet,
-//     so validation only checks the meter's format. The name comes back from the vend reply.
+//   - Meter validation uses POST /validate-recipient { provider_code, recipient } and returns
+//     data.details.customer_name, shown to the buyer before they pay.
 
 import { FlwError, type BillerItem, type BillPaymentResult, type ValidateResult } from "@/lib/flutterwave";
 
@@ -79,18 +79,55 @@ async function plugFetch(path: string, init: RequestInit = {}): Promise<{ http: 
   }
 }
 
-/** Meter check. Format only for now (see OPEN ITEMS). */
+/**
+ * Meter check against Plug's POST /validate-recipient { provider_code, recipient }.
+ * Returns the customer name on the meter so the buyer can confirm it before paying.
+ * A clean refusal or an unreachable Plug is reported as not verified, never as a guess.
+ */
 export async function plugngValidateElectricity(identifier: string, billerCode: string): Promise<ValidateResult> {
-  const ok = plugngSupports(billerCode) && /^\d{11}$/.test(identifier.trim());
-  return {
-    response_code: ok ? "00" : "01",
-    response_message: ok ? "Successful" : "Meter number must be 11 digits and the distributor must be available",
+  const meter = identifier.trim();
+  const providerCode = PLUGNG_DISCO_CODES[billerCode];
+  const formatOk = plugngSupports(billerCode) && /^\d{11}$/.test(meter);
+  const fail = (message: string): ValidateResult => ({
+    response_code: "01",
+    response_message: message,
     name: null,
     customer: identifier,
     minimum: 0,
     maximum: 0,
     fee: 0,
-  };
+  });
+
+  if (!formatOk) return fail("Meter number must be 11 digits and the distributor must be available");
+  if (!plugngConfigured()) return fail("Meter check is unavailable right now. Try again shortly.");
+
+  let r: { http: number; body: any };
+  try {
+    r = await plugFetch("/validate-recipient", {
+      method: "POST",
+      body: JSON.stringify({ provider_code: providerCode, recipient: meter }),
+    });
+  } catch {
+    return fail("We could not check this meter right now. Try again in a moment.");
+  }
+
+  const data = r.body?.data;
+  const name = String(data?.details?.customer_name ?? "").trim();
+  if (r.http === 200 && r.body?.status === true && data?.valid === true && name) {
+    return {
+      response_code: "00",
+      response_message: "Successful",
+      name,
+      customer: identifier,
+      minimum: 0,
+      maximum: 0,
+      fee: 0,
+    };
+  }
+  if (r.http === 200 || r.http === 422 || r.http === 404) {
+    return fail("This meter number was not found with the distributor. Check the number and try again.");
+  }
+  return fail("We could not check this meter right now. Try again in a moment.");
 }
 
 /**
