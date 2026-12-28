@@ -12,6 +12,114 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "what-happens-to-your-money-if-a-bill-fails",
+    title: "What happens to your money if a Nolgic bill fails",
+    description: "If a bill is not delivered, Nolgic refunds you automatically. Here is where the refund goes, how long it can take to show, and when to contact us.",
+    date: "2026-12-28",
+    sections: [
+      {
+        heading: "The short answer",
+        paras: [
+          "If delivery fails for any reason, Nolgic refunds the full amount you paid. You do not need to raise a request or fill in a form for the refund to start.",
+          "The refund goes back to where the money came from. A payment made from your Nolgic wallet is refunded to your wallet, so the balance you see is the balance you can spend again.",
+        ],
+      },
+      {
+        heading: "How long it can take",
+        paras: [
+          "A wallet refund is credited to your balance when it is made. A refund to a card or bank account depends on your bank, and it can take a few working days to appear on your statement.",
+          "If a bill is still showing as pending after a while, it is not yet clear whether it was delivered. We check those orders ourselves and either deliver them or refund you.",
+        ],
+      },
+      {
+        heading: "What is final",
+        paras: [
+          "Once a token, subscription or top-up has been delivered to the meter, smartcard or phone number you confirmed, it cannot be reversed or moved to another number. This is set by the service providers, not by Nolgic.",
+          "That is why the details matter. Check the meter or smartcard name, and the phone number for airtime and data, before you confirm.",
+        ],
+      },
+      {
+        heading: "When to contact us",
+        paras: [
+          "Contact us if a payment is pending for longer than you expect, or if you were charged and have no confirmation. Keep your order details and your payment receipt.",
+          "If you believe a bill went to the wrong number even though the correct account name was shown, contact us within 48 hours so we can investigate with the provider.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "one-naira-wallet-for-every-bill-on-nolgic",
+    title: "Why a Nolgic wallet saves you time and money on bills",
+    description: "Fund one naira wallet and pay electricity, DStv, GOtv, airtime, data and exam PINs from it. Here is how the wallet works and what it costs to use.",
+    date: "2026-12-28",
+    sections: [
+      {
+        heading: "One balance for every bill",
+        paras: [
+          "A Nolgic wallet is a naira balance you pay bills from. Electricity, DStv, GOtv, airtime, data and exam PINs all come out of the same balance, so you do not enter card details each time you pay.",
+          "You can see what is left before you buy, which helps when you are paying for a family member or planning the month's bills.",
+        ],
+      },
+      {
+        heading: "Fund it when it suits you",
+        paras: [
+          "You can fund your wallet by bank transfer to the Nolgic account number shown on your account page, or by card from ₦500. Top up once and pay several bills from the same balance later.",
+          "Bank transfers are sent from your own bank app or USSD. Check the amount and the account name before you send.",
+        ],
+      },
+      {
+        heading: "What it costs",
+        paras: [
+          "Airtime and data have no Nolgic service fee. Electricity, TV and exam PINs carry a small service fee, which is shown on its own line before you pay.",
+          "Card and bank transfer top-ups also carry the payment provider's own fee, so the cheapest way to fund is the one your bank charges least for.",
+        ],
+      },
+      {
+        heading: "If something goes wrong",
+        paras: [
+          "If a bill is not delivered, the money is refunded to your wallet automatically. You do not need to chase a refund or wait for a card to be reversed.",
+          "Keep a little in your wallet for the bills you pay most often, such as electricity or DStv, so you can renew on the day it is due.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "check-before-you-pay-a-bill-online-nigeria",
+    title: "Check before you pay: buying a bill online on Nolgic",
+    description: "Buying a bill on Nolgic takes a few steps. Here is what you see before you pay, so you can check the number, the total and the bill type first.",
+    date: "2026-12-28",
+    sections: [
+      {
+        heading: "Pick the bill",
+        paras: [
+          "Choose the service you want: electricity, DStv, GOtv, airtime, data or an exam PIN. Each service asks only for the details it needs.",
+          "For electricity, enter your meter number and choose the DisCo. For TV, enter the smartcard or IUC number. For airtime and data, enter the phone number that should receive it.",
+        ],
+      },
+      {
+        heading: "Check the name and the total",
+        paras: [
+          "Where the provider supports it, Nolgic shows the account holder's name for the meter or smartcard before you pay. Check that name matches yours or the person you are paying for.",
+          "The total is shown before you confirm. It is the amount you are buying plus a small service fee, and the fee is listed on its own line.",
+        ],
+      },
+      {
+        heading: "Pay from your wallet",
+        paras: [
+          "Confirm the payment and it is taken from your Nolgic wallet. If your wallet does not have enough, top it up first and then come back to the bill.",
+          "Airtime and data are delivered to the number you entered, so check that number carefully. Once they are delivered, they cannot be moved to another phone.",
+        ],
+      },
+      {
+        heading: "After you pay",
+        paras: [
+          "Your order appears in your account with the status, the amount and the token or top-up details. Keep it until the bill is confirmed.",
+          "If the order is not delivered, the money is refunded automatically. For help with a payment that is still pending, see our guide on what to do if a bill payment fails.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "how-to-buy-mtn-data-online-nigeria",
     title: "How to buy MTN data online in Nigeria",
     description: "Buy MTN data from your phone, in naira. Pick the bundle by its size and validity, check the number before you pay, and see what to do if the bundle does not arrive.",
