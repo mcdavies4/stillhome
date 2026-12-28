@@ -10,6 +10,7 @@
 
 import { supabaseAdmin } from "@/lib/supabase";
 import { randomUUID } from "node:crypto";
+import { shell, button } from "@/lib/mailer";
 
 export const REASONS: { key: string; label: string }[] = [
   { key: "payment_failed", label: "My payment didn't go through" },
@@ -36,17 +37,15 @@ export function followupEmail(o: { biller_name: string | null; amount_ngn: numbe
   const item = `${o.biller_name || "your order"} (${naira(Number(o.amount_ngn))})`;
   const link = `${app}/feedback/${token}`;
   const subject = "Did something go wrong with your Nolgic order?";
-  const html = `
-  <div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#12151e;line-height:1.55">
-    <h2 style="margin:0 0 10px">Did something go wrong?</h2>
-    <p>You started an order for <b>${esc(item)}</b> on Nolgic, but it wasn't completed. <b>No money was taken for it.</b></p>
-    <p>We'd like to know what got in the way, so we can fix it. It takes ten seconds:</p>
-    <p style="margin:18px 0"><a href="${link}" style="background:#FFB627;color:#0B1026;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:12px;display:inline-block">Tell us what happened</a></p>
-    <p>Or just reply to this email. A real person reads every reply.</p>
-    <p style="margin-top:22px">If you still want it, you can start again any time at <a href="${app}">nolgic.com</a>.</p>
-    <p style="color:#999;font-size:12px;margin-top:26px">The 36th Solutions Ltd, trading as Nolgic. You got this one email because you started an order with this address. We won't send another for this order.
-    <a href="${link}?stop=1" style="color:#999">Don't email me like this again</a>.</p>
-  </div>`;
+  const html = shell({
+    title: "Did something go wrong?",
+    bodyHtml: `<p style="margin:0 0 14px">You started an order for <b>${esc(item)}</b> on Nolgic, but it wasn't completed. <b>No money was taken for it.</b></p>
+      <p style="margin:0 0 6px">We'd like to know what got in the way, so we can fix it. It takes ten seconds:</p>
+      ${button(link, "Tell us what happened")}
+      <p style="margin:0 0 14px">Or just reply to this email. A real person reads every reply.</p>
+      <p style="margin:0">If you still want it, you can start again any time at <a href="${app}" style="color:#0B1026;font-weight:700">nolgic.com</a>.</p>`,
+    footerHtml: `You got this one email because you started an order with this address. We won't send another for this order. <a href="${link}?stop=1" style="color:#5a6180">Don't email me like this again</a>.`,
+  });
   const text = `You started an order for ${item} on Nolgic, but it wasn't completed. No money was taken.\n\nTell us what got in the way (ten seconds): ${link}\nOr just reply to this email.\n\nStart again any time: ${app}\n\nStop these emails: ${link}?stop=1`;
   return { subject, html, text };
 }

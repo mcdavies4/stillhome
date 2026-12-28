@@ -90,7 +90,12 @@ export function codeEmail(code: string): Mail {
     subject: `${code} is your Nolgic code`,
     html: shell({
       title: "Your Nolgic sign-in code",
-      bodyHtml: `<p style="font-size:34px;font-weight:800;letter-spacing:6px;margin:18px 0">${esc(code)}</p><p>Enter this code on nolgic.com to see your orders and saved meters. It works once and expires in ${CODE_MINUTES} minutes.</p><p>If you didn't ask for it, ignore this email. Nobody can sign in without it.</p>`,
+      bodyHtml: `<p style="margin:0 0 18px">Enter this code on nolgic.com to see your orders and saved meters.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td align="center" bgcolor="#0B1026" style="background:#0B1026;border-radius:18px;padding:22px 16px">
+        <div style="font-family:Menlo,Consolas,'Courier New',monospace;font-size:36px;font-weight:800;letter-spacing:10px;color:#FFB627">${esc(code)}</div>
+      </td></tr></table>
+      <p style="margin:0 0 10px;color:#5a6180;font-size:14px">It works once and expires in ${CODE_MINUTES} minutes.</p>
+      <p style="margin:0;color:#5a6180;font-size:14px">If you didn't ask for it, ignore this email. Nobody can sign in without it.</p>`,
       footerHtml: "Never share this code. Nolgic will never ask you for it.",
     }),
     text: `Your Nolgic sign-in code is ${code}. It works once and expires in ${CODE_MINUTES} minutes. If you didn't ask for it, ignore this email. Open ${appUrl()}/account to enter it.`,

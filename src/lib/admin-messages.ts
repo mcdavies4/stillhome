@@ -3,7 +3,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { buyerEmails } from "@/lib/buyers";
 import { removeOptedOut, optoutUrl } from "@/lib/plan-manage";
-import { esc, appUrl } from "@/lib/mailer";
+import { esc, appUrl, shell, button } from "@/lib/mailer";
 import { THANK_YOU_FROM } from "@/lib/thank-you-email";
 
 export type Audience = "everyone" | "buyers" | "chosen" | "all";
@@ -81,26 +81,11 @@ export async function recipientsFor(audience: Audience, chosenText: string): Pro
 /** The email for one recipient: their own unsubscribe link, the same sender as the other customer emails. */
 /** Branded layout for admin messages: amber header band, wordmark, the message, one button, quiet footer. */
 function brandedHtml(opts: { title: string; paragraphsHtml: string; unsubUrl: string }) {
-  const home = appUrl();
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#F4F5F8">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F8;padding:24px 12px">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:system-ui,Arial,sans-serif;color:#12151e;line-height:1.6">
-<tr><td style="background:#0B1026;padding:22px 28px">
-  <span style="color:#FFB627;font-size:22px;font-weight:800;letter-spacing:-0.3px">Nolgic</span>
-  <span style="color:#c9cbd6;font-size:12px;display:block;margin-top:2px">Bills paid in naira, from anywhere</span>
-</td></tr>
-<tr><td style="padding:28px">
-  <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#0B1026">${esc(opts.title)}</h1>
-  <div style="font-size:15px">${opts.paragraphsHtml}</div>
-  <p style="margin:24px 0 0"><a href="${esc(home)}" style="background:#FFB627;color:#0B1026;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:12px;display:inline-block">Open Nolgic</a></p>
-</td></tr>
-<tr><td style="padding:18px 28px;background:#F4F5F8;font-size:12px;color:#6b6f80">
-  The 36th Solutions Ltd, trading as Nolgic. Questions? Reply to this email.<br>
-  <a href="${esc(opts.unsubUrl)}" style="color:#6b6f80">Unsubscribe</a>
-</td></tr>
-</table>
-</td></tr></table></body></html>`;
+  return shell({
+    title: opts.title,
+    bodyHtml: `<div>${opts.paragraphsHtml}</div>${button(appUrl(), "Open Nolgic")}`,
+    footerHtml: `Questions? Reply to this email. <a href="${esc(opts.unsubUrl)}" style="color:#5a6180">Unsubscribe</a>`,
+  });
 }
 
 export function messageFor(to: string, subject: string, body: string) {
