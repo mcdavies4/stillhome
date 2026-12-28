@@ -24,11 +24,33 @@ export async function sendMail(to: string, m: Mail): Promise<boolean> {
   } catch (e) { console.error("[mailer] send error", e); return false; }
 }
 
-/** The common shell: plain, one button, a quiet footer. */
+/** Brand shell for every customer email: navy header with the Nolgic logo, amber rule, cream page, quiet footer.
+ *  Table-based so it renders in Gmail, Outlook and Apple Mail. The logo is a hosted PNG (email clients block inline SVG). */
+export const emailLogoUrl = () => `${appUrl()}/email/nolgic-logo.png`;
+
 export function shell(opts: { title: string; bodyHtml: string; footerHtml?: string }) {
-  return `<div style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:0 auto;color:#12151e;line-height:1.55">
-    <h2 style="margin:0 0 10px">${esc(opts.title)}</h2>${opts.bodyHtml}
-    <p style="color:#999;font-size:12px;margin-top:26px">The 36th Solutions Ltd, trading as Nolgic.${opts.footerHtml ? " " + opts.footerHtml : ""}</p></div>`;
+  const ink = "#12151e", muted = "#5a6180", navy = "#0B1026", cream = "#F5F2E9", amber = "#FFB627";
+  return `<!doctype html><html><body style="margin:0;padding:0;background:${cream}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${cream};padding:28px 12px">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden;font-family:system-ui,Helvetica,Arial,sans-serif">
+      <tr><td align="center" bgcolor="${navy}" style="background:${navy};padding:30px 24px 26px">
+        <img src="${emailLogoUrl()}" width="260" alt="Nolgic" style="display:block;width:260px;max-width:100%;height:auto;border:0;outline:none">
+      </td></tr>
+      <tr><td bgcolor="${amber}" style="background:${amber};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+      <tr><td style="padding:34px 36px 30px;color:${ink};font-size:16px;line-height:1.6">
+        <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:800;color:${ink}">${esc(opts.title)}</h1>
+        ${opts.bodyHtml}
+      </td></tr>
+      <tr><td bgcolor="${cream}" style="background:${cream};padding:22px 36px;color:${muted};font-size:12px;line-height:1.6">
+        <p style="margin:0">The 36th Solutions Ltd, trading as Nolgic. Pay bills in naira, from anywhere.${opts.footerHtml ? "<br>" + opts.footerHtml : ""}</p>
+        <p style="margin:8px 0 0"><a href="${appUrl()}" style="color:${muted}">nolgic.com</a></p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table></body></html>`;
 }
+
+/** Amber call-to-action button, matching the site's buttons. */
 export const button = (href: string, label: string) =>
-  `<p style="margin:18px 0"><a href="${esc(href)}" style="background:#FFB627;color:#0B1026;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:12px;display:inline-block">${esc(label)}</a></p>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td bgcolor="#FFB627" style="background:#FFB627;border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:14px 28px;color:#0B1026;text-decoration:none;font-weight:800;font-size:16px;border-radius:999px">${esc(label)}</a></td></tr></table>`;
