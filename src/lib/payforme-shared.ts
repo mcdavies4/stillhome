@@ -38,7 +38,7 @@ export const PFM_TABS: { key: PfmCategory; label: string; match: (b: PfmBiller) 
   { key: "electricity", label: "Electricity", match: (b) => !pfmIsExam(b.biller_code) && !notPower(b.biller_name + " " + b.name) && /ELECTRIC|DISCO|PREPAID METER|EKEDC|IKEDC|EEDC|AEDC|IBEDC|PHED|KEDCO|BEDC|JED|YEDC|ABUJA|ENUGU DISCO|KANO DISCO|KADUNA|ELECTRICITY COMPANY/i.test(b.biller_name + " " + b.name) },
   { key: "cable", label: "Cable TV", match: (b) => !pfmIsExam(b.biller_code) && /DSTV|GOTV|STARTIMES|SHOWMAX/i.test(b.biller_name + " " + b.name) && !/ELECTRIC/i.test(b.biller_name + " " + b.name) },
   { key: "airtime", label: "Airtime", match: (b) => !pfmIsExam(b.biller_code) && (b.is_airtime || /VTU|AIRTIME/i.test(b.biller_name + " " + b.name + " " + (b.short_name ?? ""))) },
-  { key: "data", label: "Data", match: (b) => !pfmIsExam(b.biller_code) && /DATA|BROADBAND|SURFLINE|BUNDLE|POSTPAID PAYMENT/i.test(b.biller_name + " " + b.name) && !b.is_airtime },
+  { key: "data", label: "Data", match: (b) => !pfmIsExam(b.biller_code) && /DATA|BROADBAND|SURFLINE|BUNDLE|POSTPAID PAYMENT/i.test(b.biller_name + " " + b.name) && !b.is_airtime && !/DSTV|GOTV|STARTIMES|SHOWMAX/i.test(b.biller_name + " " + b.name) },
   // Exam PINs are not in the bills list; the pages add them from /api/exams (biller_code = the exam service).
   { key: "exam", label: "Exam PINs", match: (b) => pfmIsExam(b.biller_code) },
 ];
