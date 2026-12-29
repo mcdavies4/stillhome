@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { TEMPLATES } from "@/lib/message-templates";
+import EmailImagePicker, { type PictureValue } from "./email-image-picker";
 
 type Api = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -24,7 +25,10 @@ export default function Messages({ api }: { api: Api }) {
   const [pushBody, setPushBody] = useState("");
   const [templateId, setTemplateId] = useState("");
 
-  const payload = () => ({ audience, list, subject, body, push, pushTitle, pushBody });
+  const [above, setAbove] = useState<PictureValue>(null);
+  const [below, setBelow] = useState<PictureValue>(null);
+
+  const payload = () => ({ audience, list, subject, body, push, pushTitle, pushBody, images: { above: above?.url ? { url: above.url, link: above.link || undefined } : undefined, below: below?.url ? { url: below.url, link: below.link || undefined } : undefined } });
 
   function useTemplate(id: string) {
     setTemplateId(id);
@@ -98,6 +102,8 @@ export default function Messages({ api }: { api: Api }) {
         )}
       </div>
 
+      <EmailImagePicker api={api} label="Picture above the message" value={above} onChange={(v) => { setAbove(v); setCount(null); }} onError={setInfo} />
+
       <div className="space-y-2">
         <select value={templateId} onChange={(e) => useTemplate(e.target.value)} className={field} aria-label="Start from a template">
           <option value="">Start from a template (optional)</option>
@@ -108,6 +114,8 @@ export default function Messages({ api }: { api: Api }) {
           placeholder={"Write the message. Leave a blank line between paragraphs.\n\nEvery email gets an unsubscribe link automatically."}
           className={field} aria-label="Message" />
       </div>
+
+      <EmailImagePicker api={api} label="Picture below the message" value={below} onChange={(v) => { setBelow(v); setCount(null); }} onError={setInfo} />
 
       <label className="flex items-center gap-2 text-xs">
         <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} className="accent-tungsten" />

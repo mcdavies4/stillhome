@@ -1,3 +1,4 @@
+import { imageHtml, type EmailImages } from "@/lib/email-images";
 // Admin messaging: pick recipients (everyone who has ordered, past buyers, or emails you type),
 // drop anyone who opted out, and build the email. Every message carries a one-click unsubscribe link.
 import { supabaseAdmin } from "@/lib/supabase";
@@ -80,15 +81,15 @@ export async function recipientsFor(audience: Audience, chosenText: string): Pro
 
 /** The email for one recipient: their own unsubscribe link, the same sender as the other customer emails. */
 /** Branded layout for admin messages: amber header band, wordmark, the message, one button, quiet footer. */
-function brandedHtml(opts: { title: string; paragraphsHtml: string; unsubUrl: string }) {
+function brandedHtml(opts: { title: string; paragraphsHtml: string; unsubUrl: string; images?: EmailImages }) {
   return shell({
     title: opts.title,
-    bodyHtml: `<div>${opts.paragraphsHtml}</div>${button(appUrl(), "Open Nolgic")}`,
+    bodyHtml: `${imageHtml(opts.images?.above)}<div>${opts.paragraphsHtml}</div>${button(appUrl(), "Open Nolgic")}${imageHtml(opts.images?.below)}`,
     footerHtml: `Questions? Reply to this email. <a href="${esc(opts.unsubUrl)}" style="color:#5a6180">Unsubscribe</a>`,
   });
 }
 
-export function messageFor(to: string, subject: string, body: string) {
+export function messageFor(to: string, subject: string, body: string, images?: EmailImages) {
   const unsub = optoutUrl(to);
   const paras = body.trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   return {
@@ -96,7 +97,7 @@ export function messageFor(to: string, subject: string, body: string) {
     reply_to: process.env.CAMPAIGN_REPLY_TO ?? process.env.SUPPORT_EMAIL ?? "nolgichq@gmail.com",
     to,
     subject,
-    html: brandedHtml({ title: subject, paragraphsHtml: paras, unsubUrl: unsub }),
+    html: brandedHtml({ title: subject, paragraphsHtml: paras, unsubUrl: unsub, images }),
     text: `${body.trim()}\n\n—\nUnsubscribe: ${unsub}`,
     headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
