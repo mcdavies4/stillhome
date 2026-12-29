@@ -104,6 +104,7 @@ const TAB_HINT: Record<string, { title: string; hint: string }> = {
   electricity: { title: "Light", hint: "Tokens" },
   cable: { title: "TV", hint: "DStv, GOtv" },
   airtime: { title: "Airtime", hint: "All networks" },
+  internet: { title: "Internet", hint: "Spectranet, Smile" },
   data: { title: "Data", hint: "Bundles" },
 };
 
@@ -191,6 +192,7 @@ const LABELS: Record<string, { provider: string; plan: string }> = {
   electricity: { provider: "Electricity company", plan: "Meter type" },
   cable: { provider: "TV provider", plan: "Package" },
   airtime: { provider: "Network", plan: "Amount" },
+  internet: { provider: "Internet provider", plan: "Plan" },
   data: { provider: "Network or provider", plan: "Data plan" },
 };
 
