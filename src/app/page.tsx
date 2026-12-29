@@ -100,6 +100,15 @@ const CATEGORIES = [
 ];
 
 // What each of the four main buttons says under its name.
+// Icon for each main tab, looked up by key so adding a tab cannot shift the others.
+const TAB_ICON: Record<string, JSX.Element> = {
+  electricity: CATEGORIES[0].icon,
+  cable: CATEGORIES[1].icon,
+  airtime: CATEGORIES[2].icon,
+  internet: (<><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" strokeWidth="2" /></>),
+  data: CATEGORIES[3].icon,
+};
+
 const TAB_HINT: Record<string, { title: string; hint: string }> = {
   electricity: { title: "Light", hint: "Tokens" },
   cable: { title: "TV", hint: "DStv, GOtv" },
@@ -694,7 +703,7 @@ export default function Home() {
                           }`}
                         >
                           <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${on ? "bg-cta text-oncta" : "bg-sunk text-tungsten"}`}>
-                            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">{CATEGORIES[n].icon}</svg>
+                            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">{TAB_ICON[t.key]}</svg>
                           </span>
                           <span className="min-w-0">
                             <span className="block font-display font-bold text-[15px] leading-tight text-paper">{hint.title}</span>
