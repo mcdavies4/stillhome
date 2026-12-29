@@ -86,6 +86,8 @@ export function providerForBiller(billerCode: string, itemCode: string = ""): Bi
     if (r === "plugng") return plg.plugngCableSupports(code) ? r : activeProvider();
     return r ?? activeProvider();
   }
+  // Internet (Spectranet, Smile) goes to Plug.ng only when BILLS_PROVIDER_INTERNET says so.
+  if (plg.plugngInternetSupports(code)) return routeEnv("BILLS_PROVIDER_INTERNET") === "plugng" ? "plugng" : activeProvider();
   // Airtime follows BILLS_PROVIDER_AIRTIME. SMEPlug data stays on SMEPlug, whatever airtime uses.
   if (sme.isSmeDataItem(itemCode)) return "smeplug";
   if (itemCode === "airtime") return routeEnv("BILLS_PROVIDER_AIRTIME") ?? activeProvider();
@@ -111,9 +113,11 @@ function legitbillsCatalogue(): flw.BillerItem[] {
 }
 
 const plugngValidate = (identifier: string, billerCode: string): Promise<flw.ValidateResult> =>
-  TV_BILLER_CODES.has(String(billerCode).toLowerCase())
-    ? plg.plugngValidateCable(identifier, billerCode)
-    : plg.plugngValidateElectricity(identifier, billerCode);
+  plg.plugngInternetSupports(String(billerCode).toLowerCase())
+    ? plg.plugngValidateInternet(identifier, String(billerCode).toLowerCase())
+    : TV_BILLER_CODES.has(String(billerCode).toLowerCase())
+      ? plg.plugngValidateCable(identifier, billerCode)
+      : plg.plugngValidateElectricity(identifier, billerCode);
 
 export function providerForReference(ref: string): BillsProviderName {
   if (lgt.isLegitReference(ref)) return "legitdataway";
@@ -283,7 +287,7 @@ export async function createBillPayment(params: {
   phone?: string | null;
 }): Promise<flw.BillPaymentResult> {
   const p = providerForBiller(params.billerCode, params.itemCode);
-  if (p === "plugng") return TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
+  if (p === "plugng") return plg.plugngInternetSupports(String(params.billerCode).toLowerCase()) ? plg.plugngVendInternet(params) : TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
   if (p === "legitdataway") return lgt.legitVendData(params);
   if (p === "legitbills") return legitbillsVend(params);
   if (p === "quicklysim") return qsm.quicklyVend(params);
@@ -486,7 +490,7 @@ export async function vendVia(p: BillsProviderName, params: Parameters<typeof cr
   if (p === "paybeta") return pb.pbPay(params);
   if (p === "smeplug") return sme.smeVend(params);
   if (p === "autosync") return asn.autosyncVendAny(params);
-  if (p === "plugng") return TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
+  if (p === "plugng") return plg.plugngInternetSupports(String(params.billerCode).toLowerCase()) ? plg.plugngVendInternet(params) : TV_BILLER_CODES.has(String(params.billerCode).toLowerCase()) ? plg.plugngVendCable(params) : plg.plugngVendElectricity(params);
   return flw.createBillPayment(params);
 }
 
