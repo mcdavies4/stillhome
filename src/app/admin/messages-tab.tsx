@@ -30,6 +30,17 @@ export default function Messages({ api }: { api: Api }) {
 
   const payload = () => ({ audience, list, subject, body, push, pushTitle, pushBody, images: { above: above?.url ? { url: above.url, link: above.link || undefined } : undefined, below: below?.url ? { url: below.url, link: below.link || undefined } : undefined } });
 
+  function useTemplate(id: string) {
+    setTemplateId(id);
+    const t = TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    setSubject(t.subject);
+    setBody(t.body);
+    setPushTitle(t.pushTitle);
+    setPushBody(t.pushBody);
+    setInfo(null);
+  }
+
   async function run(mode: "preview" | "test" | "send", extra: Record<string, unknown> = {}) {
     setBusy(true);
     setInfo(null);
