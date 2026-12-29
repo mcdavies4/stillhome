@@ -353,9 +353,118 @@ export async function plugngCableCatalogue(): Promise<BillerItem[]> {
   return flat;
 }
 
+// ───────────────────────── internet (Spectranet, Smile) ─────────────────────────
+// Purchase: POST /api/v1/buy-internet { service_provider, recipient, package_id, amount, reference }.
+// Plan list: GET /api/v1/packages?provider_code=<code>, the same as cable. Subscriptions are instant.
+
+export const PLUGNG_INTERNET_CODES: Record<string, string> = {
+  spectranet: "spectranet",
+  smile: "smile",
+};
+
+export const plugngInternetSupports = (billerCode: string): boolean => billerCode in PLUGNG_INTERNET_CODES;
+
+/** Account or phone check: format only. A bad account is refused cleanly by the vend. */
+export async function plugngValidateInternet(identifier: string, billerCode: string): Promise<ValidateResult> {
+  const ok = plugngInternetSupports(billerCode) && /^[A-Za-z0-9]{4,20}$/.test(identifier.trim());
+  return {
+    response_code: ok ? "00" : "01",
+    response_message: ok ? "Successful" : "Account ID must be 4 to 20 letters or digits",
+    name: null,
+    customer: identifier,
+    minimum: 0,
+    maximum: 0,
+    fee: 0,
+  };
+}
+
+/** Live plan list for each internet provider. A provider that fails to answer is left out, not guessed. */
+export async function plugngInternetCatalogue(): Promise<BillerItem[]> {
+  if (!apiKey()) return [];
+  const lists = await Promise.all(
+    Object.keys(PLUGNG_INTERNET_CODES).map(async (code) => {
+      try {
+        const r = await plugFetch(`/packages?provider_code=${encodeURIComponent(PLUGNG_INTERNET_CODES[code])}`);
+        if (r.http < 200 || r.http >= 300) return [] as BillerItem[];
+        const providerName = String(r.body?.data?.provider?.name ?? code.toUpperCase());
+        const pkgs: any[] = Array.isArray(r.body?.data?.packages) ? r.body.data.packages : [];
+        return pkgs
+          .map((p) => ({ p, amount: Number(p?.amount) }))
+          .filter(({ p, amount }) => (p?.id ?? p?.code) != null && amount > 0)
+          .map(({ p, amount }) => ({
+            id: 0,
+            biller_code: code,
+            item_code: String(p.id ?? p.code),
+            name: String(p.name ?? p.code ?? p.id),
+            biller_name: providerName,
+            short_name: code.toUpperCase(),
+            amount,
+            fee: 0,
+            country: "NG",
+            is_airtime: false,
+            label_name: "Account ID",
+          } as BillerItem));
+      } catch {
+        return [] as BillerItem[];
+      }
+    }),
+  );
+  const flat = lists.flat();
+  flat.forEach((it, i) => (it.id = 900000 + i));
+  return flat;
+}
+
+/** Buy an internet plan. A clean rejection is notVended (safe to refund); anything unclear goes to review. */
+export async function plugngVendInternet(params: {
+  billerCode: string;
+  itemCode: string;
+  identifier: string;
+  amountLocal: number;
+  reference: string;
+}): Promise<BillPaymentResult> {
+  if (!apiKey()) throw notVended("Plug.ng isn't configured, so nothing was bought.");
+  if (!plugngInternetSupports(params.billerCode)) throw notVended("This internet provider is not available on Plug.ng, so nothing was bought.");
+
+  const pkg = /^\d+$/.test(params.itemCode) ? Number(params.itemCode) : params.itemCode;
+  let r: { http: number; body: any };
+  try {
+    r = await plugFetch("/buy-internet", {
+      method: "POST",
+      body: JSON.stringify({
+        service_provider: PLUGNG_INTERNET_CODES[params.billerCode],
+        recipient: params.identifier,
+        package_id: pkg,
+        amount: Math.round(params.amountLocal),
+        reference: params.reference,
+      }),
+    });
+  } catch {
+    throw new FlwError("Plug.ng did not answer in time; the outcome is unknown", null);
+  }
+
+  const b = r.body ?? {};
+  const st = String(b?.status ?? "").toLowerCase();
+  const okHttp = r.http >= 200 && r.http < 300;
+  if (okHttp && (st === "successful" || st === "success" || b?.status === true)) {
+    return {
+      amount: params.amountLocal,
+      flw_ref: params.reference,
+      tx_ref: params.reference,
+      reference: params.reference,
+      extra: null,
+    };
+  }
+  const clearlyRejected = (r.http >= 400 && r.http < 500 && r.http !== 408 && r.http !== 429) || b?.status === false || st === "failed";
+  if (clearlyRejected) {
+    const msg = String(b?.message ?? "");
+    throw notVended(`Plug.ng rejected the internet purchase (HTTP ${r.http})${msg ? `: ${msg}` : ""}`, b);
+  }
+  throw new FlwError(`Plug.ng internet outcome unclear (HTTP ${r.http})`, b);
+}
+
 /** Every Plug.ng catalogue item: electricity (static) plus cable (live). */
 export async function plugngCatalogueAll(names: Record<string, { id: number; name: string }>): Promise<BillerItem[]> {
-  return [...plugngElectricityCatalogue(names), ...(await plugngCableCatalogue())];
+  return [...plugngElectricityCatalogue(names), ...(await plugngCableCatalogue()), ...(await plugngInternetCatalogue())];
 }
 
 /** Buy a cable plan. A clean rejection is notVended (safe to refund); anything unclear goes to review. */
