@@ -12,11 +12,12 @@ import { adminGate } from "@/lib/admin-auth";
 import { AUDIENCES, MAX_RECIPIENTS, messageFor, recipientsFor, parseChosen, type Audience } from "@/lib/admin-messages";
 import { pushToEmails } from "@/lib/push";
 import { hasPlaceholder } from "@/lib/message-templates";
+import { cleanImages } from "@/lib/email-images";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-type Body = { mode?: string; audience?: string; list?: string; subject?: string; body?: string; testTo?: string; confirm?: string; push?: boolean; pushTitle?: string; pushBody?: string };
+type Body = { mode?: string; audience?: string; list?: string; subject?: string; body?: string; testTo?: string; confirm?: string; push?: boolean; pushTitle?: string; pushBody?: string; images?: unknown };
 
 // Push goes to the phones of these emails. Chunked so the lookup query stays short.
 async function pushTo(emails: string[], title: string, body: string): Promise<number> {
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
   if (pushTitle.length > 80 || pushBody.length > 140) return NextResponse.json({ error: "App notification: title 80 characters at most, text 140 at most" }, { status: 400 });
 
   const auth = { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" };
+  const images = cleanImages(b.images);
 
   if (mode === "preview") {
     const r = await recipientsFor(audience, b.list ?? "");
@@ -62,7 +64,7 @@ export async function POST(req: Request) {
   if (mode === "test") {
     const testTo = (b.testTo ?? "").trim().toLowerCase();
     if (!testTo.includes("@")) return NextResponse.json({ error: "Enter an email for the test" }, { status: 400 });
-    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: auth, body: JSON.stringify(messageFor(testTo, subject, body)) });
+    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: auth, body: JSON.stringify(messageFor(testTo, subject, body, images)) });
     const pushed = b.push ? await pushTo([testTo], pushTitle, pushBody) : 0;
     console.log(`[admin/messages] test ${res.ok ? "sent" : "FAILED " + res.status} pushed=${pushed}`);
     return NextResponse.json({ sent: res.ok ? 1 : 0, failed: res.ok ? 0 : 1, pushed });
@@ -76,7 +78,7 @@ export async function POST(req: Request) {
 
     let sent = 0, failed = 0;
     for (let i = 0; i < r.emails.length; i += 100) {
-      const chunk = r.emails.slice(i, i + 100).map((to) => messageFor(to, subject, body));
+      const chunk = r.emails.slice(i, i + 100).map((to) => messageFor(to, subject, body, images));
       const res = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: auth, body: JSON.stringify(chunk) });
       if (res.ok) sent += chunk.length; else failed += chunk.length;
     }

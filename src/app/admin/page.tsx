@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Messages from "./messages-tab";
+import EmailImagePicker, { type PictureValue } from "./email-image-picker";
 
 type Win = {
   orders: number; delivered_ngn: number; fee_ngn: number; collected_ngn: number;
@@ -72,11 +73,14 @@ export default function Admin() {
   const [expTo, setExpTo] = useState("");
   const [testTo, setTestTo] = useState("");
   const [sendMsg, setSendMsg] = useState<string | null>(null);
+  const [thanksAbove, setThanksAbove] = useState<PictureValue>(null);
+  const [thanksBelow, setThanksBelow] = useState<PictureValue>(null);
 
   async function sendThanks(mode: "preview" | "test" | "send") {
     setSendMsg(null);
     try {
-      let body: Record<string, unknown> = { mode, from: expFrom || null, to: expTo || null, testTo };
+      const images = { above: thanksAbove?.url ? { url: thanksAbove.url, link: thanksAbove.link || undefined } : undefined, below: thanksBelow?.url ? { url: thanksBelow.url, link: thanksBelow.link || undefined } : undefined };
+      let body: Record<string, unknown> = { mode, from: expFrom || null, to: expTo || null, testTo, images };
       if (mode === "send") {
         const pre = await api("/api/admin/customers/send", { method: "POST", body: JSON.stringify({ mode: "preview", from: expFrom || null, to: expTo || null }) }).then((r) => r.json());
         const n = pre.count ?? 0;
@@ -208,6 +212,8 @@ export default function Admin() {
           <button onClick={() => sendThanks("preview")} className="px-3 py-1.5 rounded-lg border border-haze/40 text-xs font-bold">Count buyers</button>
           <input type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="your email for a test" className="bg-transparent border border-haze/40 rounded px-2 py-1 text-xs w-56" aria-label="Test email address" />
           <button onClick={() => sendThanks("test")} className="px-3 py-1.5 rounded-lg border border-haze/40 text-xs font-bold">Send test</button>
+          <EmailImagePicker api={api} label="Picture above the thank-you email" value={thanksAbove} onChange={setThanksAbove} onError={setSendMsg} />
+          <EmailImagePicker api={api} label="Picture below the thank-you email" value={thanksBelow} onChange={setThanksBelow} onError={setSendMsg} />
           <button onClick={() => sendThanks("send")} className="px-3 py-1.5 rounded-lg bg-tungsten text-white dark:text-night text-xs font-bold">Send to buyers</button>
         </div>
         {sendMsg && <p className="mt-2 text-xs">{sendMsg}</p>}
