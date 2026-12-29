@@ -388,14 +388,17 @@ export async function plugngInternetCatalogue(): Promise<BillerItem[]> {
         if (r.http < 200 || r.http >= 300) return [] as BillerItem[];
         const providerName = String(r.body?.data?.provider?.name ?? code.toUpperCase());
         const pkgs: any[] = Array.isArray(r.body?.data?.packages) ? r.body.data.packages : [];
+        // Plug.ng identifies internet plans by name (SPEC-500, SMILE-1000); the code field is "0" for all of them.
+        const seen = new Set<string>();
         return pkgs
           .map((p) => ({ p, amount: Number(p?.amount) }))
-          .filter(({ p, amount }) => (p?.id ?? p?.code) != null && amount > 0)
+          .filter(({ p, amount }) => typeof p?.name === "string" && p.name.trim() !== "" && amount > 0)
+          .filter(({ p }) => (seen.has(p.name) ? false : (seen.add(p.name), true)))
           .map(({ p, amount }) => ({
             id: 0,
             biller_code: code,
-            item_code: String(p.id ?? p.code),
-            name: String(p.name ?? p.code ?? p.id),
+            item_code: String(p.name),
+            name: String(p.name),
             biller_name: providerName,
             short_name: code.toUpperCase(),
             amount,
