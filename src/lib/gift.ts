@@ -77,7 +77,7 @@ export const GIVEAWAY_NOTES = [
   { key: "won", label: "You won", note: "Congratulations, you won! 🎉" },
   { key: "thanks", label: "Thank you", note: "Thank you for being part of this 🙏" },
   { key: "birthday", label: "Birthday", note: "Happy birthday! 🎂" },
-  { key: "season", label: "Season's greetings", note: "Happy holidays, from me to you 🎄" },
+  { key: "season", label: "Happy New Year", note: "Happy New Year, from me to you 🎉" },
 ];
 
 /**

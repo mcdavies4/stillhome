@@ -119,16 +119,14 @@ label { @apply block text-sm font-medium text-paper mb-1.5; }
   .vd-check { position: static; }
 }
 
-/* ── Christmas (on only when NEXT_PUBLIC_CHRISTMAS=1) ── */
-html[data-season="christmas"] { --cta: 74 222 128; --tungsten: 185 28 28; }
-html[data-season="christmas"].dark { --tungsten: 252 165 165; }
-html[data-season="christmas"] body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.25;
-  background-image: radial-gradient(circle, rgb(255 255 255 / 0.9) 1.5px, transparent 2.5px);
-  background-size: 120px 120px;
-  animation: nolgic-snow 16s linear infinite;
+/* ── New Year banner (see src/components/SeasonBanner.tsx) ── */
+.ny-spark { position: absolute; width: 5px; height: 5px; border-radius: 9999px; background: rgb(var(--cta));
+  pointer-events: none; opacity: 0; animation: ny-burst 2.4s ease-out 3 both; }
+@keyframes ny-burst {
+  0% { opacity: 0; transform: scale(0.2); box-shadow: 0 0 0 0 rgb(var(--cta)); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1);
+    box-shadow: 0 -22px 0 -1px rgb(var(--cta)), 19px -11px 0 -1px rgb(var(--ember)), 19px 11px 0 -1px rgb(var(--cta)),
+      0 22px 0 -1px rgb(var(--ember)), -19px 11px 0 -1px rgb(var(--cta)), -19px -11px 0 -1px rgb(var(--ember)); }
 }
-@keyframes nolgic-snow { from { transform: translateY(-120px); } to { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-  html[data-season="christmas"] body::before { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .ny-spark { display: none; } }
