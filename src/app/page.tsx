@@ -124,6 +124,10 @@ const EXTRAS = [
     href: "/gift", title: "Send a gift", text: "Pay someone's light, airtime, data or TV before they ask, with your own message.",
     icon: (<><rect x="3.5" y="8.5" width="17" height="4" rx="1" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M5 12.5V20h14v-7.5M12 8.5V20M12 8.5C10 8.5 8 7.5 8 6a2 2 0 013-1.7c.7.5 1 1.7 1 4.2zM12 8.5c2 0 4-1 4-2.5a2 2 0 00-3-1.7c-.7.5-1 1.7-1 4.2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></>),
   },
+  {
+    href: "/sms", title: "Bulk SMS", text: "Send reminders, announcements and updates to many contacts at once.",
+    icon: (<><path d="M4 5h16a2 2 0 012 2v9a2 2 0 01-2 2h-5l-3 3-3-3H4a2 2 0 01-2-2V7a2 2 0 012-2z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M7 10h10M7 13h7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>),
+  },
   process.env.NEXT_PUBLIC_BULK_ENABLED === "1" && {
     href: "/bulk", title: "Bulk airtime", text: "Top up many phone numbers in one go.",
     icon: (<><rect x="3" y="7" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /><rect x="12" y="3" width="9" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="2" /></>),
