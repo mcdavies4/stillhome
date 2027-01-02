@@ -129,6 +129,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 { href: "/?tour=1", label: "Quick tour" },
                 { href: "/#faq", label: "FAQ" },
                 { href: "/gift", label: "Send a gift" },
+                { href: "/sms", label: "Bulk SMS" },
                 ...(process.env.NEXT_PUBLIC_PAYFORME_ENABLED === "1" ? [
                   { href: "/ask", label: "Ask someone to pay" },
                   { href: "/giveaway/link", label: "Giveaway link: let them choose" },
